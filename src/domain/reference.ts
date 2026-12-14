@@ -5,7 +5,7 @@ export const requestRef = (kind: "DP" | "WD", id: number) => `${kind}${String(id
 
 /**
  * What a pasted reference can match: `forms`, the values a stored reference may equal (a UUID in both
- * its forms); `refs`, what the statement and pussy888 transfers name it by ("dp123" is DP000123 there);
+ * its forms); `refs`, what the statement and Kickoff transfers name it by ("dp123" is DP000123 there);
  * and the deposit or withdrawal a DP/WD number is.
  */
 export function readReference(typed: string) {

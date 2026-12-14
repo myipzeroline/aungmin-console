@@ -48,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: name,
     robots: { index: false, follow: false },
     formatDetection: { telephone: false },
-    // The icon staff uploaded on the branding page, else the built-in PussyMobi cat (same as the member site).
+    // The icon staff uploaded on the branding page, else the built-in Kick789 flaming ball (same as the member site).
     icons: icon
       ? { icon: [{ url: `/api/brand-icon?v=${icon}`, type: "image/png" }], apple: `/api/brand-icon?size=180&v=${icon}` }
       : { icon: "/static/brand/icon.png", apple: "/static/brand/apple-icon.png" },

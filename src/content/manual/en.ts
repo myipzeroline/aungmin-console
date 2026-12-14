@@ -28,7 +28,7 @@ export const manual: Manual = {
       },
       {
         title: "The main screen",
-        text: "The left menu is grouped: tap a group's name to open its pages. A yellow number is how many jobs are waiting. The top bar has View site (the member site), the pussy888 agent credit badge (red when it is running low), the language switcher, and your account menu (Profile, Account security, Log out).",
+        text: "The left menu is grouped: tap a group's name to open its pages. A yellow number is how many jobs are waiting. The top bar has View site (the member site), the language switcher, and your account menu (Profile, Account security, Log out).",
       },
       {
         title: "Staff permissions",
@@ -46,10 +46,10 @@ export const manual: Manual = {
     title: "Every day",
     intro: "A checklist for your shift: go round it in this order all day.",
     steps: [
-      "Open the Overview (the home page): look at “Jobs to do now” and the pussy888 agent credit. If the credit is red, ask the person in charge to top up the agent credit before you approve deposits.",
+      "Open the Overview (the home page): look at “Jobs to do now”.",
       "Deposits & withdrawals › Deposits, the “To check” tab: check and approve the deposits waiting, and match money in from LINE the system couldn't match by itself to the right deposit, or close it with a reason. The number on the menu is how many are waiting.",
       "Deposits & withdrawals › Withdrawals, the “To pay” tab: pay or refuse every withdrawal waiting.",
-      "Games › pussy888: look at the credit transfers that need checking (the number on the Games menu). If one has been stuck for a while, press Check with pussy888 now.",
+      "Games › Kickoff: look at the credit transfers that need checking (the number on the Games menu). If one has been stuck for a while, press Check with Kickoff now.",
       "Customer chats: read what customers have sent, then reply in the LINE app.",
       "Before handing over your shift: compare the balances under Bank accounts with the banking apps. If they don't match, tell your supervisor.",
     ],
@@ -64,7 +64,7 @@ export const manual: Manual = {
           id: "dash-overview",
           href: "/",
           title: "Overview (where you land after signing in)",
-          what: "Everything important on one page: the jobs to do now (deposits to check, withdrawals to pay, bank notices to review, stuck game credit transfers, tournament prizes to pay), the pussy888 agent credit, deposits, withdrawals and profit, the money in the site's bank accounts, summaries of the payment gateways, point activities and the tournament, and the latest deposits, withdrawals and staff top-ups. Everyone sees only the parts their permissions allow; if you can't see the dashboard, signing in opens the first menu page you can use instead.",
+          what: "Everything important on one page: the jobs to do now (deposits to check, withdrawals to pay, bank notices to review, stuck game credit transfers, tournament prizes to pay), deposits, withdrawals and profit, the money in the site's bank accounts, summaries of the payment gateways, point activities and the tournament, and the latest deposits, withdrawals and staff top-ups. Everyone sees only the parts their permissions allow; if you can't see the dashboard, signing in opens the first menu page you can use instead.",
           steps: [
             "Start your shift at “Jobs to do now”: a yellow box has work waiting. Press it to go and do it on that page.",
             "Choose a period at the top to see another day's figures. The figures update by themselves every minute.",
@@ -128,7 +128,7 @@ export const manual: Manual = {
           ],
           careful: [
             "Never approve a deposit from a slip alone: always see the money arrive in the banking app first.",
-            "If the agent credit is too low, the credit can't go into the game: top up the agent credit first.",
+            "If the agent's credit at Kickoff is too low, the credit can't go into the game and waits in the site wallet: ask the person in charge to top up the agent at Kickoff.",
             "A member with a red “Blocked” badge matches the blocklist: make sure before you do anything.",
             "A deposit that was already approved is only matched to money in later: it is never credited twice.",
           ],
@@ -166,13 +166,13 @@ export const manual: Manual = {
           id: "members-list",
           href: "/members",
           title: "All members",
-          what: "Find members and see their details: the site wallet and game balances, turnover still required, points, money history, points history, game play, and the pussy888 game account.",
+          what: "Find members and see their details: the site wallet and game balances, turnover still required, points, money history, points history, game play, and the Kickoff game account.",
           steps: [
             "Search by phone, name or username, then press the name to open the member.",
             "“Adjust”: choose credit or points, add or deduct, then enter the amount and a reason (at least 3 characters).",
             "“Edit details”: change the name, phone or bank account. A reason is always required.",
             "“Set password”: set a new site password for a member who forgot theirs.",
-            "The pussy888 game account part: see the username, see or set a new game password, or create the game account if there isn't one.",
+            "The Kickoff game account part: see the username and the credit in the game, push credit waiting in the site wallet into the game, or create the game account if there isn't one. Members never need a game password: the site opens games for them.",
             "“Manage account”: suspend or reactivate, block, or close the account.",
           ],
           careful: [
@@ -216,7 +216,7 @@ export const manual: Manual = {
           id: "all-transactions",
           href: "/reports/all",
           title: "All transactions",
-          what: "Every money movement in the system in one place: members' wallets, pussy888 credit transfers in and out of the game, the site's bank accounts, and points, newest first, with the balance after each, its reference and the staff member who did it. Use it to check what happened.",
+          what: "Every money movement in the system in one place: members' wallets, Kickoff credit transfers in and out of the game, the site's bank accounts, and points, newest first, with the balance after each, its reference and the staff member who did it. Use it to check what happened.",
           steps: [
             "Choose the period, then a tab for the kind (All, Member wallets, Game credit, Site bank accounts, Points).",
             "Search by member name or phone, reference, note or amount (an amount is found coming in or going out).",
@@ -228,7 +228,7 @@ export const manual: Manual = {
           id: "reports-all",
           href: "/reports/daily",
           title: "All reports",
-          what: "Each report has its own page under the Reports menu: Daily profit and loss, Top players, pussy888 credit transfers, New members and first deposits, Deposits and withdrawals, Promotions and vouchers, Point activities, Weekly tournament, Cashback and referrals, Weekly cashback, Staff balance adjustments, and Staff activity.",
+          what: "Each report has its own page under the Reports menu: Daily profit and loss, Top players, Kickoff credit transfers, New members and first deposits, Deposits and withdrawals, Promotions and vouchers, Point activities, Weekly tournament, Cashback and referrals, Weekly cashback, Staff balance adjustments, and Staff activity.",
           steps: [
             "Open a report from the menu, then choose the period.",
             "Each table has a totals row at the bottom.",
@@ -246,24 +246,24 @@ export const manual: Manual = {
       title: "Games",
       pages: [
         {
-          id: "games-pussy888",
+          id: "games-Kickoff",
           href: "/games",
-          title: "pussy888",
-          what: "The pussy888 connection, the agent credit, members' game accounts, credit transfers in and out of the game, and daily wagers. The system puts credit into the game by itself when a deposit is approved, and takes it out when a member withdraws.",
+          title: "Kickoff",
+          what: "The Kickoff connection, the game list, members' game accounts, credit transfers in and out of the game, and daily wagers. The system puts credit into the game by itself when a deposit is approved, and takes it out when a member withdraws.",
           steps: [
-            "Look at “Transfers to check”: transfers with no answer from pussy888 yet. The system checks them by itself every minute.",
-            "If one has been stuck for a long time, press “Check with pussy888 now”.",
+            "Look at “Transfers to check”: transfers with no answer from Kickoff yet. The system checks them by itself every minute.",
+            "If one has been stuck for a long time, press “Check with Kickoff now”.",
           ],
           careful: [
             "When a transfer fails, the credit stays in the member's site wallet and the system tries again by itself: don't adjust their balance.",
-            "If the agent credit is too low, transfers into the game fail: ask the person in charge to top up the agent credit.",
+            "For a transfer the system cannot settle, check the member's credit in Kickoff, then press “It went through” or “It did not”.",
           ],
         },
         {
           id: "lobby",
           href: "/lobby",
           title: "Lobby games",
-          what: "The game covers in the “Play pussy888” section of the member site's home page. The site shows the first five covers (popular games first, in this page's order); the games shown carry an “On the home page” badge. You can add, edit, reorder or hide games.",
+          what: "Kickoff's game providers in the tabs members see on the site (slots, casino, sports, lottery, cards, poker, fishing). Choose each provider's tab, order, visibility and card picture. The system copies providers and games from Kickoff by itself, or press “Copy from Kickoff now”.",
         },
       ],
     },
@@ -364,7 +364,7 @@ export const manual: Manual = {
           id: "settings",
           href: "/settings",
           title: "Site settings",
-          what: "Contact channels, whether sign-ups are open, minimum and maximum deposits and withdrawals, the pussy888 app links, the cashback rate, and referral commission.",
+          what: "Contact channels, whether sign-ups are open, minimum and maximum deposits and withdrawals, the cashback rate, and referral commission.",
         },
         {
           id: "branding",
@@ -447,16 +447,16 @@ export const manual: Manual = {
         a: "Open the member and look at “Turnover still required”. Turnover comes from bonuses or prizes they took (a promotion counts deposit + bonus). Wagers update from the game reports every 10 minutes.",
       },
       {
-        q: "The agent credit is running low (red badge at the top)",
-        a: "Ask the person in charge to top up the pussy888 agent credit before you approve deposits. If you approve while it is too low, the credit waits in the site wallet and the system tries to put it into the game again.",
+        q: "Credit did not go into the game and waits in the site wallet",
+        a: "Usually the agent's credit at Kickoff has run low: ask the person in charge to top it up at Kickoff. The member's credit is not lost; the system tries to put it into the game again by itself.",
       },
       {
         q: "A credit transfer into the game failed, or its result is unknown",
-        a: "Look at Games › pussy888 under transfers to check. The system checks them every minute, and you can press “Check with pussy888 now”. Credit that didn't go through is still in the site wallet: don't adjust the balance.",
+        a: "Look at Games › Kickoff under transfers to check. The system checks them every minute, and you can press “Check with Kickoff now”. Credit that didn't go through is still in the site wallet: don't adjust the balance.",
       },
       {
         q: "A member forgot their password",
-        a: "Open the member and press “Set password” to set a new site password. The game app password can be set again in the pussy888 game account part.",
+        a: "Open the member and press “Set password” to set a new site password.",
       },
       {
         q: "I adjusted a balance by mistake",

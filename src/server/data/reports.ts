@@ -14,7 +14,7 @@ import { serverI18n } from "@/i18n/server";
 import { requireEmployee } from "@/server/session";
 import { redact } from "@/domain/redact";
 import { REPORT_EXTRA, type ReportId } from "@/domain/reports";
-import { pussy888Hidden } from "@/server/pussy888";
+import { kickoffHidden } from "@/server/kickoff";
 import { addDays, dayStartMs } from "@/core/rules/time";
 import { tournamentWeek } from "@/domain/activities";
 import { activityBuckets, NONE } from "@/server/stats/activities";
@@ -130,7 +130,7 @@ async function players(s: RangeStats, viewer: Employee, R: ReportsDict): Promise
   };
 }
 
-/** Every pussy888 credit transfer in the range: into the game (+) and out of it (-), with how it ended. */
+/** Every Kickoff credit transfer in the range: into the game (+) and out of it (-), with how it ended. */
 async function transfers(r: DateRange, viewer: Employee, R: ReportsDict): Promise<ReportTable> {
   const c = R.transfers.cols;
   const rows = await q<{ created_at: number; order_id: string; username: string; amount: number; reason: string; status: string; message: string | null; game_balance: number | null; name: string; phone: string | null; staff: string | null }>(
@@ -141,7 +141,7 @@ async function transfers(r: DateRange, viewer: Employee, R: ReportsDict): Promis
     r.endMs,
   );
   const full = can(viewer, "members.contact");
-  const hidden = pussy888Hidden();
+  const hidden = kickoffHidden();
   const STATUS: Record<string, string> = R.transfers.status;
   const REASON: Record<string, string> = R.transfers.reasons;
   return {

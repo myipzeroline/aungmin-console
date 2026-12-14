@@ -7,8 +7,8 @@ import { getSetting } from "./settings";
 import { move } from "./wallet";
 
 /**
- * VIP levels (settings: activities.levels). A member's level follows their lifetime pussy888 wagers
- * (game_daily_stats, from pussy888's reports) and never goes down. Reaching a level writes a row in
+ * VIP levels (settings: activities.levels). A member's level follows their lifetime Kickoff wagers
+ * (game_daily_stats, from Kickoff's reports) and never goes down. Reaching a level writes a row in
  * member_levels and pays that level's bonus once, on into the member's game account.
  */
 
@@ -99,7 +99,7 @@ export async function promoteMembers(now = Date.now()): Promise<number> {
     });
     if (bonus === null) continue;
     moved++;
-    // Into the game now; if pussy888 does not take it, the sweep tries again later.
+    // Into the game now; if Kickoff does not take it, the sweep tries again later.
     if (bonus > 0) await pushToGame(userId, { reason: "reward", now }).catch((error) => console.error("[levels] push failed", error instanceof Error ? error.message : error));
   }
   return moved;

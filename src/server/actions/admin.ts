@@ -40,18 +40,18 @@ import { removeImage, saveImage } from "@/server/uploads";
 import { updateBranding } from "@/server/services/branding";
 import { invalidate } from "@/server/cache";
 import { employeeFor, getEmployee, needsTotpSetup } from "@/server/session";
-import { ensureGameAccount, gamePasswordOf, setGameAccountEnabled, setGamePassword } from "@/server/services/game-accounts";
-import { gameBalanceOf, pullFromGame, pushToGame, reconcileTransfers, type PushOutcome } from "@/server/services/game-wallet";
-import { gameStep, pussy888Ready } from "@/server/pussy888";
-import { lobbyGameProblem } from "@/domain/lobby";
-import { deleteLobbyGame, moveLobbyGame, saveLobbyGame, setLobbyGameImage } from "@/server/services/lobby";
+import { ensureGameAccount } from "@/server/services/game-accounts";
+import { gameBalanceOf, pullFromGame, pushToGame, reconcileTransfers, settleTransfer, type PushOutcome } from "@/server/services/game-wallet";
+import { GAME_STEP, kickoffReady } from "@/server/kickoff";
+import { isCategory, type Category } from "@/domain/kickoff-lobby";
+import { syncGames, syncProviders } from "@/server/services/kickoff-catalog";
+import { saveProvider, setProviderImage } from "@/server/services/kickoff-providers";
 import type { GatewayInput } from "@/domain/payment-gateways";
 import { moveBank, switchBank, type BankListError } from "@/server/services/bank-list";
 import { saveTicker } from "@/server/services/ticker";
 import { dismissNotice, linkNotice } from "@/server/services/bank-notices";
 import { retryTelegram, saveTelegram, testTelegram, type TelegramInput } from "@/server/services/telegram";
 import { sendWithdrawalToGateway } from "@/server/services/payouts";
-import { agentCovers, agentView, type AgentView } from "@/server/services/agent-credit";
 import { cleanBroadcast, parseAudience } from "@/domain/push";
 import { audienceSize, cancelBroadcast, createBroadcast, pushConfig } from "@/server/services/push";
 import { archiveGateway, checkGateway, renewGatewayToken, saveGateway, setGatewayLogo, type GatewaySaveError } from "@/server/services/payment-gateways";
@@ -102,11 +102,6 @@ export async function adjustBalanceAction(userId: number, amountBaht: number, no
   const limit = adjustLimitError(amount, wallet);
   if (limit === "zero") return { ok: false, error: g.e.admin.adjustAmount };
   if (limit) return { ok: false, error: fmt(g.e.admin.adjustLimit, { min: formatBaht(wallet.adjustMin), max: formatBaht(wallet.adjustMax) }) };
-  if (amount > 0) {
-    // Credit added here goes on into the game from the agent's credit: only when the agent has it.
-    const short = await agentShort(amount, g.e);
-    if (short) return { ok: false, error: short };
-  }
   const reason = String(note ?? "")
     .trim()
     .slice(0, 120);
@@ -119,7 +114,7 @@ export async function adjustBalanceAction(userId: number, amountBaht: number, no
     // The member's credit is in the game: a deduction takes it out of there first, then off the ledger.
     const site = Number((await q1<{ balance: number }>("SELECT balance FROM users WHERE id = ?", userId))?.balance ?? 0);
     // Credit moves in whole hundredths of a credit: take a little more if needed; the rest stays in the website wallet.
-    const need = Math.ceil(Math.max(0, -amount - site) / gameStep()) * gameStep();
+    const need = Math.ceil(Math.max(0, -amount - site) / GAME_STEP) * GAME_STEP;
     const deduct = async () => {
       await move(userId, "balance", amount, "adjust", { note: reason, actorId: g.viewer.id });
       await audit(g.viewer.id, "member.adjust", `user:${userId}`, { amount, note: reason, points: 0 }, Date.now(), g.ip);
@@ -127,7 +122,7 @@ export async function adjustBalanceAction(userId: number, amountBaht: number, no
     try {
       if (need <= 0) await tx(deduct);
       else {
-        if (!pussy888Ready()) return { ok: false, error: g.e.game.notConfigured };
+        if (!kickoffReady()) return { ok: false, error: g.e.game.notConfigured };
         const pulled = await pullFromGame(userId, need, { reason: "adjust", actorId: g.viewer.id, ip: g.ip, ref: "ADJ" }, deduct);
         if (pulled.status === "failed") {
           const why = { inGame: g.e.game.inGame, insufficient: g.e.admin.adjustInsufficient, noAccount: g.e.game.noAccount, none: g.e.game.noAccount, rejected: g.e.game.refused }[pulled.reason];
@@ -190,11 +185,9 @@ export async function setMemberStatusAction(userId: number, status: "active" | "
   if (!changed) return { ok: false, error: g.e.admin.memberNotFound };
   await touchMember(userId, g.viewer.id);
   if (status === "suspended") await revokeAllMemberSessions(userId);
-  // A suspended member cannot play either: their pussy888 account is locked with them (best effort).
-  const locked = pussy888Ready() ? await setGameAccountEnabled(userId, status === "active") : { ok: false as const, error: "none" as const };
-  await audit(g.viewer.id, "member.status", `user:${userId}`, { status, game: locked.ok ? "changed" : locked.error }, Date.now(), g.ip);
-  const message = status === "suspended" ? g.e.admin.suspended : g.e.admin.activated;
-  return done(!locked.ok && locked.error === "api" ? `${message} ${g.e.game.lockFailed}` : message);
+  // A suspended member cannot open games either: the member site launches them only for active members.
+  await audit(g.viewer.id, "member.status", `user:${userId}`, { status }, Date.now(), g.ip);
+  return done(status === "suspended" ? g.e.admin.suspended : g.e.admin.activated);
 }
 
 export async function resetMemberPasswordAction(userId: number, password: string): Promise<ActionResult> {
@@ -259,16 +252,13 @@ export async function closeMemberAction(userId: number, reason: string): Promise
   if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
   const why = reasonOf(reason);
   if (why.length < 3) return { ok: false, error: g.e.admin.reasonRequired };
-  // Credit still in the pussy888 game counts as money the member holds: it must be withdrawn first.
+  // Credit still in the Kickoff game counts as money the member holds: it must be withdrawn first.
   const game = await gameBalanceOf(userId).then(
     (b) => (b ? b.balance : 0),
     () => null,
   );
   const r = await closeMember(userId, why, { id: g.viewer.id, ip: g.ip }, game);
-  if (r.ok) {
-    if (pussy888Ready()) await setGameAccountEnabled(userId, false).catch(() => null);
-    return done(g.e.admin.memberClosed);
-  }
+  if (r.ok) return done(g.e.admin.memberClosed);
   if ("blockers" in r) {
     const { t } = await serverI18n();
     return { ok: false, error: fmt(g.e.admin.memberCloseBlocked, { list: r.blockers.map((b) => t.admin.content.member.blockers[b]).join(", ") }) };
@@ -443,15 +433,14 @@ export async function adjustBankAccountAction(id: number, amountBaht: number, re
 /* ---------- staff alerts ---------- */
 
 /**
- * What the back office's alert poller asks every 15 seconds: requests waiting for staff and the agent's
- * credit. The poller is only mounted for staff who can open the finance page.
+ * What the back office's alert poller asks every 15 seconds: requests waiting for staff. The poller is
+ * only mounted for staff who can open the finance page.
  */
-/** What the header watches: requests waiting for staff, and the agent's credit (one shared reading, not a pussy888 call per tab). */
-export async function staffAlertsAction(): Promise<{ ok: true; deposits: number; withdrawals: number; agent: AgentView } | { ok: false }> {
+export async function staffAlertsAction(): Promise<{ ok: true; deposits: number; withdrawals: number } | { ok: false }> {
   const g = await gate("finance.view");
   if ("refusal" in g) return { ok: false };
   const counts = await pendingCounts();
-  return { ok: true, deposits: counts.deposits, withdrawals: counts.withdrawals, agent: await agentView(counts.depositSum) };
+  return { ok: true, deposits: counts.deposits, withdrawals: counts.withdrawals };
 }
 
 /* ---------- bank list ---------- */
@@ -583,11 +572,11 @@ export async function checkGatewayAction(id: number): Promise<ActionResult> {
 /* ---------- finance ---------- */
 
 /**
- * After money reached a member's website wallet: move it on into their pussy888 account. The message
+ * After money reached a member's website wallet: move it on into their Kickoff account. The message
  * says what happened; anything not moved now is retried by the scheduler's sweep.
  */
 async function intoGame(userId: number, e: Dict["errors"], g: { viewer: Employee; ip: string | null }, reason: "deposit" | "refund" | "adjust", ref?: string): Promise<string> {
-  if (!pussy888Ready()) return e.game.notConfigured;
+  if (!kickoffReady()) return e.game.notConfigured;
   const account = await ensureGameAccount(userId);
   if (!account.ok) return e.game.noAccountYet;
   let outcome: PushOutcome;
@@ -605,28 +594,10 @@ async function intoGame(userId: number, e: Dict["errors"], g: { viewer: Employee
 
 const withGame = (message: string, game: string) => (game ? `${message} ${game}` : message);
 
-/** Refusal text when the pussy888 agent cannot cover `need` going into a member's game, else null. */
-async function agentShort(need: number, e: Dict["errors"]): Promise<string | null> {
-  const cover = await agentCovers(need);
-  if (cover.ok) return null;
-  return cover.reason === "short" ? fmt(e.admin.agentCreditShort, { left: formatBaht(cover.left), need: formatBaht(need) }) : e.admin.agentCreditUnknown;
-}
-
 export async function reviewDepositAction(id: number, approve: boolean, note = ""): Promise<ActionResult> {
   const g = await gate("finance.deposit");
   if ("refusal" in g) return g.refusal;
   if (!isId(id)) return { ok: false, error: g.e.admin.itemNotFound };
-  if (approve) {
-    // The deposit and its promotion bonus go into the game from the agent's credit: check it first.
-    const d = await q1<{ amount: number; promotion_id: number | null }>("SELECT amount, promotion_id FROM deposits WHERE id = ?", id);
-    if (d) {
-      const p = d.promotion_id ? await q1<{ bonus_percent: number; max_bonus: number }>("SELECT bonus_percent, max_bonus FROM promotions WHERE id = ?", d.promotion_id) : null;
-      const raw = p ? Math.floor((Number(d.amount) * Number(p.bonus_percent)) / 100) : 0;
-      const bonus = p && Number(p.max_bonus) > 0 ? Math.min(raw, Number(p.max_bonus)) : raw;
-      const short = await agentShort(Number(d.amount) + bonus, g.e);
-      if (short) return { ok: false, error: short };
-    }
-  }
   const r = approve ? await approveDeposit(id, g.viewer.id, Date.now(), g.ip) : await rejectDeposit(id, g.viewer.id, String(note ?? ""), Date.now(), g.ip);
   if (!r.ok) return { ok: false, error: r.error };
   if (!approve) return done(g.e.admin.depositRejected);
@@ -1016,59 +987,49 @@ export async function moveBannerAction(id: number, dir: -1 | 1): Promise<ActionR
   return done(g.e.admin.bannerMoved);
 }
 
-/* ---------- the member site's game lobby ---------- */
+/* ---------- the member site's game lobby (Kickoff's providers) ---------- */
 
-/** Add or edit a lobby game; a new one needs its cover. Words and cover come in one form. */
-export async function saveLobbyGameAction(id: number | null, formData: FormData): Promise<ActionResult> {
+/** Staff's choices for one provider: its tab, its place, whether members see it, and its picture. */
+export async function saveProviderAction(lobbyId: number, formData: FormData): Promise<ActionResult> {
   const g = await gate("content.manage");
   if ("refusal" in g) return g.refusal;
-  if (id !== null && !isId(id)) return { ok: false, error: g.e.lobby.notFound };
-  const text = (k: string) => String(formData.get(k) ?? "");
-  const input = {
-    name: text("name"),
-    category: text("category"),
-    blurb: text("blurb"),
-    active: formData.get("active") === "on",
-    i18n: (() => {
-      try {
-        return JSON.parse(text("i18n") || "{}");
-      } catch {
-        return {};
-      }
-    })(),
-  };
-  const problem = lobbyGameProblem(input);
-  if (problem) return { ok: false, error: g.e.lobby[problem] };
+  if (!isId(lobbyId)) return { ok: false, error: g.e.lobby.notFound };
+  const category = String(formData.get("category") ?? "");
+  if (category && !isCategory(category)) return { ok: false, error: g.e.lobby.category };
+  const rawSort = String(formData.get("sort") ?? "").trim();
+  const sort = rawSort === "" ? null : Number(rawSort);
+  if (sort !== null && (!Number.isInteger(sort) || sort < 0 || sort > 9999)) return { ok: false, error: g.e.lobby.sort };
   const file = formData.get("image");
   let image: string | null = null;
   if (file instanceof File && file.size > 0) {
-    const saved = await saveImage(new Uint8Array(await file.arrayBuffer()), `game-${id ?? "new"}`, { kind: "banner", ownerId: g.viewer.id, profile: "gameCover" });
-    if (!saved.ok) return { ok: false, error: saved.error };
-    image = saved.name;
+    const stored = await saveImage(new Uint8Array(await file.arrayBuffer()), `provider-${lobbyId}`, { kind: "banner", ownerId: g.viewer.id, profile: "gameCover" });
+    if (!stored.ok) return { ok: false, error: stored.error };
+    image = stored.name;
   }
-  const r = await saveLobbyGame(id, input, image, g.viewer.id);
-  if (!r.ok) {
+  const saved = await saveProvider(lobbyId, { category: category ? (category as Category) : null, sort, hidden: formData.get("hidden") === "on" }, g.viewer.id);
+  if (!saved) {
     if (image) await removeImage(image);
-    return { ok: false, error: r.error };
+    return { ok: false, error: g.e.lobby.notFound };
   }
-  if (id !== null && image) await setLobbyGameImage(id, image, g.viewer.id);
-  return done(id === null ? g.e.admin.lobbyAdded : g.e.admin.lobbySaved);
+  if (image) await setProviderImage(lobbyId, image, g.viewer.id);
+  else if (formData.get("removeImage") === "on") await setProviderImage(lobbyId, null, g.viewer.id);
+  return done(g.e.admin.lobbySaved);
 }
 
-export async function moveLobbyGameAction(id: number, dir: -1 | 1): Promise<ActionResult> {
+/** Copy Kickoff's providers and game lists now (the scheduler does it every few minutes and hours). */
+export async function syncCatalogAction(): Promise<ActionResult> {
   const g = await gate("content.manage");
   if ("refusal" in g) return g.refusal;
-  if (!isId(id)) return { ok: false, error: g.e.lobby.notFound };
-  await moveLobbyGame(id, dir === -1 ? -1 : 1, g.viewer.id);
-  return done(g.e.admin.lobbyMoved);
-}
-
-export async function deleteLobbyGameAction(id: number): Promise<ActionResult> {
-  const g = await gate("content.manage");
-  if ("refusal" in g) return g.refusal;
-  if (!isId(id)) return { ok: false, error: g.e.lobby.notFound };
-  if (!(await deleteLobbyGame(id, g.viewer.id))) return { ok: false, error: g.e.lobby.notFound };
-  return done(g.e.admin.lobbyDeleted);
+  if (!kickoffReady()) return { ok: false, error: g.e.game.notConfigured };
+  if (!limitLocal(`catalog:${g.viewer.id}`, 3, 10 * 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
+  try {
+    const providers = await syncProviders();
+    const games = await syncGames();
+    await audit(g.viewer.id, "lobby.sync", null, { providers, games: games.games }, Date.now(), g.ip);
+    return done(fmt(g.e.admin.catalogSynced, { providers, games: games.games }));
+  } catch (error) {
+    return { ok: false, error: fmt(g.e.game.apiError, { error: error instanceof Error ? error.message.slice(0, 120) : "" }) };
+  }
 }
 
 export async function deleteBannerAction(id: number): Promise<ActionResult> {
@@ -1300,54 +1261,18 @@ export async function skipTournamentAction(id: number, reason: string): Promise<
   return done(g.e.tournament.skipped);
 }
 
-/* ---------- pussy888 game accounts ---------- */
+/* ---------- Kickoff players ---------- */
 
-/** Make the member's pussy888 account now (members get one when they register on the member site). */
+/** Make the member's Kickoff player now (members get one when they sign up or open a game on the member site). */
 export async function createGameAccountAction(userId: number): Promise<ActionResult> {
   const g = await gate("games.manage");
   if ("refusal" in g) return g.refusal;
   if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
-  if (!pussy888Ready()) return { ok: false, error: g.e.game.notConfigured };
+  if (!kickoffReady()) return { ok: false, error: g.e.game.notConfigured };
   const r = await ensureGameAccount(userId);
   if (!r.ok) return { ok: false, error: r.error === "member" ? g.e.admin.memberNotFound : r.error === "busy" ? g.e.generic.tooFast : fmt(g.e.game.apiError, { error: r.message ?? "" }) };
   if (r.created) await audit(g.viewer.id, "game.account.create", `user:${userId}`, { username: r.account.username }, Date.now(), g.ip);
   return done(fmt(g.e.game.accountReady, { username: r.account.username }));
-}
-
-/** The password the member signs in to the pussy888 app with. Every look is audited. */
-export async function revealGamePasswordAction(userId: number): Promise<ActionResult<{ password: string }>> {
-  const g = await gate("games.manage");
-  if ("refusal" in g) return g.refusal;
-  if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
-  const password = await gamePasswordOf(userId);
-  if (!password) return { ok: false, error: g.e.game.passwordUnreadable };
-  await audit(g.viewer.id, "game.password.view", `user:${userId}`, undefined, Date.now(), g.ip);
-  return { ok: true, message: "", data: { password } };
-}
-
-/** Give the member a new pussy888 password (made up here) and show it once. */
-export async function resetGamePasswordAction(userId: number): Promise<ActionResult<{ password: string }>> {
-  const g = await gate("games.manage");
-  if ("refusal" in g) return g.refusal;
-  if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
-  if (!pussy888Ready()) return { ok: false, error: g.e.game.notConfigured };
-  const r = await setGamePassword(userId);
-  if (!r.ok) return { ok: false, error: r.error === "none" ? g.e.game.noAccount : r.error === "unreadable" ? g.e.game.passwordUnreadable : fmt(g.e.game.apiError, { error: r.message ?? "" }) };
-  await audit(g.viewer.id, "game.password.reset", `user:${userId}`, undefined, Date.now(), g.ip);
-  refresh();
-  return { ok: true, message: g.e.game.passwordReset, data: { password: r.password } };
-}
-
-/** Lock or unlock the member's pussy888 account (the member site account is not touched). */
-export async function setGameAccountEnabledAction(userId: number, enabled: boolean): Promise<ActionResult> {
-  const g = await gate("games.manage");
-  if ("refusal" in g) return g.refusal;
-  if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
-  if (!pussy888Ready()) return { ok: false, error: g.e.game.notConfigured };
-  const r = await setGameAccountEnabled(userId, !!enabled);
-  if (!r.ok) return { ok: false, error: r.error === "none" ? g.e.game.noAccount : fmt(g.e.game.apiError, { error: r.message ?? "" }) };
-  await audit(g.viewer.id, enabled ? "game.account.unlock" : "game.account.lock", `user:${userId}`, undefined, Date.now(), g.ip);
-  return done(enabled ? g.e.game.unlocked : g.e.game.locked);
 }
 
 /** Push whatever waits in the member's website wallet into the game now, instead of waiting for the sweep. */
@@ -1359,14 +1284,25 @@ export async function pushGameCreditAction(userId: number): Promise<ActionResult
   return done(message || g.e.game.nothingToPush);
 }
 
-/** Ask pussy888 now about transfers still waiting for an answer (the scheduler does this every few minutes). */
+/** Look in Kickoff's history now for transfers still waiting for an answer (the scheduler does this every minute). */
 export async function recheckTransfersAction(): Promise<ActionResult> {
   const g = await gate("games.manage");
   if ("refusal" in g) return g.refusal;
-  if (!pussy888Ready()) return { ok: false, error: g.e.game.notConfigured };
+  if (!kickoffReady()) return { ok: false, error: g.e.game.notConfigured };
   if (!limitLocal(`recheck:${g.viewer.id}`, 6, 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
-  const settled = await reconcileTransfers(Date.now() + 60 * 60_000);
+  // Skips the grace period only: a transfer counts as absent from the history only once it is NOT_FOUND_AFTER old.
+  const settled = await reconcileTransfers(Date.now(), 30, 0);
   await audit(g.viewer.id, "game.recheck", null, { settled }, Date.now(), g.ip);
   return done(fmt(g.e.game.rechecked, { n: settled }));
+}
+
+/** Staff settle a transfer Kickoff's history cannot tell about, after checking the player in Kickoff. */
+export async function settleTransferAction(id: number, applied: boolean): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(id)) return { ok: false, error: g.e.admin.itemNotFound };
+  if (!(await settleTransfer(id, !!applied))) return { ok: false, error: g.e.game.alreadySettled };
+  await audit(g.viewer.id, "game.transfer.settle", `transfer:${id}`, { applied: !!applied }, Date.now(), g.ip);
+  return done(g.e.game.settled);
 }
 

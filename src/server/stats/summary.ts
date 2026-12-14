@@ -8,7 +8,7 @@ import type { RangeStats } from "@/server/stats/store";
  * numbers. Amounts are satang. Callers check the viewer's permissions.
  */
 
-/** Play over the range from pussy888's daily reports (see server/stats). */
+/** Play over the range from Kickoff's daily reports (see server/stats). */
 export async function gameTotals(s: RangeStats) {
   const g = sumGame(s.days);
   return { turnover: g.bets, ggr: g.houseWin, players: await s.players() };
@@ -19,7 +19,7 @@ export function moneyTotals(s: RangeStats) {
   return { deposits: m.deposits, withdrawals: m.withdrawals, newMembers: m.members, firstDeposits: m.ftd.n };
 }
 
-/** What waits for staff now: deposits to check, withdrawals to pay, and pussy888 transfers without an answer. */
+/** What waits for staff now: deposits to check, withdrawals to pay, and Kickoff transfers without an answer. */
 export async function queues() {
   const r = await q1<{ dn: number; ds: number | null; wn: number; ws: number | null; open: number }>(
     `SELECT
@@ -33,12 +33,12 @@ export async function queues() {
   return {
     deposits: { n: Number(r?.dn ?? 0), sum: Number(r?.ds ?? 0) },
     withdrawals: { n: Number(r?.wn ?? 0), sum: Number(r?.ws ?? 0) },
-    /** pussy888 transfers still without an answer after 5 minutes */
+    /** Kickoff transfers still without an answer after 5 minutes */
     openTransfers: Number(r?.open ?? 0),
   };
 }
 
-/** Money members hold in the website's wallets (their game credit is held by pussy888). */
+/** Money members hold in the website's wallets (their game credit is held by Kickoff). */
 export async function liabilities() {
   const r = await q1<{ b: number | null; c: number | null; a: number | null; n: number }>(
     "SELECT SUM(balance) AS b, SUM(cashback_balance) AS c, SUM(affiliate_balance) AS a, COUNT(*) AS n FROM users WHERE role = 'member' AND is_simulated = 0",

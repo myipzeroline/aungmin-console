@@ -651,10 +651,58 @@ export const MIGRATIONS: Migration[] = [
       "ALTER TABLE audit_log ADD KEY IF NOT EXISTS audit_log_target (target, created_at)",
     ],
   },
+  {
+    version: 26,
+    name: "kickoff games",
+    statements: [
+      // Kickoff's providers as the member site's lobby shows them. Kickoff's own columns are rewritten by
+      // every sync; staff's (category, sort, hidden, image) never are. gone_at: Kickoff stopped listing it.
+      `CREATE TABLE IF NOT EXISTS kickoff_providers (
+        lobby_id INT NOT NULL PRIMARY KEY,
+        name VARCHAR(80) NOT NULL,
+        type_code TINYINT NULL,
+        kickoff_type VARCHAR(40) NOT NULL DEFAULT '',
+        prefix VARCHAR(40) NULL,
+        has_games TINYINT(1) NOT NULL DEFAULT 0,
+        maintenance TINYINT(1) NOT NULL DEFAULT 0,
+        kickoff_position INT NULL,
+        category VARCHAR(10) NULL,
+        sort INT NULL,
+        hidden TINYINT(1) NOT NULL DEFAULT 0,
+        image VARCHAR(500) NULL,
+        game_count INT NOT NULL DEFAULT 0,
+        gone_at BIGINT NULL,
+        synced_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL
+      ) ${T}`,
+      // The games of providers Kickoff lists games for. search: lower-case letters and digits of the
+      // name and the code, so "sugar rush" finds Pragmatic's "vs20sugarrushx".
+      `CREATE TABLE IF NOT EXISTS kickoff_games (
+        lobby_id INT NOT NULL,
+        code VARCHAR(80) NOT NULL,
+        name VARCHAR(160) NOT NULL,
+        search VARCHAR(255) NOT NULL,
+        image VARCHAR(500) NULL,
+        kind VARCHAR(40) NULL,
+        sort INT NOT NULL DEFAULT 0,
+        synced_at BIGINT NOT NULL,
+        PRIMARY KEY (lobby_id, code),
+        KEY kickoff_games_sort (lobby_id, sort)
+      ) ${T}`,
+      // Kickoff's transfers carry no order id: a lost transfer is settled from the player's history, and
+      // the history row it matched is kept so no other transfer can claim the same row.
+      "ALTER TABLE game_transfers ADD COLUMN IF NOT EXISTS provider_ref VARCHAR(80) NULL",
+      "ALTER TABLE game_transfers ADD UNIQUE KEY IF NOT EXISTS game_transfers_provider_ref (provider_ref)",
+      // pussy888's cover list (migration 16): the lobby is Kickoff's providers now.
+      "DROP TABLE IF EXISTS lobby_games",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */
 export const APP_TABLES = [
+  "kickoff_games",
+  "kickoff_providers",
   "push_broadcasts",
   "push_outbox",
   "push_subscriptions",

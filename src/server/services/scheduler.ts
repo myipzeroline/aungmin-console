@@ -2,7 +2,8 @@ import "server-only";
 import { payWeeklyCashback } from "./weekly-cashback";
 import { hostname } from "node:os";
 import { outsideTx, q1, run, tolerateMissingColumn, tolerateMissingTable, withLock } from "@/server/db";
-import { pussy888Ready } from "@/server/pussy888";
+import { kickoffReady } from "@/server/kickoff";
+import { catalogEmpty, syncGames, syncProviders } from "./kickoff-catalog";
 import { pruneEmployeeSessions } from "./employee-auth";
 import { expireDeposits } from "./finance";
 import { reconcileTransfers, sweepToGame } from "./game-wallet";
@@ -19,8 +20,8 @@ import { pushWaiting, sendBroadcastTick, sendPushTick } from "./push";
 
 /**
  * Background work: expire deposits, credit deposits paid through a payment gateway or matched from the banks'
- * LINE notifications (and tell the staff's Telegram), settle pussy888 transfers whose answer was lost, push money waiting
- * in website wallets into the game, copy pussy888's daily figures, pay referral commission and weekly
+ * LINE notifications (and tell the staff's Telegram), settle Kickoff transfers whose answer was lost, push money waiting
+ * in website wallets into the game, copy Kickoff's catalog and daily figures, pay referral commission and weekly
  * cashback, seal the audit log, and clean up old rows. Every app instance runs the timer, but MariaDB
  * named locks let only one of them do each kind of work at a time.
  */
@@ -32,6 +33,8 @@ type State = {
   lastStats?: number;
   lastVerify?: number;
   lastGameStats?: number;
+  lastProviders?: number;
+  lastGames?: number;
   ticking: boolean;
   gaming: boolean;
   paying?: boolean;
@@ -110,8 +113,8 @@ export async function tick(now = Date.now()) {
   } finally {
     state.ticking = false;
   }
-  // pussy888 and payment-gateway calls can be slow: each runs under its own lock so they never hold up the jobs above.
-  void gameTick(now).catch((error) => console.error("[scheduler] pussy888", error));
+  // Kickoff and payment-gateway calls can be slow: each runs under its own lock so they never hold up the jobs above.
+  void gameTick(now).catch((error) => console.error("[scheduler] kickoff", error));
   void paymentTick(now).catch((error) => console.error("[scheduler] payments", error));
   // Catch up on bank messages of the last two days (a LINE connection that was down), and Telegram.
   void bankTick(now).catch((error) => console.error("[scheduler] bank notices", error));
@@ -206,17 +209,35 @@ export async function paymentTick(now = Date.now()) {
   }
 }
 
-/** Transfers waiting for an answer, money waiting to go into the game, and the daily figures. */
+/** Kickoff's provider list (maintenance comes and goes) and its game lists. */
+const PROVIDERS_EVERY = 10 * 60_000;
+const GAMES_EVERY = 6 * 60 * 60_000;
+
+/** Transfers waiting for an answer, money waiting to go into the game, the catalog and the daily figures. */
 export async function gameTick(now = Date.now()) {
-  if (state.gaming || !pussy888Ready()) return;
+  if (state.gaming || !kickoffReady()) return;
   state.gaming = true;
   try {
     await withLock(GAME_LOCK, async () => {
-      await job("pussy888 reconcile", () => reconcileTransfers(now));
-      await job("pussy888 sweep", () => sweepToGame(now));
+      await job("kickoff reconcile", () => reconcileTransfers(now));
+      await job("kickoff sweep", () => sweepToGame(now));
+      if (now - (state.lastProviders ?? 0) >= PROVIDERS_EVERY) {
+        state.lastProviders = now;
+        await job("kickoff providers", () => tolerateMissingTable(() => syncProviders(now), 0));
+      }
+      // A new install copies the games straight away; otherwise every GAMES_EVERY from this process's start.
+      if (state.lastGames === undefined) state.lastGames = (await tolerateMissingTable(catalogEmpty, true)) ? 0 : now;
+      if (now - state.lastGames >= GAMES_EVERY) {
+        // Tried again with the next provider sync unless this copies something.
+        state.lastGames = now - GAMES_EVERY + PROVIDERS_EVERY;
+        await job("kickoff games", async () => {
+          const r = await tolerateMissingTable(() => syncGames(now), null);
+          if (r && r.games > 0) state.lastGames = now;
+        });
+      }
       if (now - (state.lastGameStats ?? 0) >= SYNC_EVERY) {
         state.lastGameStats = now;
-        await job("pussy888 daily figures", () => syncGameStats(now));
+        await job("kickoff daily figures", () => syncGameStats(now));
         // Fresh wagers can lift members to a new VIP level (and pay its bonus).
         await job("VIP levels", () => promoteMembers(now));
       }

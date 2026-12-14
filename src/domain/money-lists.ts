@@ -16,7 +16,7 @@ export type DepositView = (typeof DEPOSIT_VIEWS)[number];
 /** Withdrawals: waiting to be paid, all, paid, refused. */
 export const WITHDRAWAL_VIEWS = ["pending", "all", "paid", "rejected"] as const;
 export type WithdrawalView = (typeof WITHDRAWAL_VIEWS)[number];
-/** Every money movement, or one kind: members' wallets, pussy888 transfers, the website's bank accounts, points. */
+/** Every money movement, or one kind: members' wallets, Kickoff transfers, the website's bank accounts, points. */
 export const MOVE_KINDS = ["all", "wallet", "game", "bank", "points"] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 
@@ -212,7 +212,7 @@ export function withdrawalWhere(f: MoneyList<WithdrawalView>): Where {
 /* ---------- every money movement ---------- */
 
 /**
- * The all-transactions report's parts over the period: members' wallets `t` (with `u`), pussy888 transfers
+ * The all-transactions report's parts over the period: members' wallets `t` (with `u`), Kickoff transfers
  * `g` (with `u`), the website's bank accounts `m` (with accounts `a`), and points `p` (with `u`); null for a
  * kind not shown. A search looks at members, references and notes as typed, and at an amount either way.
  */

@@ -3,10 +3,10 @@
  * for two-step sign-in. Names on screen come from i18n common.brand and the branding page.
  */
 export const BRAND = {
-  name: "PussyMobi",
-  nameLatin: "PussyMobi",
-  shortName: "PussyMobi",
-  tagline: "หลังบ้านเว็บเกม pussy888",
-  description: "จัดการสมาชิก ฝาก-ถอน โปรโมชั่น และกิจกรรมของเว็บ PussyMobi",
+  name: "Kick789",
+  nameLatin: "Kick789",
+  shortName: "Kick789",
+  tagline: "หลังบ้าน Kick789",
+  description: "จัดการสมาชิก ฝาก-ถอน โปรโมชั่น และกิจกรรมของเว็บ Kick789",
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;

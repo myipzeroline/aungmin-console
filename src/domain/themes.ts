@@ -11,7 +11,7 @@ const HOUSE_GOLD = { l: 0, c: 1, h: 0 } as const;
 
 export const THEME_GROUPS = ["casino", "games", "blackgold", "vivid"] as const;
 
-/** A light main button with dark lettering, for a colour that only shines when light (yellow, lime). */
+/** A light main button with dark lettering, for a colour that only shines when light (yellow, lime, arena's flame). */
 type Cta = { top: string; mid: string; bottom: string; edge: string; sheen: string; ink: string };
 const YELLOW_CTA: Cta = {
   top: "oklch(0.905 0.17 98)",
@@ -29,10 +29,19 @@ const LIME_CTA: Cta = {
   sheen: "oklch(0.97 0.08 125 / 0.7)",
   ink: "oklch(0.27 0.07 135)",
 };
+/** Kick789's flame: amber to burnt orange, with navy lettering. */
+const FLAME_CTA: Cta = {
+  top: "oklch(0.84 0.13 76)",
+  mid: "oklch(0.75 0.165 58)",
+  bottom: "oklch(0.67 0.185 45)",
+  edge: "oklch(0.55 0.17 38)",
+  sheen: "oklch(0.95 0.05 88 / 0.7)",
+  ink: "oklch(0.22 0.06 262)",
+};
 export type ThemeGroup = (typeof THEME_GROUPS)[number];
 
 export const THEMES = [
-  /** Ruby velvet: the house look */
+  /** Ruby velvet: PussyMobi's look, the site this one was copied from */
   { id: "ruby", group: "casino", velvet: { h: 18, c: 1, l: 0 }, accent: { h: 18, c: 1 }, gold: HOUSE_GOLD, mist: 40 },
   /** Royal purple: plum velvet, magenta actions */
   { id: "royal", group: "casino", velvet: { h: 318, c: 1.1, l: 0 }, accent: { h: 330, c: 0.95 }, gold: HOUSE_GOLD, mist: 318 },
@@ -42,8 +51,8 @@ export const THEMES = [
   { id: "sapphire", group: "casino", velvet: { h: 262, c: 1.15, l: 0 }, accent: { h: 258, c: 0.9 }, gold: HOUSE_GOLD, mist: 255 },
   /** Onyx gold: warm black, ruby actions */
   { id: "onyx", group: "casino", velvet: { h: 60, c: 0.3, l: 0 }, accent: { h: 18, c: 1 }, gold: HOUSE_GOLD, mist: 70 },
-  /** Sport: arena at night, steel-blue dark with orange actions */
-  { id: "arena", group: "games", velvet: { h: 250, c: 0.55, l: 0 }, accent: { h: 48, c: 0.7 }, gold: HOUSE_GOLD, mist: 245 },
+  /** Sport: Kick789's night stadium (the house look), navy ground, electric-blue actions, flame-orange main buttons */
+  { id: "arena", group: "games", velvet: { h: 264, c: 1.7, l: 0 }, accent: { h: 258, c: 1 }, gold: HOUSE_GOLD, mist: 255, cta: FLAME_CTA },
   /** Casino: Las Vegas neon, deep indigo with hot-pink actions */
   { id: "vegas", group: "games", velvet: { h: 292, c: 1.3, l: 0 }, accent: { h: 352, c: 1 }, gold: HOUSE_GOLD, mist: 292 },
   /** Slots: ocean jackpot (fish and sea games), deep sea with turquoise actions */
@@ -75,7 +84,7 @@ export const THEMES = [
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
-export const DEFAULT_THEME: ThemeId = "ruby";
+export const DEFAULT_THEME: ThemeId = "arena";
 export const isThemeId = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
 /** The member site's cream lettering. */

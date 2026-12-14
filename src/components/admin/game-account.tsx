@@ -1,20 +1,12 @@
 "use client";
 
-import { Eye, KeyRound, Lock, LockOpen, RefreshCw, Upload, UserPlus } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Check, RefreshCw, Upload, UserPlus, X } from "lucide-react";
+import { useTransition } from "react";
 import { useConfirm } from "@/components/admin/confirm";
-import { CopyButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/client";
-import {
-  createGameAccountAction,
-  pushGameCreditAction,
-  recheckTransfersAction,
-  resetGamePasswordAction,
-  revealGamePasswordAction,
-  setGameAccountEnabledAction,
-} from "@/server/actions/admin";
+import { createGameAccountAction, pushGameCreditAction, recheckTransfersAction, settleTransferAction } from "@/server/actions/admin";
 import type { AnyActionResult } from "@/lib/action";
 
 function useAction() {
@@ -27,26 +19,13 @@ function useAction() {
       if (r.ok) toast.success(r.message || done);
       else toast.error(r.error);
     });
-  return { pending, run, start, toast };
+  return { pending, run };
 }
 
-/** The member page's pussy888 box: make the account, see or reset its password, lock it, push waiting credit. */
-export function GameAccountTools({
-  userId,
-  hasAccount,
-  active,
-  siteBalance,
-}: {
-  userId: number;
-  hasAccount: boolean;
-  active: boolean;
-  siteBalance: number;
-}) {
-  const { t } = useI18n();
-  const g = t.admin.content.games.account;
-  const ask = useConfirm();
-  const { pending, run, start, toast } = useAction();
-  const [password, setPassword] = useState<string | null>(null);
+/** The member page's Kickoff box: make the player, push credit waiting in the website wallet. */
+export function GameAccountTools({ userId, hasAccount, siteBalance }: { userId: number; hasAccount: boolean; siteBalance: number }) {
+  const g = useI18n().t.admin.content.games.account;
+  const { pending, run } = useAction();
 
   if (!hasAccount) {
     return (
@@ -56,70 +35,16 @@ export function GameAccountTools({
       </Button>
     );
   }
-
-  const reveal = () =>
-    start(async () => {
-      const r = await revealGamePasswordAction(userId);
-      if (r.ok) setPassword(r.data.password);
-      else toast.error(r.error);
-    });
-
-  const reset = async () => {
-    const answer = await ask({ title: g.reset, note: g.resetConfirm, confirmLabel: g.reset, tone: "danger" });
-    if (!answer.ok) return;
-    start(async () => {
-      const r = await resetGamePasswordAction(userId);
-      if (r.ok) {
-        setPassword(r.data.password);
-        toast.success(r.message || g.newPassword);
-      } else toast.error(r.error);
-    });
-  };
-
-  const toggle = async () => {
-    if (active) {
-      const answer = await ask({ title: g.lock, note: g.lockConfirm, confirmLabel: g.lock, tone: "danger" });
-      if (!answer.ok) return;
-    }
-    run(() => setGameAccountEnabledAction(userId, !active));
-  };
-
+  if (siteBalance <= 0) return null;
   return (
-    <div className="flex flex-col gap-3">
-      {password && (
-        <p className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-panel px-3 py-2 text-sm">
-          <span className="text-ink-3">{g.password}</span>
-          <span className="font-mono text-base font-semibold tracking-wider">{password}</span>
-          <CopyButton text={password} />
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        {!password && (
-          <Button variant="secondary" size="sm" loading={pending} onClick={reveal}>
-            <Eye className="size-4" aria-hidden="true" />
-            {g.show}
-          </Button>
-        )}
-        <Button variant="secondary" size="sm" disabled={pending} onClick={reset}>
-          <KeyRound className="size-4" aria-hidden="true" />
-          {g.reset}
-        </Button>
-        <Button variant={active ? "danger" : "secondary"} size="sm" disabled={pending} onClick={toggle}>
-          {active ? <Lock className="size-4" aria-hidden="true" /> : <LockOpen className="size-4" aria-hidden="true" />}
-          {active ? g.lock : g.unlock}
-        </Button>
-        {siteBalance > 0 && (
-          <Button variant="secondary" size="sm" disabled={pending} onClick={() => run(() => pushGameCreditAction(userId))}>
-            <Upload className="size-4" aria-hidden="true" />
-            {g.push}
-          </Button>
-        )}
-      </div>
-    </div>
+    <Button variant="secondary" size="sm" loading={pending} onClick={() => run(() => pushGameCreditAction(userId))}>
+      <Upload className="size-4" aria-hidden="true" />
+      {g.push}
+    </Button>
   );
 }
 
-/** The pussy888 page's "check with pussy888 now" button. */
+/** The games page's "look in Kickoff's history now" button. */
 export function RecheckTransfersButton({ disabled }: { disabled?: boolean }) {
   const { t } = useI18n();
   const { pending, run } = useAction();
@@ -128,5 +53,36 @@ export function RecheckTransfersButton({ disabled }: { disabled?: boolean }) {
       <RefreshCw className="size-4" aria-hidden="true" />
       {t.admin.content.games.recheck}
     </Button>
+  );
+}
+
+/**
+ * Settle a transfer the history cannot tell about, after checking the player's credit in Kickoff:
+ * "credited" (Kickoff did move it) or "not credited" (it did not). Each asks before it acts.
+ */
+export function SettleTransferButtons({ id }: { id: number }) {
+  const ga = useI18n().t.admin.content.games;
+  const ask = useConfirm();
+  const { pending, run } = useAction();
+  const settle = async (applied: boolean) => {
+    const answer = await ask({
+      title: applied ? ga.settleApplied : ga.settleNotApplied,
+      note: applied ? ga.settleAppliedNote : ga.settleNotAppliedNote,
+      confirmLabel: applied ? ga.settleApplied : ga.settleNotApplied,
+      tone: "danger",
+    });
+    if (answer.ok) run(() => settleTransferAction(id, applied));
+  };
+  return (
+    <span className="inline-flex gap-1">
+      <Button variant="secondary" size="sm" disabled={pending} onClick={() => settle(true)}>
+        <Check className="size-4" aria-hidden="true" />
+        {ga.settleApplied}
+      </Button>
+      <Button variant="secondary" size="sm" disabled={pending} onClick={() => settle(false)}>
+        <X className="size-4" aria-hidden="true" />
+        {ga.settleNotApplied}
+      </Button>
+    </span>
   );
 }

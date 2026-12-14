@@ -131,7 +131,6 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
                 <span className="font-mono text-lg font-semibold">{game.username}</span>
                 <CopyButton text={game.username} />
                 <Badge tone={game.status === "active" ? "success" : "danger"}>{game.status === "active" ? ga.account.active : ga.account.locked}</Badge>
-                {game.live?.inGame && <Badge tone="warning">{ga.account.inGame}</Badge>}
               </p>
             ) : (
               <p className="mt-1 text-sm text-ink-2">{ga.account.none}</p>
@@ -144,11 +143,6 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
               <p className="text-2xl font-semibold">
                 {game.live ? <Money satang={game.live.balance} /> : <span className="text-base text-danger">{game.error === "missing" ? ga.account.missing : fmt(ga.account.unreachable, { error: game.error ?? "-" })}</span>}
               </p>
-              {game.live && (
-                <p className="text-xs text-ink-3">
-                  {fmt(ga.account.credits, { n: (game.live.credits / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}
-                </p>
-              )}
               {user.balance > 0 && (
                 <p className="text-xs text-warning">
                   {ga.account.siteBalance} <Money satang={user.balance} decimals="auto" />
@@ -159,7 +153,7 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
         </div>
         {data.can.game && !closed && (
           <div className="mt-4 border-t border-line pt-4">
-            <GameAccountTools userId={user.id} hasAccount={!!game} active={game?.status === "active"} siteBalance={user.balance} />
+            <GameAccountTools userId={user.id} hasAccount={!!game} siteBalance={user.balance} />
           </div>
         )}
       </section>

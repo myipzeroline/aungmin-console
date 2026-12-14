@@ -15,7 +15,7 @@ export default async function LoginLayout({ children }: LayoutProps<"/[lang]/log
         <div className="w-full max-w-[400px] rounded-card bg-surface p-7 text-ink shadow-float">
           {/* The wordmark gets its own line here: the sign-in is the first thing staff see */}
           <div className="mb-1 flex flex-col items-start gap-3">
-            <BrandMark className="h-16" />
+            <BrandMark className="h-16" wordmarkClassName="w-64" />
             <span className="text-lg font-semibold">{t.console.heading}</span>
           </div>
           <Provide ns={["console"]}>{children}</Provide>

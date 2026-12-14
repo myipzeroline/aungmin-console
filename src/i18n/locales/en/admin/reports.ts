@@ -11,7 +11,7 @@ export const reports: typeof th = {
   list: {
     daily: {
       title: "Daily profit and loss",
-      description: "Turnover, pussy888 game results, member rewards, and money in and out, day by day",
+      description: "Turnover, Kickoff game results, member rewards, and money in and out, day by day",
     },
     players: {
       title: "Top players",
@@ -25,8 +25,8 @@ export const reports: typeof th = {
     adjustments: { title: "Staff balance adjustments", description: "Every time staff added or deducted member money, with the reason" },
     staff: { title: "Staff activity", description: "How many actions each staff member took, and their login history" },
     transfers: {
-      title: "pussy888 credit transfers",
-      description: "Every credit moved into and out of the game, with the outcome and pussy888's order id",
+      title: "Kickoff credit transfers",
+      description: "Every credit moved into and out of the game, with the outcome and Kickoff's order id",
     },
     activities: {
       title: "Point activities",
@@ -49,7 +49,7 @@ export const reports: typeof th = {
       members: "New members",
       prizes: "Activity prizes",
     },
-    note: "Turnover and results come from pussy888's daily reports; a positive result means the house won. Players over the range are not the sum of the days, as one member can play on several days.",
+    note: "Turnover and results come from Kickoff's daily reports; a positive result means the house won. Players over the range are not the sum of the days, as one member can play on several days.",
   },
   players: {
     cols: {
@@ -59,9 +59,9 @@ export const reports: typeof th = {
       net: "Member result",
       deposits: "Deposits",
       withdrawals: "Withdrawals",
-      gameUser: "pussy888 user",
+      gameUser: "Kickoff user",
     },
-    note: "Member results come from pussy888's reports; a positive amount means the member won.",
+    note: "Member results come from Kickoff's reports; a positive amount means the member won.",
   },
   registrations: {
     cols: {
@@ -156,7 +156,7 @@ export const reports: typeof th = {
       member: "Member actions",
       settings: "Settings",
       staffActions: "Staff",
-      game: "pussy888 accounts",
+      game: "Kickoff accounts",
     },
   },
   transfers: {
@@ -165,14 +165,14 @@ export const reports: typeof th = {
       orderId: "Order id",
       name: "Member",
       phone: "Phone",
-      gameUser: "pussy888 user",
+      gameUser: "Kickoff user",
       reason: "Reason",
       into: "Into the game",
       out: "Out of the game",
       status: "Outcome",
       after: "Game credit after",
       staff: "Staff",
-      message: "pussy888 message",
+      message: "Kickoff message",
     },
     status: {
       pending: "Waiting",
@@ -189,7 +189,7 @@ export const reports: typeof th = {
       adjust: "Staff adjustment",
       withdraw: "Withdrawal",
     },
-    note: "Only completed transfers count in the in/out columns; unknown ones are checked with pussy888 automatically.",
+    note: "Only completed transfers count in the in/out columns; unknown ones are checked with Kickoff automatically.",
   },
   activities: {
     cols: {

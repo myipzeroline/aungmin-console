@@ -19,7 +19,8 @@ const CREAM = "oklch(0.96 0.012 80)";
  * section tabs and a balance card, drawn with the colours that theme gives the site.
  */
 function SitePreview({ id, label }: { id: ThemeId; label: string }) {
-  const p = useI18n().t.admin.shell.theme;
+  const { t } = useI18n();
+  const p = t.admin.shell.theme;
   const c = themeColors(id);
   const tab = "grid h-7 flex-1 place-items-center rounded-[9px] text-[11px] font-semibold";
   return (
@@ -31,7 +32,7 @@ function SitePreview({ id, label }: { id: ThemeId; label: string }) {
     >
       <div className="flex items-center justify-between gap-2 px-3 py-2" style={{ background: `linear-gradient(180deg, ${c.ruby700}, ${c.ruby800})`, borderBottom: `1px solid ${c.gold700}` }}>
         <span className="text-sm font-bold tracking-tight" style={{ color: c.gold300 }}>
-          PussyMobi
+          {t.common.brand}
         </span>
         <span className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold" style={{ color: CREAM, boxShadow: `inset 0 0 0 1px ${c.gold600}` }}>
           {p.previewSignIn}

@@ -9,7 +9,6 @@ import type { Permission } from "@/domain/permissions";
 import { formatDayMonth } from "@/i18n/format";
 import { getI18n } from "@/i18n/rsc";
 import { q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
-import { agentView } from "@/server/services/agent-credit";
 import { listBankAccounts } from "@/server/services/banks";
 import { can } from "@/server/services/employee-auth";
 import { getSetting } from "@/server/services/settings";
@@ -162,11 +161,9 @@ export async function getOverview(input: { period?: string; from?: string; to?: 
   const stats: Promise<[RangeStats, RangeStats] | null> = show.money ? Promise.all([rangeStats(range, now), rangeStats(previousRange(range), now)]) : none;
   const queue: Promise<Awaited<ReturnType<typeof queues>> | null> = show.finance || show.game ? queues() : none;
   // Everything is asked at once: none of it waits on the rest.
-  const [queued, agent, notices, stalled, totals, flow, channels, accounts, owed, gateway, activities, tournament, deposits, withdrawals, adjustments] =
+  const [queued, notices, stalled, totals, flow, channels, accounts, owed, gateway, activities, tournament, deposits, withdrawals, adjustments] =
     await Promise.all([
       queue,
-      // The agent's credit against the deposits waiting (one shared reading, see agentCreditShown).
-      show.finance || show.game ? queue.then((r) => agentView(r?.deposits.sum ?? 0)) : none,
       show.finance ? noticesToReview() : none,
       jobsStalled(now),
       stats.then(async (s) =>
@@ -201,7 +198,6 @@ export async function getOverview(input: { period?: string; from?: string; to?: 
       notices: notices && notices.n,
       transfers: show.game ? queued.openTransfers : null,
     },
-    agent,
     money: money && {
       deposits: money[0].deposits,
       withdrawals: money[0].withdrawals,

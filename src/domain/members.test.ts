@@ -13,7 +13,7 @@ test("money left in any wallet blocks closing, not just the main balance", () =>
   expect(closeBlockers({ ...clear, balance: -1 })).toEqual(["balance"]);
 });
 
-test("credit in the pussy888 game blocks closing, and so does not being able to read it", () => {
+test("credit in the Kickoff game blocks closing, and so does not being able to read it", () => {
   expect(closeBlockers({ ...clear, gameCredit: 1 })).toEqual(["game"]);
   expect(closeBlockers({ ...clear, gameCredit: null })).toEqual(["game"]);
 });

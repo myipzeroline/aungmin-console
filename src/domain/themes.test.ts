@@ -2,14 +2,14 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_THEME, isThemeId, THEME_GROUPS, THEMES, themeColors } from "./themes";
 
 describe("the member site's colour themes", () => {
-  test("ruby velvet, the house look, comes first and is the default; then the casino colours, then sport, casino, slots and Thai", () => {
+  test("the casino colours come first, then sport, casino, slots and Thai; arena, Kick789's night stadium, is the default", () => {
     expect(THEMES.map((t) => t.id)).toEqual([
       "ruby", "royal", "emerald", "sapphire", "onyx",
       "arena", "vegas", "ocean", "cyber", "temple",
       "classic", "champagne", "royalgold", "antique", "modern",
       "yellow", "pink", "lime", "blue", "gray",
     ]);
-    expect(DEFAULT_THEME).toBe("ruby");
+    expect(DEFAULT_THEME).toBe("arena");
   });
 
   test("the picker shows them in four groups of five: classic casino; sport, casino, slots and Thai; black and gold; vivid colours", () => {
@@ -53,7 +53,16 @@ describe("the member site's colour themes", () => {
     expect(modern.gold400).toBe("oklch(0.805 0.0864 86)");
   });
 
-  test("yellow and lime main buttons are light with dark lettering; the others keep cream lettering on their actions colour", () => {
+  test("arena previews with Kick789's navy ground, electric-blue actions and a flame-orange main button with navy lettering", () => {
+    const c = themeColors("arena");
+    expect(c.velvet950).toBe("oklch(0.145 0.0476 264)");
+    expect(c.ruby500).toBe("oklch(0.57 0.2 261)");
+    expect(c.ctaTop).toBe("oklch(0.84 0.13 76)");
+    expect(c.ctaMid).toBe("oklch(0.75 0.165 58)");
+    expect(c.ctaInk).toBe("oklch(0.22 0.06 262)");
+  });
+
+  test("yellow, lime and arena main buttons are light with dark lettering; the others keep cream lettering on their actions colour", () => {
     const yellow = themeColors("yellow");
     expect(yellow.ctaTop).toBe("oklch(0.905 0.17 98)");
     expect(yellow.ctaInk).toBe("oklch(0.25 0.05 70)");

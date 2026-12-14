@@ -22,6 +22,8 @@ const DEFAULTS = {
   ticker: DEFAULT_TICKER,
   /** staff chats for deposits matched from bank notifications (Telegram page); the bot token is sealed */
   telegram: { enabled: false, token: null as string | null, matchedChat: "", alertsChat: "" },
+  /** the back office's own Kickoff player for reading game lists (kickoff-catalog); password sealed under user id 0 */
+  kickoffCatalog: { username: "", passwordEnc: null as string | null },
 };
 
 export type SettingKey = keyof typeof DEFAULTS;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { redact } from "./redact";
 
-describe("pussy888's messages as staff see them", () => {
+describe("Kickoff's messages as staff see them", () => {
   test("addresses, servers and the agent's account are masked; the rest of the message stays readable", () => {
     expect(redact("getaddrinfo ENOTFOUND api.game-provider.example", ["demoagent01"])).toBe("getaddrinfo ENOTFOUND •••");
     expect(redact("getOrder: request to http://api2.game-provider.example/ashx/order.ashx failed", [])).toBe("getOrder: request to ••• failed");

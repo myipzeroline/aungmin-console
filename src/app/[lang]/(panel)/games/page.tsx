@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { RecheckTransfersButton } from "@/components/admin/game-account";
+import { RecheckTransfersButton, SettleTransferButtons } from "@/components/admin/game-account";
 import { Figure, Table, Td, Th } from "@/components/admin/ui";
 import { Badge, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
 import { dayStartMs } from "@/core/rules/time";
@@ -26,9 +26,6 @@ export default async function AdminGamePage() {
 type Data = Awaited<ReturnType<typeof getAdminGame>>;
 type Transfer = Data["recent"][number];
 
-/** Credits as pussy888 shows them: hundredths in, "1,234.50" out. */
-const credits = (hundredths: number) => (hundredths / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 const STATUS_TONE = { pending: "warning", unknown: "warning", done: "success", failed: "danger", returned: "outline" } as const;
 
 async function GameBody() {
@@ -41,15 +38,14 @@ async function GameBody() {
           <p className={data.configured ? "font-medium" : "font-medium text-warning"}>
             {data.configured ? ga.ready : ga.missing}
           </p>
-          {data.bahtPerCredit && <p className="text-ink-2">{fmt(ga.rate, { baht: data.bahtPerCredit, credits: formatNumber(100 / data.bahtPerCredit) })}</p>}
-          {data.agent && !data.agent.ok && <p className="text-danger">{ga.agentError}</p>}
+          <p className="text-ink-2">{ga.rate}</p>
           {!data.secretReady && <p className="text-warning">{ga.secretMissing}</p>}
         </div>
       </section>
 
       <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Figure label={ga.agentCredit} hint={data.agent?.ok ? <>{fmt(ga.agentCredits, { n: credits(data.agent.credits) })} · {ga.agentHint}</> : ga.agentHint}>
-          {data.agent?.ok ? <Money satang={data.agent.balance} /> : "-"}
+        <Figure label={ga.catalog} hint={data.catalog.syncedAt ? formatDateTime(data.catalog.syncedAt, lang) : ga.syncNever}>
+          <span className="text-base">{fmt(ga.catalogLine, { providers: formatNumber(data.catalog.providers), games: formatNumber(data.catalog.games) })}</span>
         </Figure>
         <Figure label={ga.accounts}>{fmt(ga.accountsLine, { n: formatNumber(data.accounts.total), locked: formatNumber(data.accounts.disabled) })}</Figure>
         <Figure label={ga.todayIn} hint={<>{ga.todayOut} <Money satang={data.today.out} decimals="auto" /></>}>
@@ -118,7 +114,7 @@ function TransferTable({ rows, t, lang, empty, showChecks = false }: { rows: Tra
   const ga = t.admin.content.games;
   const reasons: Record<string, string> = ga.reasons;
   return (
-    <Table minWidth={860}>
+    <Table minWidth={1040}>
       <thead>
         <tr>
           <Th>{ga.cols.at}</Th>
@@ -128,12 +124,13 @@ function TransferTable({ rows, t, lang, empty, showChecks = false }: { rows: Tra
           <Th>{ga.cols.status}</Th>
           <Th>{ga.cols.message}</Th>
           {showChecks && <Th align="right">{ga.cols.checks}</Th>}
+          {showChecks && <Th>{ga.cols.settle}</Th>}
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
         {rows.length === 0 && (
           <tr>
-            <td colSpan={showChecks ? 7 : 6} className="px-3 py-6 text-center text-ink-3">
+            <td colSpan={showChecks ? 8 : 6} className="px-3 py-6 text-center text-ink-3">
               {empty}
             </td>
           </tr>
@@ -166,6 +163,7 @@ function TransferTable({ rows, t, lang, empty, showChecks = false }: { rows: Tra
                 {r.checks}
               </Td>
             )}
+            {showChecks && <Td>{r.status === "pending" || r.status === "unknown" ? <SettleTransferButtons id={r.id} /> : null}</Td>}
           </tr>
         ))}
       </tbody>

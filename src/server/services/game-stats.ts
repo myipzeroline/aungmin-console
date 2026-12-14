@@ -1,17 +1,17 @@
 import "server-only";
 import { addDays, dayKey, dayStartMs, HOUR } from "@/core/rules/time";
 import { q, q1, run, tx } from "@/server/db";
-import { playerDays, playerTotals } from "@/server/pussy888";
+import { dayFigures, type DayFigure } from "@/server/kickoff";
 import { getSetting } from "./settings";
 import { move } from "./wallet";
 
 /**
- * What each member bet and what the house won per day, copied from pussy888's reports into
+ * What each member bet and what the house won per day, copied from Kickoff's reports into
  * game_daily_stats. It feeds the promotion turnover requirement (bets count down
  * `users.turnover_required`), the referral commission (a share of the referred members' bets), the
  * weekly cashback (a share of a week's net loss), the dashboard and the reports.
  *
- * pussy888 groups its reports by its own calendar day, so a day here is pussy888's day.
+ * Kickoff groups its reports by its own calendar day, so a day here is Kickoff's day.
  */
 
 /** Rows of one member's days, written so that bets are taken off the turnover requirement exactly once. */
@@ -38,12 +38,31 @@ export async function saveMemberDays(userId: number, days: { day: string; bets: 
   }
 }
 
+/**
+ * Kickoff's daily report for yesterday and today, by player name (null for a day it could not be read).
+ * Only bets are taken: the house result is left at 0 until the sign of Kickoff's win/lose figure is
+ * confirmed, because the weekly cashback pays a share of it and a wrong sign would pay on wins.
+ */
+async function lastTwoDays(now: number): Promise<{ day: string; figures: Map<string, number> | null }[]> {
+  const today = dayKey(now);
+  const out = [];
+  for (const day of [addDays(today, -1), today]) {
+    const figures: DayFigure[] | null = await dayFigures(day);
+    out.push({ day, figures: figures && new Map(figures.map((f) => [f.username, f.bets])) });
+  }
+  return out;
+}
+
+const daysOf = (username: string, report: Awaited<ReturnType<typeof lastTwoDays>>) =>
+  report.flatMap(({ day, figures }) => (figures?.has(username) ? [{ day, bets: figures.get(username)!, houseWin: 0 }] : []));
+
 /** One member, read live (yesterday and today): before a withdrawal checks the turnover requirement. */
 export async function syncMember(userId: number, now = Date.now()): Promise<boolean> {
   const account = await q1<{ username: string }>("SELECT username FROM game_accounts WHERE user_id = ?", userId);
   if (!account) return false;
-  const today = dayKey(now);
-  await saveMemberDays(userId, await playerDays(account.username, addDays(today, -1), today), now);
+  const report = await lastTwoDays(now);
+  if (report.some((r) => r.figures === null)) return false;
+  await saveMemberDays(userId, daysOf(account.username, report), now);
   return true;
 }
 
@@ -52,32 +71,27 @@ const SYNC_STATUS = "game_stats_sync";
 export const SYNC_EVERY = 10 * 60_000;
 
 /**
- * Every member who played yesterday or today, as pussy888's agent report lists them, read day by day.
+ * Every member who played yesterday or today, as Kickoff's agent report lists them (one call per day).
  * Yesterday stays in the window all of today, so late rows for it are picked up before it is paid on.
  */
 export async function syncGameStats(now = Date.now()): Promise<{ players: number; failed: number }> {
   const today = dayKey(now);
   const from = addDays(today, -1);
-  const played = await playerTotals(from, today);
-  const names = [...new Set(played.map((p) => p.username))];
+  const report = await lastTwoDays(now);
+  let failed = report.filter((r) => r.figures === null).length;
+  if (failed) console.error("[game-stats] Kickoff's daily report could not be read for", report.filter((r) => r.figures === null).map((r) => r.day).join(", "));
+  const names = [...new Set(report.flatMap((r) => (r.figures ? [...r.figures.keys()] : [])))];
   const accounts = names.length
     ? await q<{ user_id: number; username: string }>("SELECT user_id, username FROM game_accounts WHERE username IN (?)", names)
     : [];
-  let failed = 0;
-  let next = 0;
-  // A few at a time: one report call per member.
-  const worker = async () => {
-    while (next < accounts.length) {
-      const a = accounts[next++];
-      try {
-        await saveMemberDays(a.user_id, await playerDays(a.username, from, today), now);
-      } catch (error) {
-        failed++;
-        console.error(`[game-stats] ${a.username}:`, error instanceof Error ? error.message : error);
-      }
+  for (const a of accounts) {
+    try {
+      await saveMemberDays(a.user_id, daysOf(a.username, report), now);
+    } catch (error) {
+      failed++;
+      console.error(`[game-stats] ${a.username}:`, error instanceof Error ? error.message : error);
     }
-  };
-  await Promise.all([worker(), worker(), worker()]);
+  }
   await run(
     "INSERT INTO system_status (name, `value`, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), updated_at = VALUES(updated_at)",
     SYNC_STATUS,

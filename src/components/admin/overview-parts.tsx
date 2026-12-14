@@ -38,7 +38,7 @@ type Job = { key: string; label: string; href: string | null; value: string; sub
 
 /**
  * What waits for staff right now, whatever the period: one cell per job the viewer may do, yellow while
- * something waits, each opening the page where it is done; and the pussy888 agent's credit beside them.
+ * something waits, each opening the page where it is done; and the Kickoff agent's credit beside them.
  */
 export function TodoStrip({ d, t }: { d: Overview; t: Dict }) {
   const ov = t.admin.dashboard.overview;
@@ -74,13 +74,6 @@ export function TodoStrip({ d, t }: { d: Overview; t: Dict }) {
       state: tr.pending.n > 0 || tr.settleDue ? "waiting" : "idle",
       sub: tr.settleDue ? ov.settleDue : tr.pending.n ? baht(tr.pending.sum) : undefined,
     });
-  }
-  const a = d.agent;
-  if (a) {
-    const href = d.can.games ? "/games" : null;
-    if (a.state === "ok")
-      jobs.push({ key: "agent", label: ov.agent, href, value: baht(a.left), state: a.low ? "alarm" : "idle", sub: a.low ? ov.agentLow : ov.agentOk });
-    else jobs.push({ key: "agent", label: ov.agent, href, value: "-", state: "alarm", sub: ov.agentUnknown });
   }
   if (jobs.length === 0) return null;
   return (

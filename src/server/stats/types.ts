@@ -1,6 +1,6 @@
 /**
  * Summary documents (MongoDB `stats_*` collections). All money is integer satang, exactly as in
- * MariaDB. Game figures come from game_daily_stats (pussy888's reports, per day); money moves from
+ * MariaDB. Game figures come from game_daily_stats (Kickoff's reports, per day); money moves from
  * deposits, withdrawals and transactions.
  */
 

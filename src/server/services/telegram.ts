@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND } from "@/config/brand";
 import { GIVE_UP_AFTER, isBotToken, isChatId, retryDelay } from "@/domain/telegram";
 import { q, q1, run } from "@/server/db";
 import { gameSecretReady } from "@/server/game-secret";
@@ -163,7 +164,7 @@ export async function testTelegram(input: { token: string; matchedChat: string; 
       [alerts, matched === alerts ? "รายการฝากที่จับคู่แล้ว และเงินเข้ารอตรวจ" : "เงินเข้ารอตรวจ"],
     ]),
   ]) {
-    const r = await sendTelegramMessage(token, chat, `✅ ทดสอบการเชื่อมต่อจาก PussyMobi\nห้องนี้จะได้รับ: ${what}`);
+    const r = await sendTelegramMessage(token, chat, `✅ ทดสอบการเชื่อมต่อจาก ${BRAND.name}\nห้องนี้จะได้รับ: ${what}`);
     if (!r.ok) return { ok: false, error: `${chat}: ${r.error}` };
   }
   return { ok: true };

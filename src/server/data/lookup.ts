@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import { redact } from "@/domain/redact";
 import { readReference } from "@/domain/reference";
 import { q, tolerateMissingColumn } from "@/server/db";
-import { pussy888Hidden } from "@/server/pussy888";
+import { kickoffHidden } from "@/server/kickoff";
 import { can } from "@/server/services/employee-auth";
 import { requireEmployee } from "@/server/session";
 import { contactView } from "./admin";
@@ -12,8 +12,8 @@ import { contactView } from "./admin";
 const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ");
 
 /**
- * What a reference staff paste stands for: a pussy888 credit order, a deposit (its gateway reference or
- * transaction, or "DP000123"), a withdrawal (its payout reference, or "WD000123"), the pussy888 transfers
+ * What a reference staff paste stands for: a Kickoff credit order, a deposit (its gateway reference or
+ * transaction, or "DP000123"), a withdrawal (its payout reference, or "WD000123"), the Kickoff transfers
  * those made, and every money movement that names it. A UUID is found in either of its forms. Exact
  * matches only, on indexed columns.
  */
@@ -26,7 +26,7 @@ export async function lookupReference(typed: string) {
   const empty = { query, members, transfers: [], deposits: [], withdrawals: [], ledger: [] };
   if (!query) return empty;
   const view = contactView(viewer);
-  const hidden = pussy888Hidden();
+  const hidden = kickoffHidden();
 
   const [transfers, deposits, withdrawals, ledger] = await Promise.all([
     q<{
@@ -133,7 +133,7 @@ export async function lookupReference(typed: string) {
   return {
     query,
     members,
-    // pussy888's own words, without its address or the agent's account (see redact).
+    // Kickoff's own words, without its address or the agent's account (see redact).
     transfers: transfers.map((t) => person({ ...t, amount: Number(t.amount), message: redact(t.message, hidden) })),
     deposits: deposits.map((d) => person({ ...d, amount: Number(d.amount) })),
     withdrawals: withdrawals.map((w) => person({ ...w, amount: Number(w.amount) })),

@@ -67,7 +67,7 @@ export type Item = {
 };
 /** A main menu: its icon, and the pages under it (just one: the main menu is that page's link). */
 export type Section = { key: SectionKey; icon: LucideIcon; items: Item[] };
-/** What waits: deposits to check (with money in from LINE to review), withdrawals to pay, pussy888 transfers to look at. */
+/** What waits: deposits to check (with money in from LINE to review), withdrawals to pay, Kickoff transfers to look at. */
 export type Badges = { deposits: number; withdrawals: number; game: number };
 
 /**

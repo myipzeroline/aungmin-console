@@ -5,7 +5,7 @@ import type { PointRule } from "./points";
  * Activities members play with their points to win credit: a lucky wheel, a daily check-in that earns
  * points, and a shop that trades points for credit. Credit won carries a turnover requirement (like a
  * promotion bonus) so depositing and withdrawing just to farm points does not pay. Credit lands in the
- * website wallet and is pushed on into the member's pussy888 account.
+ * website wallet and is pushed on into the member's Kickoff account.
  */
 
 /** Chances are whole basis points: 10,000 = 100%. */
@@ -73,7 +73,7 @@ export interface ShopSettings {
   minDeposit: number;
 }
 
-/** VIP levels: lifetime pussy888 wagers lift a member through the tiers, each with its own benefits. */
+/** VIP levels: lifetime Kickoff wagers lift a member through the tiers, each with its own benefits. */
 export const LEVEL_MAX_TIERS = 8;
 
 export interface LevelTier {
@@ -327,7 +327,7 @@ export function levelsProblem(l: LevelSettings): "tiers" | "names" | "order" | "
 
 /**
  * Daily missions: goals a member reaches today for points, claimed one at a time. `deposit`: money
- * credited today (satang); `play`: pussy888 wagers today (satang, from its reports, which arrive every few
+ * credited today (satang); `play`: Kickoff wagers today (satang, from its reports, which arrive every few
  * minutes); `checkin`: checked in today (target 1); `spin`: lucky-wheel spins today. A day runs midnight
  * to midnight, Bangkok time.
  */
@@ -384,7 +384,7 @@ export const liveMissions = (a: Pick<ActivitySettings, "missions" | "checkin" | 
 /* ---------- weekly tournament ---------- */
 
 /**
- * A weekly race on pussy888 wagers (Monday to Sunday, Bangkok time, from its daily reports). Staff set the
+ * A weekly race on Kickoff wagers (Monday to Sunday, Bangkok time, from its daily reports). Staff set the
  * prize for each place; when the week is over, staff check the standings and pay them in the back office
  * (nothing pays by itself). Prize credit carries a turnover requirement like the other rewards.
  */

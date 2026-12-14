@@ -23,11 +23,11 @@ import { getEmployee, loginUrl, needsTotpSetup, requireEmployee } from "@/server
 import { redirect } from "next/navigation";
 import { gameSecretReady } from "@/server/game-secret";
 import { redact } from "@/domain/redact";
-import { getAgent, getUser, pussy888Config, pussy888Hidden, type GameUser } from "@/server/pussy888";
+import { kickoffConfig, kickoffHidden, playerInfo } from "@/server/kickoff";
 import { lastStatsSync } from "@/server/services/game-stats";
 import type { TransferRow } from "@/server/services/game-wallet";
 import { memberLevel } from "@/server/services/levels";
-import { listLobbyGames } from "@/server/services/lobby";
+import { catalogState, providerRows } from "@/server/services/kickoff-providers";
 import { cdnReady } from "@/server/cdn";
 import { listContacts } from "@/server/line/records";
 
@@ -139,7 +139,7 @@ export async function getMembers({ q: search, status, sort, limit, page }: Membe
       no: first + i + 1,
       phone: view.phone(r.phone),
       blocked: blocked.has(r.id),
-      /** the pussy888 player name, or null before the member has one */
+      /** the Kickoff player name, or null before the member has one */
       gameUser: r.game_username,
     })),
     counts,
@@ -240,7 +240,7 @@ export async function getMember(userId: number) {
     getSetting("points"),
     // Checked on the real details, before anything is masked for this viewer.
     blocksFor({ phone: user.phone, bankCode: user.bank_code, bankAccount: user.bank_account, name: user.name, bankName: user.bank_name }),
-    // The credit in the game, asked live (a slow or failing pussy888 only blanks this box).
+    // The credit in the game, asked live (a slow or failing Kickoff only blanks this box).
     account ? liveGameUser(account.username) : Promise.resolve(null),
     // The VIP level (null while levels are off; the table may not exist before its migration ran).
     tolerateMissingTable(() => memberLevel(userId), null),
@@ -281,7 +281,7 @@ export async function getMember(userId: number) {
     points: points.points,
     pointMoves: points.moves.map((m) => ({ ...m, before: Number(m.balance_after) - Number(m.amount) })),
     pointRule,
-    /** the member's pussy888 account, with the credit in it when pussy888 answered */
+    /** the member's Kickoff account, with the credit in it when Kickoff answered */
     game: account
       ? {
           username: account.username,
@@ -297,12 +297,12 @@ export async function getMember(userId: number) {
       amount: Number(t.amount),
       reason: t.reason,
       status: t.status,
-      message: redact(t.message, pussy888Hidden()),
+      message: redact(t.message, kickoffHidden()),
       gameBalance: t.game_balance === null ? null : Number(t.game_balance),
       createdAt: Number(t.created_at),
       staff: t.staff,
     })),
-    /** the last 30 days of play, from pussy888's reports */
+    /** the last 30 days of play, from Kickoff's reports */
     days: days.map((d) => ({ day: d.day_key, bets: Number(d.bets), houseWin: Number(d.house_win) })),
     /** blocklist entries this member matches; phone and account shown only to members.contact */
     blocks: blocks.map((b) => ({
@@ -333,7 +333,7 @@ export async function getMember(userId: number) {
       close: can(viewer, "members.delete"),
       points: can(viewer, "members.points"),
       block: can(viewer, "members.block"),
-      /** see and reset the pussy888 password, create the game account, lock it */
+      /** create the member's Kickoff player, push credit into it, settle transfers */
       game: can(viewer, "games.manage"),
       /** editors without this see blank phone/account fields ("keep") instead of the full values */
       contact: can(viewer, "members.contact"),
@@ -341,11 +341,11 @@ export async function getMember(userId: number) {
   };
 }
 
-/** pussy888's answer for one player, never throwing: a page must render while pussy888 is slow or down. */
-async function liveGameUser(username: string): Promise<{ user: GameUser } | { error: string } | null> {
+/** Kickoff's answer for one player, never throwing: a page must render while Kickoff is slow or down. */
+async function liveGameUser(username: string): Promise<{ user: { balance: number } } | { error: string } | null> {
   try {
-    const user = await getUser(username);
-    return user ? { user } : { error: "missing" };
+    const user = await playerInfo(username);
+    return user ? { user: { balance: user.balance } } : { error: "missing" };
   } catch (error) {
     return { error: error instanceof Error ? error.message.slice(0, 120) : "error" };
   }
@@ -383,11 +383,15 @@ export async function getAdminContent() {
 }
 
 /** The member site's lobby games (and whether new pictures go to the CDN). */
+/** The lobby page: Kickoff's providers with staff's choices, and how much of the catalog is copied. */
 export async function getAdminLobby() {
   await requireEmployee("content.manage");
   await io();
-  const games = await tolerateMissingTable<Awaited<ReturnType<typeof listLobbyGames>> | null>(() => listLobbyGames(), null);
-  return { games: games ?? [], ready: games !== null, cdn: cdnReady() };
+  const [providers, state] = await Promise.all([
+    tolerateMissingTable<Awaited<ReturnType<typeof providerRows>> | null>(() => providerRows(), null),
+    tolerateMissingTable(() => catalogState(), { providers: 0, games: 0, syncedAt: null }),
+  ]);
+  return { providers: providers ?? [], ready: providers !== null, configured: !!kickoffConfig(), state, cdn: cdnReady() };
 }
 
 /** The ticker page: its settings, with the messages as the home page shows them (the old announcement until the first save). */
@@ -570,23 +574,17 @@ export async function getAdminActivities() {
 }
 
 /**
- * The pussy888 page: whether the connection is configured and answering, the agent's credit, transfers
+ * The Kickoff page: whether the connection is configured and answering, the agent's credit, transfers
  * that need a look (unanswered, refused), the latest transfers, and play per day from the reports.
  */
 export async function getAdminGame() {
   const viewer = await requireEmployee("games.manage");
   await io();
   const now = Date.now();
-  const cfg = pussy888Config();
+  const configured = !!kickoffConfig();
   const since = addDays(dayKey(now), -13);
-  const [agent, open, recent, daily, accounts, sync, todayMoves] = await Promise.all([
-    cfg
-      ? getAgent().then(
-          (a) => ({ ok: true as const, balance: a.balance, credits: a.credits }),
-          // What went wrong stays in the server log: it can name the agent account and pussy888's address.
-          (error: unknown) => (console.error("[pussy888] agent:", error instanceof Error ? error.message : error), { ok: false as const }),
-        )
-      : Promise.resolve(null),
+  const [catalog, open, recent, daily, accounts, sync, todayMoves] = await Promise.all([
+    tolerateMissingTable(() => catalogState(), { providers: 0, games: 0, syncedAt: null }),
     q<TransferRow & { name: string; phone: string | null }>(
       `SELECT t.*, u.name, u.phone FROM game_transfers t JOIN users u ON u.id = t.user_id
        WHERE t.status IN ('pending','unknown') OR (t.status IN ('failed','returned') AND t.created_at >= ?)
@@ -622,16 +620,15 @@ export async function getAdminGame() {
     reason: t.reason,
     status: t.status,
     code: t.code,
-    message: redact(t.message, pussy888Hidden()),
+    message: redact(t.message, kickoffHidden()),
     checks: Number(t.checks),
     createdAt: Number(t.created_at),
     staff: t.staff ?? null,
   });
   return {
-    configured: !!cfg,
-    bahtPerCredit: cfg?.bahtPerCredit ?? null,
+    configured,
     secretReady: gameSecretReady(),
-    agent,
+    catalog,
     accounts: { total: Number(accounts?.n ?? 0), disabled: Number(accounts?.disabled ?? 0) },
     today: { into: Number(todayMoves?.into ?? 0), out: Number(todayMoves?.out ?? 0) },
     sync,

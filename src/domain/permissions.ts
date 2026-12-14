@@ -97,7 +97,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
   },
   {
     name: "ดูแลเกม",
-    description: "ดูแลบัญชีเกม pussy888 ของสมาชิก และตรวจรายการโอนเครดิต",
+    description: "ดูแลบัญชีเกม Kickoff ของสมาชิก และตรวจรายการโอนเครดิต",
     permissions: ["dashboard.view", "members.view", "games.manage"],
   },
   {

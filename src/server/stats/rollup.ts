@@ -12,7 +12,7 @@ const LOOKBACK = 10 * MINUTE;
 /** Days rebuilt per run beyond today and yesterday (changed days first, then backfill). */
 const BUDGET = 6;
 
-/** One scheduler run: today, days whose pussy888 figures were read again, and a slice of missing history. */
+/** One scheduler run: today, days whose Kickoff figures were read again, and a slice of missing history. */
 export async function rollupStats(now = Date.now()): Promise<void> {
   const db = await mongoDb();
   if (!db) return;

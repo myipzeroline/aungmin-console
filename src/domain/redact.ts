@@ -1,5 +1,5 @@
 /**
- * Messages from pussy888 (and the network on the way) can carry where the game system lives and whose
+ * Messages from Kickoff (and the network on the way) can carry where the game system lives and whose
  * agent account this is: web addresses, server names and numbers, the agent's name. Staff see the
  * message with those masked; the server log keeps them whole.
  */

@@ -2,11 +2,12 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt } from "node:crypto";
 
 /**
- * Members sign in to the pussy888 app with the password this site set for them, so it is kept,
- * encrypted with AES-256-GCM under GAME_SECRET_KEY (the same value in the back office and the member
- * site). The user id is authenticated with it, so a stored password cannot be moved to another member.
+ * The member site signs in to Kickoff's lobby with the password this site set for each member's player,
+ * so it is kept, encrypted with AES-256-GCM under GAME_SECRET_KEY (the same value in the back office and
+ * the member site). The user id is authenticated with it, so a stored password cannot be moved to
+ * another member.
  *
- * Shared verbatim with the member site (../pussymobi/src/server/game-secret.ts).
+ * Shared verbatim with the member site (../vittc-app/src/server/game-secret.ts).
  */
 
 const IV = 12;
@@ -52,14 +53,12 @@ const LOWER = "abcdefghijkmnpqrstuvwxyz";
 const DIGIT = "23456789";
 
 /**
- * A password for the pussy888 app: 9 characters, upper and lower case letters and digits, nothing
- * that reads alike (0/O, 1/l/I), so a member can type it from the screen.
+ * A Kickoff player password: 13 characters, an upper and a lower case letter, ten letters or digits and
+ * a final digit (the shape Kickoff accepted when tested), nothing that reads alike (0/O, 1/l/I). Members
+ * never type it: the member site signs in to Kickoff's lobby with it.
  */
 export function newGamePassword(): string {
   const pick = (set: string) => set[randomInt(set.length)];
-  const chars = [pick(UPPER), pick(LOWER), pick(LOWER), ...Array.from({ length: 6 }, () => pick(DIGIT))];
-  return chars.join("");
+  const any = UPPER + LOWER + DIGIT;
+  return [pick(UPPER), pick(LOWER), ...Array.from({ length: 10 }, () => pick(any)), pick(DIGIT)].join("");
 }
-
-/** What the member site and the back office accept when someone picks a game password by hand. */
-export const GAME_PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9]{6,16}$/;

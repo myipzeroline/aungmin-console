@@ -2,7 +2,7 @@ import "server-only";
 import { q, q1, run } from "@/server/db";
 import { gatewayById, type Gateway } from "@/server/payments/gateways";
 import { providerOf, type Payin } from "@/server/payments/providers";
-import { pussy888Ready } from "@/server/pussy888";
+import { kickoffReady } from "@/server/kickoff";
 import { approveDeposit } from "./finance";
 import { pushToGame } from "./game-wallet";
 
@@ -69,8 +69,8 @@ async function apply(d: GatewayDeposit, payin: Payin, now: number): Promise<stri
   if (step === "credit") {
     const r = await approveDeposit(d.id, null, now, null, { gateway: true });
     result = r.ok ? "credited" : `not credited: ${r.error}`;
-    // Straight on into the pussy888 game, so the member can play at once; anything left the sweep retries.
-    if (r.ok && pussy888Ready()) {
+    // Straight on into the Kickoff game, so the member can play at once; anything left the sweep retries.
+    if (r.ok && kickoffReady()) {
       await pushToGame(d.user_id, { reason: "deposit", ref: `DP${String(d.id).padStart(6, "0")}`, now }).catch((error) =>
         console.error(`[payments] deposit ${d.id}: push into the game failed`, error instanceof Error ? error.message : error),
       );

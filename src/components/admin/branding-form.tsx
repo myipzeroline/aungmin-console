@@ -16,7 +16,7 @@ import type { AnyActionResult } from "@/lib/action";
 import { saveBrandingAction, setBrandImageAction } from "@/server/actions/admin";
 import type { BrandDefaults } from "@/server/data/branding";
 import { imageSrc } from "@/domain/media-ref";
-import builtInLogo from "@/assets/brand/pussymobi-logo.webp";
+import builtInLogo from "@/assets/brand/kick789-logo.webp";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 

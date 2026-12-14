@@ -29,7 +29,7 @@ export function emptyDay(d: number, builtAt = 0): DayStats {
   };
 }
 
-/** Bets and the house result over the days (pussy888's reports). */
+/** Bets and the house result over the days (Kickoff's reports). */
 export function sumGame(days: DayStats[]) {
   let bets = 0;
   let houseWin = 0;
@@ -75,7 +75,7 @@ export function sumMoney(days: DayStats[]) {
 }
 
 /**
- * Chart values per Bangkok hour (one-day ranges) or per day, every bucket present. pussy888 reports
+ * Chart values per Bangkok hour (one-day ranges) or per day, every bucket present. Kickoff reports
  * play per day only, so hourly buckets carry no bets or house result (null).
  */
 export function seriesOf(r: DateRange, days: DayStats[], label: (startMs: number) => string) {
@@ -126,7 +126,7 @@ export function groupUsers(rows: UserTotals[]): UserTotals[] {
 
 /**
  * Which days one rollup run rebuilds: today always, yesterday again just after midnight (late
- * commits), then days whose pussy888 figures were read again, then missing days — newest first, at most
+ * commits), then days whose Kickoff figures were read again, then missing days — newest first, at most
  * `budget` beyond today and yesterday.
  */
 export function planRollup({ now, changed, missing, budget }: { now: number; changed: number[]; missing: number[]; budget: number }): number[] {

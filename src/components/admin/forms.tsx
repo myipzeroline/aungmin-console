@@ -707,8 +707,6 @@ export function SettingsForm({
     return changedRows<string>([
       { label: "LINE ID", before: a.site.lineId, after: s.lineId },
       { label: st.phone, before: a.site.phone, after: s.phone },
-      { label: st.gameAndroid, before: a.site.gameAndroidUrl, after: s.gameAndroidUrl },
-      { label: st.gameIos, before: a.site.gameIosUrl, after: s.gameIosUrl },
       { label: st.registration, before: onOff(a.site.registrationOpen), after: onOff(s.registrationOpen) },
       { label: st.otp, before: onOff(a.site.otpRequired), after: onOff(s.otpRequired) },
       { label: st.staffTotp, before: onOff(a.site.staffTotpRequired), after: onOff(s.staffTotpRequired) },
@@ -773,15 +771,6 @@ export function SettingsForm({
               {st.announcementLink}
             </Link>
           </p>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-xs text-ink-3">{st.gameAndroid}</span>
-            <input type="url" inputMode="url" value={s.gameAndroidUrl} placeholder="https://" onChange={(e) => setS({ ...s, gameAndroidUrl: e.target.value })} maxLength={300} className={box} />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-xs text-ink-3">{st.gameIos}</span>
-            <input type="url" inputMode="url" value={s.gameIosUrl} placeholder="https://" onChange={(e) => setS({ ...s, gameIosUrl: e.target.value })} maxLength={300} className={box} />
-          </label>
-          <p className="text-xs text-ink-3 sm:col-span-2">{st.gameAppHint}</p>
         </div>
         <div className="mt-4 flex flex-col gap-2.5 text-sm">
           <Check checked={s.registrationOpen} onChange={(v) => setS({ ...s, registrationOpen: v })}>

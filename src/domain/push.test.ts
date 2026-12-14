@@ -5,11 +5,11 @@ describe("what a member's phone says", () => {
   test("money in, with the bonus when there is one, opening the home page to play", () => {
     expect(pushMessage("deposit_ok", { amount: 150000, bonus: 0 }, "th")).toEqual({
       title: "เงินเข้าแล้ว ฿1,500",
-      body: "ยอดฝากเข้าเกม pussy888 แล้ว เล่นได้เลย",
+      body: "ยอดฝากเข้าเกมแล้ว เล่นได้เลย",
       url: "/",
       tag: "deposit",
     });
-    expect(pushMessage("deposit_ok", { amount: 50050, bonus: 15000 }, "th").body).toBe("ยอดฝากเข้าเกม pussy888 แล้ว พร้อมโบนัส ฿150 เล่นได้เลย");
+    expect(pushMessage("deposit_ok", { amount: 50050, bonus: 15000 }, "th").body).toBe("ยอดฝากเข้าเกมแล้ว พร้อมโบนัส ฿150 เล่นได้เลย");
     expect(pushMessage("deposit_ok", { amount: 50050 }, "th").title).toBe("เงินเข้าแล้ว ฿500.50");
   });
 

@@ -492,7 +492,7 @@ const MOVE_PARTS: Record<Exclude<MoveKind, "all">, { keys: string; rows: string 
 const PART_KEYS = MOVE_KINDS.filter((k): k is Exclude<MoveKind, "all"> => k !== "all");
 
 /**
- * Every money movement in the system over a period, newest first, for checking: members' wallets, pussy888
+ * Every money movement in the system over a period, newest first, for checking: members' wallets, Kickoff
  * credit transfers, the website's bank accounts and points, searchable and paged. `limit` (the CSV) reads up
  * to that many rows from the first page instead.
  */

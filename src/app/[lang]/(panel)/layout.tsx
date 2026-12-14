@@ -17,7 +17,6 @@ import { Provide } from "@/i18n/provide";
 import { getI18n } from "@/i18n/rsc";
 import { q1, tolerateMissingTable } from "@/server/db";
 import { requireEmployeeAllowingPasswordChange } from "@/server/data/admin";
-import { agentView } from "@/server/services/agent-credit";
 import { can } from "@/server/services/employee-auth";
 import { getEmployee, needsTotpSetup } from "@/server/session";
 import { memberSiteUrl } from "@/server/member-site";
@@ -46,7 +45,7 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
   const allowed = allowedHrefs((p) => can(viewer, p), viewer.isOwner);
   const wantFinance = can(viewer, "finance.view");
   const wantGame = can(viewer, "games.manage");
-  // The pussy888 badge: transfers still without an answer after 5 minutes (they need a look).
+  // The Kickoff badge: transfers still without an answer after 5 minutes (they need a look).
   const [counts, notices] = await Promise.all([
     wantFinance || wantGame
       ? q1<{ d: number; ds: number | null; w: number; g: number }>(
@@ -85,12 +84,11 @@ async function LiveMobileNav() {
   return <ActiveMobileNav state={state} brand={<BrandMark />} />;
 }
 
-/** New deposits and withdrawals, and the agent's credit in the header, for staff who can see the finance pages. */
+/** New deposits and withdrawals, for staff who can see the finance pages. */
 async function LiveAlerts() {
   const state = await panelState();
   if (!state?.nav.allowed.includes("/deposits")) return null;
-  const agent = await agentView(state.depositSum);
-  return <StaffAlerts initial={agent} href={state.nav.allowed.includes("/games") ? "/games" : null} />;
+  return <StaffAlerts />;
 }
 
 /**

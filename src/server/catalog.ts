@@ -56,7 +56,7 @@ export interface SiteSettings {
   announcementI18n: Partial<Record<"en" | "lo" | "my" | "km", string>>;
   /** Every staff member must turn on 2-step sign-in before using the back office. */
   staffTotpRequired: boolean;
-  /** Where members download the pussy888 app (shown on the member site next to their game sign-in). */
+  /** Kept from the pussy888 days (an app to download); Kickoff's games open on the site, so these are no longer shown. */
   gameAndroidUrl: string;
   gameIosUrl: string;
 }
@@ -67,15 +67,15 @@ export const DEFAULT_SITE: SiteSettings = {
   registrationOpen: true,
   lineId: "@pussykh",
   phone: "02-000-0000",
-  announcement: "ยอดฝากที่อนุมัติแล้วเข้าบัญชีเกม pussy888 ของคุณอัตโนมัติ เล่นได้ทันทีในแอป",
+  announcement: "ยอดฝากที่อนุมัติแล้วเข้าเครดิตเกมของคุณอัตโนมัติ เลือกเกมแล้วเล่นได้ทันทีบนเว็บ",
   announcementI18n: {
-    en: "Approved deposits go straight into your pussy888 game account. Play right away in the app.",
-    lo: "ຍອດຝາກທີ່ອະນຸມັດແລ້ວເຂົ້າບັນຊີເກມ pussy888 ຂອງທ່ານອັດຕະໂນມັດ ຫຼິ້ນໄດ້ທັນທີໃນແອັບ",
-    my: "အတည်ပြုပြီးသော ငွေသွင်းမှုများသည် သင့် pussy888 ဂိမ်းအကောင့်ထဲသို့ အလိုအလျောက် ဝင်ပါသည်။ အက်ပ်တွင် ချက်ချင်း ကစားနိုင်ပါသည်။",
-    km: "ប្រាក់បញ្ញើដែលបានអនុម័តចូលគណនីហ្គេម pussy888 របស់អ្នកដោយស្វ័យប្រវត្តិ។ លេងបានភ្លាមៗក្នុងកម្មវិធី។",
+    en: "Approved deposits go straight into your game credit. Pick a game and play right away on the site.",
+    lo: "ຍອດຝາກທີ່ອະນຸມັດແລ້ວເຂົ້າເຄຣດິດເກມຂອງທ່ານອັດຕະໂນມັດ ເລືອກເກມແລ້ວຫຼິ້ນໄດ້ທັນທີໃນເວັບ",
+    my: "အတည်ပြုပြီးသော ငွေသွင်းမှုများသည် သင့်ဂိမ်းခရက်ဒစ်ထဲသို့ အလိုအလျောက် ဝင်ပါသည်။ ဂိမ်းရွေးပြီး ဝက်ဘ်ဆိုက်ပေါ်တွင် ချက်ချင်း ကစားနိုင်ပါသည်။",
+    km: "ប្រាក់បញ្ញើដែលបានអនុម័តចូលក្រេឌីតហ្គេមរបស់អ្នកដោយស្វ័យប្រវត្តិ។ ជ្រើសហ្គេមហើយលេងបានភ្លាមៗលើគេហទំព័រ។",
   },
   staffTotpRequired: false,
-  // Android: pussy888's download page. iPhone: the web version, played in Safari.
-  gameAndroidUrl: "https://download.pussy888.com/",
-  gameIosUrl: "https://pussy888.mobi/",
+  // Android: Kickoff's download page. iPhone: the web version, played in Safari.
+  gameAndroidUrl: "",
+  gameIosUrl: "",
 };

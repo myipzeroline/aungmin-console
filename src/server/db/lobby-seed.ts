@@ -1,5 +1,5 @@
 /**
- * The 22 pussy888 games the member site's lobby launched with, with their descriptions in Thai and
+ * The 22 Kickoff games the member site's lobby launched with, with their descriptions in Thai and
  * translations. Their covers are bundled with the member site under /games (the back office keeps
  * copies in public/static/games for its previews). Migration 16 writes them once; staff manage the list on /lobby from then on.
  */

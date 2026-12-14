@@ -1,15 +1,15 @@
 /**
  * Closing a member account ("delete" in the back office) keeps every transaction; it is only allowed
- * when nothing is left that the member or the house would still owe, credit in the pussy888 game
+ * when nothing is left that the member or the house would still owe, credit in the Kickoff game
  * included.
  */
 export interface CloseState {
   balance: number;
   cashback: number;
   affiliate: number;
-  /** satang in the member's pussy888 account; null when pussy888 could not say */
+  /** satang in the member's Kickoff account; null when Kickoff could not say */
   gameCredit: number | null;
-  /** credit transfers still waiting for pussy888's answer */
+  /** credit transfers still waiting for Kickoff's answer */
   openTransfers: number;
   /** deposits awaiting transfer or review */
   openDeposits: number;

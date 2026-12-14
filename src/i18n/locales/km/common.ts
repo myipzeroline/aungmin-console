@@ -1,7 +1,7 @@
 import type { common as th } from "../th/common";
 
 export const common: typeof th = {
-  brand: "PussyMobi",
+  brand: "Kick789",
   close: "បិទ",
   closeNotification: "បិទការជូនដំណឹង",
   done: "រួចរាល់",

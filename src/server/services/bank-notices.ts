@@ -13,7 +13,7 @@ import {
 } from "@/domain/bank-notices";
 import { creditedText, linkedText, reviewText, staffText } from "@/domain/telegram";
 import { q, q1, run, tx } from "@/server/db";
-import { pussy888Ready } from "@/server/pussy888";
+import { kickoffReady } from "@/server/kickoff";
 import { audit } from "./audit";
 import { approveDeposit } from "./finance";
 import { pushToGame } from "./game-wallet";
@@ -262,8 +262,8 @@ export async function matchBankNotices(now = Date.now()): Promise<number> {
     });
     if (r?.credited) {
       credited++;
-      // Straight on into the pussy888 game, like a gateway deposit; anything left the sweep retries.
-      if (pussy888Ready()) {
+      // Straight on into the Kickoff game, like a gateway deposit; anything left the sweep retries.
+      if (kickoffReady()) {
         await pushToGame(r.userId, { reason: "deposit", ref: `DP${String(r.depositId).padStart(6, "0")}`, now }).catch((error) =>
           console.error(`[bank-notices] deposit ${r.depositId}: push into the game failed`, error instanceof Error ? error.message : error),
         );
@@ -429,7 +429,7 @@ export async function linkNotice(
     await queueTelegram("matched", `staff-link:${n.id}`, staffText({ action: "link", staff: actor.name, amount, depositId: Number(d.id), reason: why }), now);
     return { ok: true as const, credit, userId: Number(d.user_id), depositId: Number(d.id) };
   });
-  if (result.ok && result.credit && pussy888Ready()) {
+  if (result.ok && result.credit && kickoffReady()) {
     await pushToGame(result.userId, { reason: "deposit", ref: `DP${String(result.depositId).padStart(6, "0")}`, now }).catch(() => undefined);
   }
   return result.ok ? { ok: true } : result;

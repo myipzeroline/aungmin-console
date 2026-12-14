@@ -17,7 +17,7 @@ type Row = Awaited<ReturnType<typeof getMembers>>["members"][number];
 const COLUMNS = "xl:grid xl:grid-cols-[40px_minmax(0,1fr)_9.5rem_100px_100px_86px_86px_86px_16px] xl:items-center xl:gap-3";
 
 /**
- * The member list's rows: who (name, phone, pussy888 player name), their bank account, money, and when they
+ * The member list's rows: who (name, phone, Kickoff player name), their bank account, money, and when they
  * signed up, last changed their details and last signed in. Headers that sort link to that order.
  */
 export function MemberTable({ members, view, lang, t }: { members: Row[]; view: MemberListView; lang: Locale; t: Dict }) {

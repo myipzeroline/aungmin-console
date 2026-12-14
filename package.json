@@ -1,9 +1,9 @@
 {
-  "name": "pussymobi-admin",
+  "name": "vittc-console",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 5100",
     "build": "next build",
     "start": "next start -p 5001",
     "lint": "eslint",

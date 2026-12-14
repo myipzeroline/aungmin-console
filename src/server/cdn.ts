@@ -34,7 +34,7 @@ export function cdnConfig(env: Record<string, string | undefined> = process.env)
     }
   }
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(cloud) || !key || !secret) return null;
-  const folder = (env.CLOUDINARY_FOLDER?.trim() || "pussymobi").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "pussymobi";
+  const folder = (env.CLOUDINARY_FOLDER?.trim() || "vittc").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) || "vittc";
   return { cloud, key, secret, folder };
 }
 
@@ -71,10 +71,13 @@ export async function cdnUpload(bytes: Buffer, name: string, mime: string): Prom
   return body.secure_url;
 }
 
-/** Delete a picture from the CDN (and its cached copies). Quietly does nothing for other addresses. */
+/**
+ * Delete a picture from the CDN (and its cached copies). Quietly does nothing for other addresses, including
+ * files outside this site's folder: a Cloudinary account shared with another site keeps that site's files.
+ */
 export async function cdnDestroy(ref: string): Promise<void> {
   const cfg = cdnConfig();
   const publicId = cdnPublicId(ref);
-  if (!cfg || !publicId || !ref.includes(`res.cloudinary.com/${cfg.cloud}/`)) return;
+  if (!cfg || !publicId || !ref.includes(`res.cloudinary.com/${cfg.cloud}/`) || !publicId.startsWith(`${cfg.folder}/`)) return;
   await call(cfg, "destroy", { invalidate: "true", public_id: publicId, timestamp: Math.floor(Date.now() / 1000) });
 }

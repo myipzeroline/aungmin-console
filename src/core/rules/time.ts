@@ -46,9 +46,10 @@ export function dayStartMs(key: string): number {
   return bkkMs(y, m, d);
 }
 
+/** "15:30:07", Bangkok time: staff read every time to the second. */
 export function formatClock(ms: number): string {
   const p = bkkParts(ms);
-  return `${pad(p.hh)}:${pad(p.mm)}`;
+  return `${pad(p.hh)}:${pad(p.mm)}:${pad(p.ss)}`;
 }
 
 const MONTHS_SHORT = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];

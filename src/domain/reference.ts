@@ -16,6 +16,9 @@ export const legacyRef = (kind: RequestKind, id: number) => `${kind}${String(id)
  */
 export const requestRef = (kind: RequestKind, id: number, ref: string | null | undefined) => ref || legacyRef(kind, id);
 
+/** "01a2…6d6e": a request number or another long reference by its head and tail, where a list has no room for it whole. */
+export const shortId = (ref: string) => (ref.length > 12 ? `${ref.slice(0, 4)}…${ref.slice(-4)}` : ref);
+
 /** The request an old name ("DP000123", "dp123") stands for, or null. */
 export function readLegacyRef(text: string): { kind: RequestKind; id: number } | null {
   const m = /^(DP|WD|WH|RD)0*(\d{1,10})$/i.exec(text.trim());

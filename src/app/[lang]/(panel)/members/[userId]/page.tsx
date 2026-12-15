@@ -13,7 +13,7 @@ import { CopyButton } from "@/components/ui/action-button";
 import { Badge, Card, InfoRow, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
 import { formatBaht } from "@/core/rules/money";
 import { txActor, type TxActor } from "@/domain/tx-actor";
-import { fmt, formatDate, formatDateTime } from "@/i18n/format";
+import { fmt, formatDate, formatStamp } from "@/i18n/format";
 import { dayStartMs } from "@/core/rules/time";
 import { bankName } from "@/i18n/labels";
 import { getI18n, titled } from "@/i18n/rsc";
@@ -50,11 +50,11 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
     id: b.id,
     kind: b.kind,
     value: b.kind === "bank" ? `${b.bankCode ? bankName(b.bankCode, d) : d.admin.people.blocklist.anyBank} ${b.display}` : b.display,
-    detail: fmt(mb.blockedBy, { reason: b.reason, staff: b.creator ?? "-", time: formatDateTime(b.createdAt, lang) }),
+    detail: fmt(mb.blockedBy, { reason: b.reason, staff: b.creator ?? "-", time: formatStamp(b.createdAt) }),
     others: b.others,
   }));
   const blocked = blocks.length > 0;
-  const time = (at: number | null) => (at ? formatDateTime(at, lang) : "-");
+  const time = (at: number | null) => (at ? formatStamp(at) : "-");
   const actorName = (a: TxActor) => (a.by === "staff" ? a.name : a.by === "member" ? user.name || user.phone || "-" : mb.txSystem);
 
   return (
@@ -160,7 +160,7 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
       {closed && (
         <p role="status" className="mb-6 rounded-card border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
           {fmt(mb.closedBanner, {
-            time: user.closed_at ? formatDateTime(user.closed_at, lang) : "-",
+            time: user.closed_at ? formatStamp(user.closed_at) : "-",
             staff: user.closed_by_name ?? "-",
             reason: user.close_reason ?? "-",
           })}
@@ -304,7 +304,7 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
                       <Badge tone={x.status === "done" ? "success" : x.status === "pending" || x.status === "unknown" ? "warning" : "danger"}>{ga.status[x.status]}</Badge>
                     </span>
                     <span className="block text-xs text-ink-3">
-                      {formatDateTime(x.createdAt, lang)} · <span className="font-mono">{x.orderId}</span>
+                      {formatStamp(x.createdAt)} · <span className="font-mono">{x.orderId}</span>
                       {x.staff && ` · ${x.staff}`}
                     </span>
                     {x.status !== "done" && x.message && <span className="block text-xs text-danger">{x.message}</span>}
@@ -332,7 +332,7 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
                       )}
                     </span>
                     <span className="block text-xs text-ink-3">
-                      {formatDateTime(t.created_at, lang)}
+                      {formatStamp(t.created_at)}
                       {t.note && STAFF_NOTE_TYPES.has(t.type) && ` · ${t.note}`}
                       {t.ref && <span className="tnum"> · {t.ref}</span>}
                     </span>
@@ -367,7 +367,7 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
                   <tbody className="divide-y divide-line">
                     {data.pointMoves.map((p) => (
                       <tr key={p.id} className="align-top">
-                        <td className="tnum px-4 py-2 whitespace-nowrap text-ink-2">{formatDateTime(p.created_at, lang)}</td>
+                        <td className="tnum px-4 py-2 whitespace-nowrap text-ink-2">{formatStamp(p.created_at)}</td>
                         <td className="px-4 py-2">
                           {mb.pointKinds[p.kind as keyof typeof mb.pointKinds] ?? p.kind}
                           {p.ref && <span className="tnum block text-xs text-ink-3">{p.ref}</span>}
@@ -439,7 +439,7 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
                   <tbody className="divide-y divide-line">
                     {adjustments.map((a) => (
                       <tr key={a.id} className="align-top">
-                        <td className="tnum px-4 py-2 whitespace-nowrap text-ink-2">{formatDateTime(a.created_at, lang)}</td>
+                        <td className="tnum px-4 py-2 whitespace-nowrap text-ink-2">{formatStamp(a.created_at)}</td>
                         <td className="px-4 py-2">{a.staff ?? "-"}</td>
                         <td className="px-4 py-2 text-right">
                           <Money satang={a.amount} sign className={a.amount > 0 ? "font-semibold text-success" : "font-semibold text-danger"} />

@@ -315,6 +315,8 @@ type WithdrawalRow = {
   transfer_ref: string | null;
   g_name: string | null;
   g_mode: string | null;
+  g_provider: string | null;
+  g_logo: string | null;
   f_bank: string | null;
   f_no: string | null;
   reviewer: string | null;
@@ -349,7 +351,7 @@ export async function getWithdrawalsPage(params: Params) {
       ? q<WithdrawalRow>(
           `SELECT w.id, w.ref, w.user_id, w.amount, w.status, w.bank_code, w.bank_account, w.bank_name, w.note, w.created_at, w.reviewed_at, w.reviewed_by,
              w.payout_method, w.payout_status, w.payout_ref, w.payout_txn_id, w.payout_at, w.payout_paid, w.payout_fee, w.slip, w.transfer_ref,
-             g.name AS g_name, g.mode AS g_mode, f.bank_code AS f_bank, f.account_no AS f_no, COALESCE(e.username, e.name) AS reviewer,
+             g.name AS g_name, g.mode AS g_mode, g.provider AS g_provider, g.logo AS g_logo, f.bank_code AS f_bank, f.account_no AS f_no, COALESCE(e.username, e.name) AS reviewer,
              u.name, u.phone, u.bank_code AS u_bank, u.bank_account AS u_account, u.bank_name AS u_bank_name
            FROM withdrawals w JOIN users u ON u.id = w.user_id
            LEFT JOIN payment_gateways g ON g.id = w.payout_gateway_id LEFT JOIN bank_accounts f ON f.id = w.paid_from_id
@@ -402,7 +404,13 @@ export async function getWithdrawalsPage(params: Params) {
           method: w.payout_method,
           gateway:
             w.payout_method === "gateway"
-              ? { name: w.g_name ?? "-", sandbox: w.g_mode === "sandbox", status: w.payout_status, txn: w.payout_txn_id ?? w.payout_ref }
+              ? {
+                  name: w.g_name ?? "-",
+                  sandbox: w.g_mode === "sandbox",
+                  logo: w.g_provider ? gatewayLogoSrc(w.g_provider, w.g_logo) : null,
+                  status: w.payout_status,
+                  txn: w.payout_txn_id ?? w.payout_ref,
+                }
               : null,
           paidFrom: w.f_bank ? { bankCode: w.f_bank, last4: (w.f_no ?? "").slice(-4) } : null,
           paid: w.payout_paid === null ? null : Number(w.payout_paid),

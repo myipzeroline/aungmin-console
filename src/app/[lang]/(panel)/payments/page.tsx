@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AddGateway, CopyLink, GatewayLogoTools, GatewayTools } from "@/components/admin/payment-gateways";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Badge, Card, Money, PageHeader, SectionTitle, Skeleton, type BadgeTone } from "@/components/ui/primitives";
-import { fmt, formatDateTime } from "@/i18n/format";
+import { fmt, formatDateTime, formatStamp } from "@/i18n/format";
 import { getI18n, titled } from "@/i18n/rsc";
 import { getPaymentsPage, type GatewayView } from "@/server/data/payments";
 
@@ -161,7 +161,7 @@ async function Body() {
                     : null;
               return (
                 <tr key={d.id}>
-                  <Td className="whitespace-nowrap">{formatDateTime(d.createdAt, lang)}</Td>
+                  <Td className="whitespace-nowrap">{formatStamp(d.createdAt)}</Td>
                   <Td>
                     <Link href={`/members/${d.userId}`} className="font-medium hover:text-brand">
                       {d.member || d.phone || "-"}

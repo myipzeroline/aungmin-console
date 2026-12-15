@@ -98,9 +98,9 @@ export function OverviewView({ d, t, lang }: { d: Overview; t: Dict; lang: Local
 
       {lists > 0 && (
         <div className={LIST_GRID[lists]}>
-          {d.deposits && <LatestDeposits d={d} t={t} lang={lang} />}
-          {d.withdrawals && <LatestWithdrawals d={d} t={t} lang={lang} />}
-          {d.adjustments && <LatestAdjustments d={d} t={t} lang={lang} />}
+          {d.deposits && <LatestDeposits d={d} t={t} />}
+          {d.withdrawals && <LatestWithdrawals d={d} t={t} />}
+          {d.adjustments && <LatestAdjustments d={d} t={t} />}
         </div>
       )}
     </div>

@@ -3,13 +3,13 @@
 import { Link2, XCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { useConfirm } from "@/components/admin/confirm";
-import { RefText } from "@/components/admin/ref-text";
 import { useRun } from "@/components/admin/forms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
 import { money } from "@/domain/confirm";
+import { shortId } from "@/domain/reference";
 import { useI18n } from "@/i18n/client";
-import { fmt, formatDateTime } from "@/i18n/format";
+import { fmt, formatStamp } from "@/i18n/format";
 import { dismissBankNoticeAction, linkBankNoticeAction } from "@/server/actions/admin";
 
 type Candidate = { id: number; ref: string; amount: number; status: string; createdAt: number; phone: string; suggested: boolean };
@@ -22,7 +22,7 @@ const box = "h-10 rounded-control border border-line-strong bg-surface px-3 text
  * required for both; it goes to the audit log and to Telegram.
  */
 export function BankNoticeActions({ notice, candidates }: { notice: { id: number; amount: number; linkable: boolean }; candidates: Candidate[] }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const p = t.admin.content.bankNotices;
   const ask = useConfirm();
   const { pending, run } = useRun();
@@ -108,15 +108,15 @@ export function BankNoticeActions({ notice, candidates }: { notice: { id: number
                     className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-control border bg-surface px-3 py-2 text-sm ${chosen === c.id ? "border-brand" : "border-line"}`}
                   >
                     <input type="radio" name={name} checked={chosen === c.id} onChange={() => setChosen(c.id)} className="size-4 accent-[var(--color-brand)]" />
-                    <span className="font-mono text-xs font-semibold">
-                      <RefText text={c.ref} />
+                    <span className="font-mono text-xs font-semibold" title={c.ref}>
+                      {shortId(c.ref)}
                     </span>
                     <span className="tnum">{money(c.amount)}</span>
                     <span className="tnum text-ink-2">{c.phone}</span>
                     <Badge tone={c.status === "approved" ? "success" : c.status === "awaiting" || c.status === "pending" ? "brand" : "neutral"}>
                       {p.depositStatus[c.status as keyof typeof p.depositStatus] ?? c.status}
                     </Badge>
-                    <span className="tnum text-xs text-ink-3">{formatDateTime(c.createdAt, lang)}</span>
+                    <span className="tnum text-xs text-ink-3">{formatStamp(c.createdAt)}</span>
                     {c.suggested && <Badge tone="gold">{p.suggested}</Badge>}
                     {c.amount !== notice.amount && c.status !== "approved" && (
                       <span className="basis-full text-xs text-warning">{fmt(p.amountDiffers, { asked: money(c.amount), paid: money(notice.amount) })}</span>

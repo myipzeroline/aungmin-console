@@ -3,9 +3,8 @@ import { Search } from "lucide-react";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Badge, Card, Money, type BadgeTone } from "@/components/ui/primitives";
 import { requestRef } from "@/domain/reference";
-import type { Locale } from "@/i18n/config";
 import type { Dict } from "@/i18n/dictionaries";
-import { fmt, formatDateTime } from "@/i18n/format";
+import { fmt, formatStamp } from "@/i18n/format";
 import type { Lookup } from "@/server/data/lookup";
 
 const TRANSFER_TONE: Record<string, BadgeTone> = { pending: "warning", unknown: "warning", done: "success", failed: "danger", returned: "outline" };
@@ -13,7 +12,7 @@ const DEPOSIT_TONE: Record<string, BadgeTone> = { awaiting: "brand", pending: "w
 const WITHDRAWAL_TONE: Record<string, BadgeTone> = { pending: "warning", approved: "success", rejected: "danger" };
 
 /** The lookup's search box and what the reference stands for (see lookupReference). */
-export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: Locale }) {
+export function LookupView({ found, t }: { found: Lookup; t: Dict }) {
   const lk = t.admin.ops.lookup;
   const nothing = found.transfers.length + found.deposits.length + found.withdrawals.length + found.ledger.length === 0;
   return (
@@ -61,8 +60,8 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
               )}
             </Fact>
           )}
-          <Fact label={lk.created}>{formatDateTime(x.created_at, lang)}</Fact>
-          <Fact label={lk.finished}>{x.finished_at ? formatDateTime(x.finished_at, lang) : "-"}</Fact>
+          <Fact label={lk.created}>{formatStamp(x.created_at)}</Fact>
+          <Fact label={lk.finished}>{x.finished_at ? formatStamp(x.finished_at) : "-"}</Fact>
           {(x.message || x.code !== null) && (
             <Fact label={lk.answer}>
               {[x.code !== null ? `#${x.code}` : null, x.message].filter(Boolean).join(" · ")}
@@ -92,8 +91,8 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
               <span className="font-mono text-xs break-all">{d.gateway_txn_id}</span>
             </Fact>
           )}
-          <Fact label={lk.created}>{formatDateTime(d.created_at, lang)}</Fact>
-          <Fact label={lk.reviewed}>{d.reviewed_at ? formatDateTime(d.reviewed_at, lang) : "-"}</Fact>
+          <Fact label={lk.created}>{formatStamp(d.created_at)}</Fact>
+          <Fact label={lk.reviewed}>{d.reviewed_at ? formatStamp(d.reviewed_at) : "-"}</Fact>
           {d.note && (
             <Fact label={lk.note} wide>
               {d.note}
@@ -121,8 +120,8 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
               <span className="font-mono text-xs break-all">{w.payout_ref}</span>
             </Fact>
           )}
-          <Fact label={lk.created}>{formatDateTime(w.created_at, lang)}</Fact>
-          <Fact label={lk.reviewed}>{w.reviewed_at ? formatDateTime(w.reviewed_at, lang) : "-"}</Fact>
+          <Fact label={lk.created}>{formatStamp(w.created_at)}</Fact>
+          <Fact label={lk.reviewed}>{w.reviewed_at ? formatStamp(w.reviewed_at) : "-"}</Fact>
           {w.note && (
             <Fact label={lk.note} wide>
               {w.note}
@@ -131,7 +130,7 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
         </Record>
       ))}
 
-      {found.ledger.length > 0 && <LedgerRows found={found} t={t} lang={lang} />}
+      {found.ledger.length > 0 && <LedgerRows found={found} t={t} />}
     </div>
   );
 }
@@ -173,7 +172,7 @@ function Who({ found, id, name, phone }: { found: Lookup; id: number; name: stri
   );
 }
 
-function LedgerRows({ found, t, lang }: { found: Lookup; t: Dict; lang: Locale }) {
+function LedgerRows({ found, t }: { found: Lookup; t: Dict }) {
   const l = t.admin.ops.ledger;
   return (
     <section aria-labelledby="lookup-ledger" className="flex flex-col gap-2">
@@ -194,7 +193,7 @@ function LedgerRows({ found, t, lang }: { found: Lookup; t: Dict; lang: Locale }
         <tbody className="divide-y divide-line">
           {found.ledger.map((r) => (
             <tr key={r.id}>
-              <Td className="whitespace-nowrap">{formatDateTime(r.created_at, lang)}</Td>
+              <Td className="whitespace-nowrap">{formatStamp(r.created_at)}</Td>
               <Td>
                 <Who found={found} id={r.user_id} name={r.name} phone={r.phone} />
               </Td>

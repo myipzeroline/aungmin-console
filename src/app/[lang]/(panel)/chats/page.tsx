@@ -53,7 +53,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/chats">, "searchPa
           </thead>
           <tbody className="divide-y divide-line">
             {messages.map((m) => (
-              <tr key={m.id} className="align-top hover:bg-panel">
+              <tr key={m.id} className="align-top">
                 <Td className="tnum whitespace-nowrap text-ink-3">{formatDateTime(m.sentAt, lang)}</Td>
                 <Td className="whitespace-nowrap">
                   <Link href={`/chats/${m.mid}`} className="font-medium hover:text-brand">

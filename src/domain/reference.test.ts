@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { legacyRef, readLegacyRef, readReference, requestRef } from "./reference";
+import { legacyRef, readLegacyRef, readReference, requestRef, shortId } from "./reference";
 
 describe("request numbers", () => {
   test("a request goes by its UUIDv7; one the code from before wrote, by its old name until it has one", () => {
@@ -7,6 +7,11 @@ describe("request numbers", () => {
     expect(requestRef("DP", 7, ref)).toBe(ref);
     expect(requestRef("DP", 7, null)).toBe("DP000007");
     expect(requestRef("WH", 12, undefined)).toBe("WH000012");
+  });
+
+  test("a long number by its head and tail where a list has no room; a short one whole", () => {
+    expect(shortId("01a2797b-47f7-7638-81ac-1095a01a6d6e")).toBe("01a2…6d6e");
+    expect(shortId("DP000123")).toBe("DP000123");
   });
 
   test("the old names: the row id, six digits at least", () => {

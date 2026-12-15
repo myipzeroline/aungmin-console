@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { CopyRef } from "@/components/admin/copy-ref";
+import { NoCell } from "@/components/admin/money-cells";
 import { Pager } from "@/components/admin/pager";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Money, PageHeader, Skeleton } from "@/components/ui/primitives";
-import { ledgerQuery, TX_TYPES, WALLETS } from "@/domain/list-filters";
-import { formatDateTime } from "@/i18n/format";
+import { LIST_PAGE, ledgerQuery, TX_TYPES, WALLETS } from "@/domain/list-filters";
+import { shortId } from "@/domain/reference";
+import { fmt, formatStamp } from "@/i18n/format";
 import { getI18n, titled } from "@/i18n/rsc";
 import { getLedger } from "@/server/data/ledger";
 
@@ -25,7 +28,7 @@ export default async function LedgerPage({ searchParams }: PageProps<"/[lang]/tr
 const field = "h-10 rounded-control border border-line-strong bg-surface px-3";
 
 async function LedgerBody({ searchParams }: Pick<PageProps<"/[lang]/transactions">, "searchParams">) {
-  const [{ filter, rows, older, members }, { lang, t }] = await Promise.all([getLedger(await searchParams), getI18n()]);
+  const [{ filter, rows, older, members }, { t }] = await Promise.all([getLedger(await searchParams), getI18n()]);
   const l = t.admin.ops.ledger;
   return (
     <>
@@ -76,6 +79,7 @@ async function LedgerBody({ searchParams }: Pick<PageProps<"/[lang]/transactions
       <Table minWidth={900}>
         <thead>
           <tr>
+            <Th align="right">{t.admin.ops.money.cols.no}</Th>
             <Th>{l.time}</Th>
             <Th>{l.member}</Th>
             <Th>{l.type}</Th>
@@ -85,7 +89,7 @@ async function LedgerBody({ searchParams }: Pick<PageProps<"/[lang]/transactions
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {rows.map((r) => {
+          {rows.map((r, i) => {
             const who = (
               <>
                 <span className="block">{r.name || "-"}</span>
@@ -93,8 +97,9 @@ async function LedgerBody({ searchParams }: Pick<PageProps<"/[lang]/transactions
               </>
             );
             return (
-              <tr key={r.id} className="hover:bg-panel">
-                <Td className="whitespace-nowrap">{formatDateTime(r.created_at, lang)}</Td>
+              <tr key={r.id}>
+                <NoCell no={(filter.page - 1) * LIST_PAGE + i + 1} />
+                <Td className="tnum whitespace-nowrap text-ink-2">{formatStamp(r.created_at)}</Td>
                 <Td>
                   {members ? (
                     <Link href={`/members/${r.user_id}`} className="hover:text-brand">
@@ -115,14 +120,24 @@ async function LedgerBody({ searchParams }: Pick<PageProps<"/[lang]/transactions
                   <Money satang={r.balance_after} />
                 </Td>
                 <Td className="text-xs text-ink-2">
-                  {r.ref &&
-                    (members ? (
-                      <Link href={`/lookup?q=${encodeURIComponent(r.ref)}`} className="tnum block break-all text-brand hover:underline">
-                        {r.ref}
-                      </Link>
-                    ) : (
-                      <span className="tnum block">{r.ref}</span>
-                    ))}
+                  {r.ref && (
+                    <span className="flex items-center">
+                      {members ? (
+                        <Link
+                          href={`/lookup?q=${encodeURIComponent(r.ref)}`}
+                          title={r.ref}
+                          className="font-mono text-[0.8125rem] whitespace-nowrap text-brand hover:underline"
+                        >
+                          {shortId(r.ref)}
+                        </Link>
+                      ) : (
+                        <span className="font-mono text-[0.8125rem] whitespace-nowrap" title={r.ref}>
+                          {shortId(r.ref)}
+                        </span>
+                      )}
+                      <CopyRef text={r.ref} label={fmt(t.admin.ops.money.copy, { ref: r.ref })} className="-my-1.5" />
+                    </span>
+                  )}
                   {r.note && <span className="block">{r.note}</span>}
                   {r.staff && <span className="block text-ink-3">{r.staff}</span>}
                 </Td>

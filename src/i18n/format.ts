@@ -57,11 +57,24 @@ export function formatDayMonth(ms: number, lang: Locale): string {
   return `${day} ${MONTHS[lang].short[month]}`;
 }
 
+/** "15:30:07": every time staff read carries its seconds (money is matched to the second). */
 export function formatClock(ms: number): string {
   const t = new Date(ms + BANGKOK);
-  return `${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}`;
+  return `${String(t.getUTCHours()).padStart(2, "0")}:${String(t.getUTCMinutes()).padStart(2, "0")}:${String(t.getUTCSeconds()).padStart(2, "0")}`;
 }
 
 export function formatDateTime(ms: number, lang: Locale): string {
   return `${formatDate(ms, lang)} ${formatClock(ms)}`;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * "2026-12-15 19:20:39": when money moved, to the second, in Bangkok time, written the way payment
+ * gateways and bank statements write it (the Christian year, in every language), so staff can set the
+ * two side by side. Deposits, withdrawals, money movements and reports use it.
+ */
+export function formatStamp(ms: number): string {
+  const t = new Date(ms + BANGKOK);
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())} ${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}:${pad2(t.getUTCSeconds())}`;
 }

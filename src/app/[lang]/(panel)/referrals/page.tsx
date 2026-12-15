@@ -46,7 +46,7 @@ async function ReferralsBody({ searchParams }: Pick<PageProps<"/[lang]/referrals
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((r) => (
-            <tr key={r.id} className="hover:bg-panel">
+            <tr key={r.id}>
               <Td>
                 <Link href={`/referrals/${r.id}`} className="block font-medium hover:text-brand">
                   {r.name || "-"}

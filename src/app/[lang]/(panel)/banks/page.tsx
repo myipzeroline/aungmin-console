@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AddBankAccount, BankAccountTools } from "@/components/admin/bank-accounts";
 import { BankLogo } from "@/components/admin/bank-logo";
 import { Badge, Card, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
-import { fmt, formatDateTime } from "@/i18n/format";
+import { fmt, formatStamp } from "@/i18n/format";
 import { bankName, bankShort } from "@/i18n/labels";
 import { getI18n, titled } from "@/i18n/rsc";
 import { getBanksPage } from "@/server/data/admin";
@@ -25,7 +25,7 @@ export default async function AdminBanksPage({ searchParams }: PageProps<"/[lang
 async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "searchParams">) {
   const sp = await searchParams;
   const selected = Number(Array.isArray(sp.account) ? sp.account[0] : sp.account) || undefined;
-  const [data, { lang, t }] = await Promise.all([getBanksPage(selected), getI18n()]);
+  const [data, { t }] = await Promise.all([getBanksPage(selected), getI18n()]);
   const b = t.admin.content.banks;
   const groups = (["deposit", "withdraw"] as const).map((kind) => ({ kind, accounts: data.accounts.filter((a) => a.kind === kind) }));
   return (
@@ -63,7 +63,7 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
                           {data.line.names[a.notify.mid] ?? a.notify.mid}
                           <span>
                             ·{" "}
-                            {data.line.lastNotice[a.id] ? fmt(b.lineLast, { time: formatDateTime(data.line.lastNotice[a.id], lang) }) : b.lineNever}
+                            {data.line.lastNotice[a.id] ? fmt(b.lineLast, { time: formatStamp(data.line.lastNotice[a.id]) }) : b.lineNever}
                           </span>
                         </p>
                       )}
@@ -130,7 +130,7 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
                 <tbody className="divide-y divide-line">
                   {data.moves.map((m) => (
                     <tr key={m.id} className="align-top">
-                      <td className="tnum px-4 py-2 whitespace-nowrap text-ink-2">{formatDateTime(Number(m.created_at), lang)}</td>
+                      <td className="tnum px-4 py-2 whitespace-nowrap text-ink-2">{formatStamp(Number(m.created_at))}</td>
                       <td className="px-4 py-2 whitespace-nowrap">{b.kinds[m.kind]}</td>
                       <td className="tnum px-4 py-2 text-ink-2">{m.ref ?? "-"}</td>
                       <td className="px-4 py-2 text-right">

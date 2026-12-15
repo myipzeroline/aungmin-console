@@ -22,6 +22,6 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 async function LookupBody({ searchParams }: Pick<PageProps<"/[lang]/lookup">, "searchParams">) {
   const sp = await searchParams;
-  const [found, { lang, t }] = await Promise.all([lookupReference(one(sp.q) ?? ""), getI18n()]);
-  return <LookupView found={found} t={t} lang={lang} />;
+  const [found, { t }] = await Promise.all([lookupReference(one(sp.q) ?? ""), getI18n()]);
+  return <LookupView found={found} t={t} />;
 }

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Locale } from "./config";
-import { formatDate, formatDateTime, formatDayMonth } from "./format";
+import { formatDate, formatDateTime, formatDayMonth, formatStamp } from "./format";
 
 /**
  * Browsers ship partial locale data: desktop Chrome formats Lao, Burmese, and Khmer dates in
@@ -39,6 +39,13 @@ describe.each(Object.entries(expected))("%s dates", (lang, want) => {
 test("dates and times are Bangkok time, whatever the machine's time zone", () => {
   // 00:30 on 1 January 2027 in Bangkok is still 31 December in UTC.
   const newYear = Date.UTC(2026, 11, 31, 17, 30);
-  expect(formatDateTime(newYear, "en")).toBe("1 Jan 27 00:30");
+  expect(formatDateTime(newYear, "en")).toBe("1 Jan 27 00:30:00");
   expect(formatDate(newYear, "th", "long")).toBe("1 มกราคม 2570");
+});
+
+test("a money record's moment: the date as a payment gateway writes it, to the second, in Bangkok time", () => {
+  // 19:20:39 on 15 December 2026 in Bangkok
+  expect(formatStamp(Date.UTC(2026, 11, 15, 12, 20, 39, 999))).toBe("2026-12-15 19:20:39");
+  // the Christian year in every language, and a new day at midnight in Bangkok, not UTC
+  expect(formatStamp(Date.UTC(2026, 11, 31, 17, 0, 5))).toBe("2027-01-01 00:00:05");
 });

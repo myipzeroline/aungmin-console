@@ -1,12 +1,9 @@
 import "server-only";
+import { formatStamp } from "@/i18n/format";
 import type { ReportColumn, ReportCell } from "@/server/data/reports";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-function bkk(ms: number, withTime: boolean) {
-  const t = new Date(ms + 7 * 3_600_000);
-  const date = `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
-  return withTime ? `${date} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}` : date;
-}
+/** Bangkok time to the second, as the screens show it; a date alone is its first ten characters. */
+const bkk = (ms: number, withTime: boolean) => (withTime ? formatStamp(ms) : formatStamp(ms).slice(0, 10));
 
 /** One CSV cell. Text that a spreadsheet would run as a formula is neutralised with a leading quote. */
 function cell(value: ReportCell, kind: ReportColumn["kind"]): string {

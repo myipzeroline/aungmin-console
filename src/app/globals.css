@@ -67,6 +67,11 @@
   --radius-control: 10px;
   --radius-card: 14px;
 
+  /* Data tables: every second row, a row under the pointer, and a row that waits for staff. */
+  --color-stripe: oklch(0.984 0.003 285);
+  --color-row-hover: oklch(0.966 0.01 285);
+  --color-row-wait: oklch(0.977 0.028 87);
+
   --shadow-card: 0 1px 2px oklch(0.22 0.03 285 / 0.06);
   --shadow-float: 0 12px 32px oklch(0.22 0.03 285 / 0.16);
   --shadow-bar: 0 -1px 0 oklch(0.915 0.01 285), 0 -8px 24px oklch(0.22 0.03 285 / 0.06);
@@ -306,6 +311,47 @@
     }
     to {
       transform: translateX(0);
+    }
+  }
+
+  /* Data tables (components/admin/ui.tsx): rows on the surface, every second one striped so a wide row
+     reads across, the pointer's row lit, and a row that waits for staff kept gold. A cell kept in view while
+     the table scrolls sideways (sticky) takes its row's colour, so nothing shows through it. */
+  .data-table > tbody > tr {
+    background-color: var(--color-surface);
+  }
+  .data-table > tbody > tr:nth-child(even) {
+    background-color: var(--color-stripe);
+  }
+  .data-table > tbody > tr:hover {
+    background-color: var(--color-row-hover);
+  }
+  .data-table > tbody > tr.row-wait {
+    background-color: var(--color-row-wait);
+  }
+
+  /* A wide table scrolls sideways: its bar stays visible (overlay scrollbars hide that there is more). */
+  .table-scroll {
+    overscroll-behavior-x: contain;
+  }
+  .table-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+  .table-scroll::-webkit-scrollbar-track {
+    background: var(--color-panel);
+    border-top: 1px solid var(--color-line);
+  }
+  .table-scroll::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border: 2px solid var(--color-panel);
+    border-radius: 999px;
+  }
+  .table-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-3);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .table-scroll {
+      scrollbar-color: var(--color-line-strong) var(--color-panel);
     }
   }
 

@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+/**
+ * A data table: striped rows, the pointer's row lit and waiting rows kept gold (globals.css, .data-table),
+ * scrolling sideways inside its card when it is wider than the page, with its scrollbar in view.
+ */
 export function Table({ children, minWidth = 640, className }: { children: ReactNode; minWidth?: number; className?: string }) {
   return (
-    <div className={cn("overflow-x-auto rounded-card border border-line bg-surface shadow-card", className)}>
-      <table className="w-full text-sm" style={{ minWidth }}>
+    <div className={cn("table-scroll overflow-x-auto rounded-card border border-line bg-surface shadow-card", className)}>
+      <table className="data-table w-full text-sm" style={{ minWidth }}>
         {children}
       </table>
     </div>
@@ -16,7 +20,7 @@ export function Th({ children, align = "left", className }: { children?: ReactNo
     <th
       scope="col"
       className={cn(
-        "sticky top-0 bg-panel px-3 py-2.5 text-xs font-medium whitespace-nowrap text-ink-3",
+        "sticky top-0 border-b border-line bg-panel px-3 py-3 text-[0.8125rem] font-medium whitespace-nowrap text-ink-3",
         align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left",
         className,
       )}
@@ -28,7 +32,7 @@ export function Th({ children, align = "left", className }: { children?: ReactNo
 
 export function Td({ children, align = "left", className }: { children?: ReactNode; align?: "left" | "right" | "center"; className?: string }) {
   return (
-    <td className={cn("px-3 py-2.5 align-middle", align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left", className)}>{children}</td>
+    <td className={cn("px-3 py-3 align-middle", align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left", className)}>{children}</td>
   );
 }
 

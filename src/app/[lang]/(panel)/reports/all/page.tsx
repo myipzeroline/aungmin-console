@@ -20,7 +20,7 @@ export default function AllMovesPage({ searchParams }: PageProps<"/[lang]/report
 }
 
 async function Body({ searchParams }: Pick<PageProps<"/[lang]/reports/all">, "searchParams">) {
-  const [d, { lang, t }] = await Promise.all([getAllMoves(await searchParams), getI18n()]);
+  const [d, { t }] = await Promise.all([getAllMoves(await searchParams), getI18n()]);
   const m = t.admin.ops.money;
   const al = m.all;
   const f = d.filter;
@@ -48,7 +48,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/reports/all">, "se
         search={al.search}
         words={{ search: m.search, clear: m.clear, perPage: m.perPage, views: al.title }}
       />
-      {d.rows.length === 0 ? <Card className="px-4 py-10 text-center text-sm text-ink-3">{al.empty}</Card> : <MovesTable d={d} t={t} lang={lang} />}
+      {d.rows.length === 0 ? <Card className="px-4 py-10 text-center text-sm text-ink-3">{al.empty}</Card> : <MovesTable d={d} t={t} />}
       <Pager page={f.page} older={d.older} href={(page) => `/reports/all${listQuery(f, { page })}`} words={t.admin.ops.ledger} />
     </>
   );

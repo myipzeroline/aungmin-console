@@ -23,7 +23,7 @@ export default async function WithdrawalsPage({ searchParams }: PageProps<"/[lan
 }
 
 async function Body({ searchParams }: Pick<PageProps<"/[lang]/withdrawals">, "searchParams">) {
-  const [d, { lang, t }] = await Promise.all([getWithdrawalsPage(await searchParams), getI18n()]);
+  const [d, { t }] = await Promise.all([getWithdrawalsPage(await searchParams), getI18n()]);
   const m = t.admin.ops.money;
   const wd = m.withdrawals;
   const f = d.filter;
@@ -40,7 +40,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/withdrawals">, "se
       {d.rows.length === 0 ? (
         <Card className="px-4 py-10 text-center text-sm text-ink-3">{wd.empty[f.view]}</Card>
       ) : (
-        <WithdrawalsTable d={d} t={t} lang={lang} />
+        <WithdrawalsTable d={d} t={t} />
       )}
       <Pager page={f.page} older={d.older} href={(page) => `/withdrawals${listQuery(f, { page })}`} words={t.admin.ops.ledger} />
     </>

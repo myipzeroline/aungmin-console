@@ -23,7 +23,7 @@ export default async function DepositsPage({ searchParams }: PageProps<"/[lang]/
 }
 
 async function Body({ searchParams }: Pick<PageProps<"/[lang]/deposits">, "searchParams">) {
-  const [d, { lang, t }] = await Promise.all([getDepositsPage(await searchParams), getI18n()]);
+  const [d, { t }] = await Promise.all([getDepositsPage(await searchParams), getI18n()]);
   const m = t.admin.ops.money;
   const dp = m.deposits;
   const f = d.filter;
@@ -37,7 +37,7 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/deposits">, "searc
         words={{ search: m.search, clear: m.clear, perPage: m.perPage, views: dp.title }}
         note={f.view === "review" ? dp.reviewHint : null}
       />
-      {d.rows.length === 0 ? <Card className="px-4 py-10 text-center text-sm text-ink-3">{dp.empty[f.view]}</Card> : <DepositsTable d={d} t={t} lang={lang} />}
+      {d.rows.length === 0 ? <Card className="px-4 py-10 text-center text-sm text-ink-3">{dp.empty[f.view]}</Card> : <DepositsTable d={d} t={t} />}
       <Pager page={f.page} older={d.older} href={(page) => `/deposits${listQuery(f, { page })}`} words={t.admin.ops.ledger} />
     </>
   );

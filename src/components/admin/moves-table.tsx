@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { AccountCell } from "@/components/admin/money-cells";
+import { AccountCell, NoCell } from "@/components/admin/money-cells";
+import { CopyRef } from "@/components/admin/copy-ref";
+import { shortId } from "@/domain/reference";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Badge, Money, type BadgeTone } from "@/components/ui/primitives";
-import type { Locale } from "@/i18n/config";
 import type { Dict } from "@/i18n/dictionaries";
-import { fmt, formatDateTime, formatNumber } from "@/i18n/format";
+import { fmt, formatNumber, formatStamp } from "@/i18n/format";
 import type { AllMoves } from "@/server/data/money";
 
 type Row = AllMoves["rows"][number];
@@ -46,12 +47,15 @@ export function moveLabel(r: Pick<Row, "source" | "kind" | "wallet" | "status">,
 }
 
 /** Every money movement as one table, newest first: when, what, whose, how much and what was left, the references, and who did it. */
-export function MovesTable({ d, t, lang }: { d: AllMoves; t: Dict; lang: Locale }) {
-  const al = t.admin.ops.money.all;
+export function MovesTable({ d, t }: { d: AllMoves; t: Dict }) {
+  const m = t.admin.ops.money;
+  const al = m.all;
+  const first = (d.filter.page - 1) * d.filter.per;
   return (
-    <Table minWidth={1040}>
+    <Table minWidth={1100}>
       <thead>
         <tr>
+          <Th align="right">{m.cols.no}</Th>
           <Th>{al.cols.time}</Th>
           <Th>{al.cols.kind}</Th>
           <Th>{al.cols.who}</Th>
@@ -62,13 +66,14 @@ export function MovesTable({ d, t, lang }: { d: AllMoves; t: Dict; lang: Locale 
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
-        {d.rows.map((r) => {
+        {d.rows.map((r, i) => {
           const label = moveLabel(r, t);
           const points = r.source === "points";
           const signed = r.source === "game" ? (gameOut(r.kind) ? -r.amount : r.amount) : r.amount;
           return (
-            <tr key={r.key} className="align-top hover:bg-panel">
-              <Td className="tnum whitespace-nowrap text-ink-2">{formatDateTime(r.at, lang)}</Td>
+            <tr key={r.key}>
+              <NoCell no={first + i + 1} />
+              <Td className="tnum whitespace-nowrap text-ink-2">{formatStamp(r.at)}</Td>
               <Td>
                 <Badge tone={KIND_TONE[r.source]}>{label.part}</Badge>
                 <span className="mt-1 block text-ink">{label.kind}</span>
@@ -76,7 +81,7 @@ export function MovesTable({ d, t, lang }: { d: AllMoves; t: Dict; lang: Locale 
               </Td>
               <Td>
                 {r.account ? (
-                  <AccountCell bankCode={r.account.bankCode} account={`··${r.account.last4}`} name={r.name} t={t} />
+                  <AccountCell bankCode={r.account.bankCode} holder={r.name} account={`··${r.account.last4}`} m={m} />
                 ) : d.members && r.userId !== null ? (
                   <Link href={`/members/${r.userId}`} className="block hover:text-brand">
                     <span className="block font-medium">{r.name || "-"}</span>
@@ -95,17 +100,24 @@ export function MovesTable({ d, t, lang }: { d: AllMoves; t: Dict; lang: Locale 
                     {fmt(al.points, { n: `${signed > 0 ? "+" : ""}${formatNumber(signed)}` })}
                   </span>
                 ) : (
-                  <Money satang={signed} sign decimals="auto" className={signed < 0 ? "font-semibold text-danger" : "font-semibold text-success"} />
+                  <Money satang={signed} sign className={signed < 0 ? "font-semibold text-danger" : "font-semibold text-success"} />
                 )}
               </Td>
               <Td align="right" className="whitespace-nowrap text-ink-2">
-                {r.after === null ? "-" : points ? fmt(al.points, { n: formatNumber(r.after) }) : <Money satang={r.after} decimals="auto" />}
+                {r.after === null ? "-" : points ? fmt(al.points, { n: formatNumber(r.after) }) : <Money satang={r.after} />}
               </Td>
               <Td className="max-w-72 text-xs">
                 {r.ref && (
-                  <Link href={`/lookup?q=${encodeURIComponent(r.ref)}`} className="block font-mono break-all text-brand hover:underline">
-                    {r.ref}
-                  </Link>
+                  <span className="flex items-center">
+                    <Link
+                      href={`/lookup?q=${encodeURIComponent(r.ref)}`}
+                      title={r.ref}
+                      className="font-mono text-[0.8125rem] whitespace-nowrap text-brand hover:underline"
+                    >
+                      {shortId(r.ref)}
+                    </Link>
+                    <CopyRef text={r.ref} label={fmt(m.copy, { ref: r.ref })} className="-my-1.5" />
+                  </span>
                 )}
                 {r.note && <span className="block text-ink-2">{r.note}</span>}
               </Td>

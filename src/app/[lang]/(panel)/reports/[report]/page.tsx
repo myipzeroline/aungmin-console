@@ -8,7 +8,7 @@ import { PageHeader, Skeleton } from "@/components/ui/primitives";
 import { formatBaht } from "@/core/rules/money";
 import { rangeLabel } from "@/domain/periods";
 import type { Locale } from "@/i18n/config";
-import { fmt, formatDate, formatDateTime, formatNumber } from "@/i18n/format";
+import { fmt, formatDate, formatNumber, formatStamp } from "@/i18n/format";
 import { getI18n } from "@/i18n/rsc";
 import { cn } from "@/lib/cn";
 import { isReportId } from "@/domain/reports";
@@ -42,7 +42,7 @@ function show(value: ReportCell, kind: ReportColumn["kind"], lang: Locale) {
     case "date":
       return formatDate(Number(value), lang);
     case "datetime":
-      return formatDateTime(Number(value), lang);
+      return formatStamp(Number(value));
     default:
       return String(value);
   }
@@ -100,7 +100,7 @@ async function ReportBody({ params, searchParams }: { params: PageProps<"/[lang]
             </tr>
           )}
           {table.rows.map((row, i) => (
-            <tr key={i} className="hover:bg-panel">
+            <tr key={i}>
               {table.columns.map((c) => {
                 const v = row[c.key];
                 const negative = c.kind === "baht" && Number(v) < 0;

@@ -5,11 +5,10 @@ import { BankLogo } from "@/components/admin/bank-logo";
 import { CardEmpty, DashCard, Headline } from "@/components/admin/outcome-cards";
 import { Badge, Money, type BadgeTone } from "@/components/ui/primitives";
 import { formatBaht } from "@/core/rules/money";
-import { dayKey } from "@/core/rules/time";
 import { shareLabel } from "@/domain/flow";
 import type { Locale } from "@/i18n/config";
 import type { Dict } from "@/i18n/dictionaries";
-import { fmt, formatClock, formatDateTime, formatNumber } from "@/i18n/format";
+import { fmt, formatDateTime, formatNumber, formatStamp } from "@/i18n/format";
 import { cn } from "@/lib/cn";
 import type { Overview } from "@/server/data/overview";
 
@@ -349,8 +348,8 @@ function Person({ userId, name, phone, link }: { userId: number; name: string; p
   );
 }
 
-/** Today's time alone ("14:32"); another day with its date. */
-const whenOf = (ms: number, now: number, lang: Locale) => (dayKey(ms) === dayKey(now) ? formatClock(ms) : formatDateTime(ms, lang));
+/** When money moved, to the second, as the deposits and withdrawals lists show it. */
+const whenOf = (ms: number) => formatStamp(ms);
 
 type Row = { key: string; person: ReactNode; meta: string; note?: string; amount: ReactNode; badge?: { tone: BadgeTone; label: string } };
 
@@ -411,7 +410,7 @@ function Latest({
 
 const TONE: Record<string, BadgeTone> = { pending: "warning", approved: "success", rejected: "danger" };
 
-export function LatestDeposits({ d, t, lang }: { d: Overview; t: Dict; lang: Locale }) {
+export function LatestDeposits({ d, t }: { d: Overview; t: Dict }) {
   const ov = t.admin.dashboard.overview;
   const status = t.admin.ops.lookup.depositStatus as Record<string, string>;
   return (
@@ -424,7 +423,7 @@ export function LatestDeposits({ d, t, lang }: { d: Overview; t: Dict; lang: Loc
       rows={(d.deposits ?? []).map((x) => ({
         key: `d${x.id}`,
         person: <Person {...x} link={d.can.members} />,
-        meta: `${ov.channel[x.channel]} · ${whenOf(x.at, d.serverNow, lang)}`,
+        meta: `${ov.channel[x.channel]} · ${whenOf(x.at)}`,
         amount: <Money satang={x.amount} decimals="auto" />,
         badge: { tone: TONE[x.status] ?? "neutral", label: status[x.status] ?? x.status },
       }))}
@@ -432,7 +431,7 @@ export function LatestDeposits({ d, t, lang }: { d: Overview; t: Dict; lang: Loc
   );
 }
 
-export function LatestWithdrawals({ d, t, lang }: { d: Overview; t: Dict; lang: Locale }) {
+export function LatestWithdrawals({ d, t }: { d: Overview; t: Dict }) {
   const ov = t.admin.dashboard.overview;
   const fl = t.admin.dashboard.flow;
   const status: Record<string, string> = { pending: fl.outWaiting, approved: fl.outPaid, rejected: fl.outRejected };
@@ -446,7 +445,7 @@ export function LatestWithdrawals({ d, t, lang }: { d: Overview; t: Dict; lang: 
       rows={(d.withdrawals ?? []).map((x) => ({
         key: `w${x.id}`,
         person: <Person {...x} link={d.can.members} />,
-        meta: [x.status === "approved" ? (x.gateway ? ov.viaGateway : ov.byHand) : null, whenOf(x.at, d.serverNow, lang)].filter(Boolean).join(" · "),
+        meta: [x.status === "approved" ? (x.gateway ? ov.viaGateway : ov.byHand) : null, whenOf(x.at)].filter(Boolean).join(" · "),
         amount: <Money satang={x.amount} decimals="auto" />,
         badge: { tone: TONE[x.status] ?? "neutral", label: status[x.status] ?? x.status },
       }))}
@@ -454,7 +453,7 @@ export function LatestWithdrawals({ d, t, lang }: { d: Overview; t: Dict; lang: 
   );
 }
 
-export function LatestAdjustments({ d, t, lang }: { d: Overview; t: Dict; lang: Locale }) {
+export function LatestAdjustments({ d, t }: { d: Overview; t: Dict }) {
   const ov = t.admin.dashboard.overview;
   return (
     <Latest
@@ -467,7 +466,7 @@ export function LatestAdjustments({ d, t, lang }: { d: Overview; t: Dict; lang: 
       rows={(d.adjustments ?? []).map((x) => ({
         key: `a${x.id}`,
         person: <Person {...x} link={d.can.members} />,
-        meta: [x.staff ? fmt(ov.by, { name: x.staff }) : null, whenOf(x.at, d.serverNow, lang)].filter(Boolean).join(" · "),
+        meta: [x.staff ? fmt(ov.by, { name: x.staff }) : null, whenOf(x.at)].filter(Boolean).join(" · "),
         note: x.note || undefined,
         amount: <Money satang={x.amount} sign decimals="auto" className={x.amount < 0 ? "text-danger" : "text-success"} />,
       }))}

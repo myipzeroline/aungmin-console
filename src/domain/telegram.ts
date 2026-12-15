@@ -3,7 +3,7 @@
  * and money staff should look at. Thai, like the staff. Pure: the sending lives in server/services/telegram.ts.
  */
 import { formatBaht } from "@/core/rules/money";
-import { bkkParts, formatClock, formatThaiDate } from "@/core/rules/time";
+import { formatClock, formatThaiDate } from "@/core/rules/time";
 import type { ReviewReason } from "./bank-notices";
 import { maskPhone } from "./banks";
 
@@ -19,7 +19,6 @@ const money = (satang: number) => `฿${formatBaht(satang)}`;
 /** A deposit's number, tap to copy in Telegram. */
 const ref = (number: string) => `<code>${e(number)}</code>`;
 const when = (ms: number) => `${formatThaiDate(ms)} ${formatClock(ms)}`;
-const seconds = (ms: number) => `${formatClock(ms)}:${String(bkkParts(ms).ss).padStart(2, "0")}`;
 const account = (a: { bank: string; hint: string; name: string }) => `${a.bank.toUpperCase()} ${e(a.hint)}${a.name ? ` (${e(a.name)})` : ""}`;
 
 export function creditedText(d: {
@@ -40,7 +39,7 @@ export function creditedText(d: {
     `ยอด <b>${money(d.amount)}</b>${d.bonus > 0 ? ` + โบนัส ${money(d.bonus)}` : ""}`,
     `สมาชิก ${e(maskPhone(d.phone))}${d.member ? ` ${e(d.member)}` : ""}`,
     `เข้าบัญชี ${account(d.account)}`,
-    `${d.bankAt !== null ? `เวลาโอน ${when(d.bankAt)} · ` : ""}เครดิตเข้า ${seconds(d.creditedAt)}`,
+    `${d.bankAt !== null ? `เวลาโอน ${when(d.bankAt)} · ` : ""}เครดิตเข้า ${formatClock(d.creditedAt)}`,
     ...(d.late ? ["โอนหลังรายการหมดเวลา ระบบจับคู่ให้เพราะยอดนี้ยังไม่มีรายการอื่นใช้"] : []),
   ].join("\n");
 }

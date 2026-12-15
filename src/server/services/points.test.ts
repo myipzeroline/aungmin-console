@@ -23,10 +23,13 @@ describe.skipIf(!hasTestDb)("loyalty points on MariaDB", () => {
 
   test("an approved deposit earns points under the default rule, counted on the deposit only", async () => {
     const id = await member("0811111111");
-    expect((await approveDeposit(await pendingDeposit(id, 1_250_00), null, now)).ok).toBe(true);
+    const approved = await approveDeposit(await pendingDeposit(id, 1_250_00), null, now);
+    expect(approved.ok).toBe(true);
     const { points, moves } = await pointsOf(id);
     expect(points).toBe(12);
-    expect(moves[0]).toMatchObject({ amount: 12, balance_after: 12, kind: "deposit", ref: expect.stringMatching(/^DP/) });
+    // named by the deposit's number (given as it was credited: this deposit was made without one)
+    expect(moves[0]).toMatchObject({ amount: 12, balance_after: 12, kind: "deposit", ref: approved.ok ? approved.ref : "" });
+    expect(moves[0].ref).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
   test("the rule from the settings page applies, and off means nothing is earned", async () => {

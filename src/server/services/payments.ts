@@ -71,7 +71,7 @@ async function apply(d: GatewayDeposit, payin: Payin, now: number): Promise<stri
     result = r.ok ? "credited" : `not credited: ${r.error}`;
     // Straight on into the Kickoff game, so the member can play at once; anything left the sweep retries.
     if (r.ok && kickoffReady()) {
-      await pushToGame(d.user_id, { reason: "deposit", ref: `DP${String(d.id).padStart(6, "0")}`, now }).catch((error) =>
+      await pushToGame(d.user_id, { reason: "deposit", ref: r.ref, now }).catch((error) =>
         console.error(`[payments] deposit ${d.id}: push into the game failed`, error instanceof Error ? error.message : error),
       );
     }

@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { CHANCE_TOTAL, affordableSlot, pickPrize } from "@/domain/activities";
 import { dayKey, dayStartMs } from "@/core/rules/time";
+import { uuidv7 } from "@/domain/uuid";
 import { q1, run, tx } from "@/server/db";
 import { isBlocked, memberIdentity } from "./blocklist";
 import { movePoints } from "./points";
@@ -72,9 +73,9 @@ export async function spinWheel(userId: number, now = Date.now()): Promise<SpinR
         if (done >= wheel.dailyLimit) throw new Refusal("limit");
         spinsLeft = wheel.dailyLimit - done - 1;
       }
-      const id = (await run("INSERT INTO wheel_spins (user_id, cost, slot, prize, created_at) VALUES (?, ?, ?, ?, ?)", userId, wheel.cost, slot, prize, now))
-        .lastId;
-      const ref = `WH${String(id).padStart(6, "0")}`;
+      // The spin's number (migration 27), which its point and credit lines carry.
+      const ref = uuidv7(now);
+      await run("INSERT INTO wheel_spins (user_id, cost, slot, prize, ref, created_at) VALUES (?, ?, ?, ?, ?, ?)", userId, wheel.cost, slot, prize, ref, now);
       const points = await movePoints(userId, -wheel.cost, "wheel", { ref, now });
       await payCredit(userId, prize, wheel.turnoverX, ref, "วงล้อนำโชค", now);
       return { ok: true as const, slot, prize, points, spinsLeft };

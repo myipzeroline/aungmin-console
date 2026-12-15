@@ -3,6 +3,7 @@
  * search, a page size, a page) read from the address, turned into SQL, and written back into links.
  */
 import { resolveRange, type DateRange } from "@/domain/periods";
+import { uuidForms } from "@/domain/uuid";
 
 type Params = Record<string, string | string[] | undefined>;
 export type Where = { sql: string; params: (string | number)[] };
@@ -82,41 +83,51 @@ export function keepParams<V extends string>(f: MoneyList<V>, without: "period" 
 /* ---------- the search box ---------- */
 
 export type MoneySearch = {
-  /** for partial matches on names, phones, accounts and references ("" when the box held a list number) */
+  /** for partial matches on names, phones, accounts and references ("" when the box held a number) */
   text: string;
-  /** a deposit or withdrawal number (DP000123, or digits that could be one) */
+  /** a deposit or withdrawal by its row: its old name (DP000123), or digits that could be one */
   id: number | null;
   /** an amount in satang, when the box held one */
   amount: number | null;
+  /** a whole UUID (a request's number, or a gateway's reference) in both of its forms */
+  refs: string[] | null;
 };
 
 const MONEY = /^฿?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/;
 
-/** What staff typed: a list number (DP/WD…), an amount, or text; null when empty. */
+/** What staff typed: a request's number (a UUID, or its old name DP/WD…), an amount, or text; null when empty. */
 export function parseMoneySearch(raw: string, prefix: "DP" | "WD"): MoneySearch | null {
   const s = raw.trim();
   if (!s) return null;
+  const forms = uuidForms(s);
+  if (forms.length === 2) return { text: "", id: null, amount: null, refs: forms };
   const numbered = new RegExp(`^${prefix}0*(\\d{1,9})$`, "i").exec(s);
-  if (numbered) return { text: "", id: Number(numbered[1]), amount: null };
+  if (numbered) return { text: "", id: Number(numbered[1]), amount: null, refs: null };
   const money = MONEY.exec(s);
   // A phone number is not an amount (nor a list number).
   const phone = /^0\d{8,9}$/.test(s);
   const amount =
     money && !phone && money[1].replace(/,/g, "").length <= 9 ? Number(money[1].replace(/,/g, "")) * 100 + Number((money[2] ?? "").padEnd(2, "0")) : null;
   const id = /^\d{1,9}$/.test(s) && !phone ? Number(s) : null;
-  return { text: s, id, amount };
+  return { text: s, id, amount, refs: null };
 }
 
 /** `%` and `_` typed by staff are themselves. */
 const like = (v: string) => `%${v.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 /** `(a = ? OR b LIKE ? …)` over the given columns, for the parts of the search that apply. */
-function anyOf(s: MoneySearch, cols: { id?: string; amount?: string[]; text?: string[] }): Where | null {
+function anyOf(s: MoneySearch, cols: { id?: string; refs?: string[]; amount?: string[]; text?: string[] }): Where | null {
   const parts: string[] = [];
   const params: (string | number)[] = [];
   if (s.id !== null && cols.id) {
     parts.push(`${cols.id} = ?`);
     params.push(s.id);
+  }
+  if (s.refs !== null && cols.refs) {
+    for (const c of cols.refs) {
+      parts.push(`${c} IN (${s.refs.map(() => "?").join(", ")})`);
+      params.push(...s.refs);
+    }
   }
   if (s.amount !== null && cols.amount) {
     for (const c of cols.amount) {
@@ -159,19 +170,28 @@ const NOTICE_STATUS: Record<DepositView, string | null> = {
   closed: "n.status = 'ignored'",
 };
 
+/** A request's number or reference pasted whole, or its old name: found in any period. */
+const exactly = (s: MoneySearch | null) => s !== null && s.text === "" && (s.id !== null || s.refs !== null);
+
 /**
  * The deposits list's two parts: deposits `d` (with members `u` and the money in matched to each, `n`), and
  * money in from LINE `n` that no deposit took. null: that part has nothing for this view or search. The
- * waiting views ignore the period (nothing waiting may hide), and so does a deposit number.
+ * waiting views ignore the period (nothing waiting may hide), and so does a deposit's number.
  */
 export function depositWhere(f: MoneyList<DepositView>): { deposits: Where | null; notices: Where | null } {
   const s = parseMoneySearch(f.search, "DP");
-  const exact = s !== null && s.id !== null && s.text === "";
+  const exact = exactly(s);
   const period = f.view !== "review" && !exact;
   const dStatus = DEPOSIT_STATUS[f.view];
   const nStatus = NOTICE_STATUS[f.view];
   const dSearch =
-    s && anyOf(s, { id: "d.id", amount: ["d.amount"], text: ["u.name", "u.phone", "d.gateway_txn_id", "d.gateway_ref", "n.from_name", "n.from_account"] });
+    s &&
+    anyOf(s, {
+      id: "d.id",
+      refs: ["d.ref", "d.gateway_ref", "d.gateway_txn_id"],
+      amount: ["d.amount"],
+      text: ["u.name", "u.phone", "d.ref", "d.gateway_txn_id", "d.gateway_ref", "n.from_name", "n.from_account"],
+    });
   const nSearch = s && anyOf({ ...s, id: null }, { amount: ["n.amount"], text: ["n.from_name", "n.from_account", "n.account_hint"] });
   return {
     deposits: dStatus === null ? null : join(["u.is_simulated = 0", dStatus || null, period ? inRange("d.created_at", f.range) : null, dSearch]),
@@ -191,10 +211,10 @@ const WITHDRAWAL_STATUS: Record<WithdrawalView, string> = {
   rejected: "w.status = 'rejected'",
 };
 
-/** The withdrawals list over withdrawals `w` and members `u`; waiting ones whenever asked for, and a withdrawal number in any period. */
+/** The withdrawals list over withdrawals `w` and members `u`; waiting ones whenever asked for, and a withdrawal's number in any period. */
 export function withdrawalWhere(f: MoneyList<WithdrawalView>): Where {
   const s = parseMoneySearch(f.search, "WD");
-  const exact = s !== null && s.id !== null && s.text === "";
+  const exact = exactly(s);
   const period = f.view !== "pending" && !exact;
   return join([
     "u.is_simulated = 0",
@@ -203,8 +223,9 @@ export function withdrawalWhere(f: MoneyList<WithdrawalView>): Where {
     s &&
       anyOf(s, {
         id: "w.id",
+        refs: ["w.ref", "w.payout_ref", "w.payout_txn_id"],
         amount: ["w.amount"],
-        text: ["u.name", "u.phone", "w.bank_account", "w.bank_name", "w.transfer_ref", "w.payout_txn_id", "w.payout_ref"],
+        text: ["u.name", "u.phone", "w.ref", "w.bank_account", "w.bank_name", "w.transfer_ref", "w.payout_txn_id", "w.payout_ref"],
       }),
   ]);
 }
@@ -238,9 +259,12 @@ function searchEitherWay(raw: string, amountCol: string, cols: string[]): Where 
     parts.push(`${amountCol} = ? OR ${amountCol} = ?`);
     params.push(amount, -amount);
   }
+  // A UUID is looked for in both of its forms: Kickoff orders are stored without hyphens, request numbers with.
   for (const c of cols) {
-    parts.push(`${c} LIKE ?`);
-    params.push(like(s));
+    for (const form of uuidForms(s)) {
+      parts.push(`${c} LIKE ?`);
+      params.push(like(form));
+    }
   }
   return { sql: `(${parts.join(" OR ")})`, params };
 }

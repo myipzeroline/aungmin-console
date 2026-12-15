@@ -600,11 +600,14 @@ export async function reviewDepositAction(id: number, approve: boolean, note = "
   const g = await gate("finance.deposit");
   if ("refusal" in g) return g.refusal;
   if (!isId(id)) return { ok: false, error: g.e.admin.itemNotFound };
-  const r = approve ? await approveDeposit(id, g.viewer.id, Date.now(), g.ip) : await rejectDeposit(id, g.viewer.id, String(note ?? ""), Date.now(), g.ip);
+  if (!approve) {
+    const r = await rejectDeposit(id, g.viewer.id, String(note ?? ""), Date.now(), g.ip);
+    return r.ok ? done(g.e.admin.depositRejected) : { ok: false, error: r.error };
+  }
+  const r = await approveDeposit(id, g.viewer.id, Date.now(), g.ip);
   if (!r.ok) return { ok: false, error: r.error };
-  if (!approve) return done(g.e.admin.depositRejected);
   const owner = await q1<{ user_id: number }>("SELECT user_id FROM deposits WHERE id = ?", id);
-  const game = owner ? await intoGame(owner.user_id, g.e, g, "deposit", `DP${String(id).padStart(6, "0")}`) : "";
+  const game = owner ? await intoGame(owner.user_id, g.e, g, "deposit", r.ref) : "";
   return done(withGame(g.e.admin.depositApproved, game));
 }
 
@@ -653,7 +656,7 @@ export async function reviewWithdrawalAction(id: number, approve: boolean, note 
   if (approve) return done(g.e.admin.withdrawPaid);
   // The refund landed in the website wallet: it goes back into the game.
   const owner = await q1<{ user_id: number }>("SELECT user_id FROM withdrawals WHERE id = ?", id);
-  const game = owner ? await intoGame(owner.user_id, g.e, g, "refund", `WD${String(id).padStart(6, "0")}`) : "";
+  const game = owner ? await intoGame(owner.user_id, g.e, g, "refund", r.ref) : "";
   return done(withGame(g.e.admin.withdrawRejected, game));
 }
 

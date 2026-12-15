@@ -11,6 +11,7 @@ import {
   type NoticeSource,
   type ReviewReason,
 } from "@/domain/bank-notices";
+import { requestRef } from "@/domain/reference";
 import { creditedText, linkedText, reviewText, staffText } from "@/domain/telegram";
 import { q, q1, run, tx } from "@/server/db";
 import { kickoffReady } from "@/server/kickoff";
@@ -233,6 +234,7 @@ type DepositRow = {
   expires_at: number;
   match_slot: number | null;
   notice_id: number | null;
+  ref: string | null;
 };
 
 const candidateOf = (d: DepositRow): DepositCandidate => ({
@@ -264,7 +266,7 @@ export async function matchBankNotices(now = Date.now()): Promise<number> {
       credited++;
       // Straight on into the Kickoff game, like a gateway deposit; anything left the sweep retries.
       if (kickoffReady()) {
-        await pushToGame(r.userId, { reason: "deposit", ref: `DP${String(r.depositId).padStart(6, "0")}`, now }).catch((error) =>
+        await pushToGame(r.userId, { reason: "deposit", ref: r.ref, now }).catch((error) =>
           console.error(`[bank-notices] deposit ${r.depositId}: push into the game failed`, error instanceof Error ? error.message : error),
         );
       }
@@ -273,7 +275,7 @@ export async function matchBankNotices(now = Date.now()): Promise<number> {
   return credited;
 }
 
-async function matchOne(noticeId: number, now: number): Promise<{ credited: boolean; depositId: number; userId: number } | null> {
+async function matchOne(noticeId: number, now: number): Promise<{ credited: boolean; depositId: number; userId: number; ref: string } | null> {
   return tx(async () => {
     const n = await q1<NoticeRow>("SELECT * FROM bank_notices WHERE id = ? FOR UPDATE", noticeId);
     if (!n || n.status !== "new" || n.bank_account_id === null || n.amount === null) return null;
@@ -282,7 +284,7 @@ async function matchOne(noticeId: number, now: number): Promise<{ credited: bool
     const account = await q1<{ bank_code: string; account_name: string }>("SELECT bank_code, account_name FROM bank_accounts WHERE id = ?", n.bank_account_id);
     // Every deposit of this account near the amount and time, locked until this notice is settled.
     const rows = await q<DepositRow>(
-      `SELECT id, user_id, amount, status, created_at, expires_at, match_slot, notice_id FROM deposits
+      `SELECT id, user_id, amount, status, created_at, expires_at, match_slot, notice_id, ref FROM deposits
        WHERE bank_account_id = ? AND method = 'bank' AND amount BETWEEN ? AND ? AND created_at BETWEEN ? AND ?
        ORDER BY id FOR UPDATE`,
       n.bank_account_id,
@@ -309,7 +311,7 @@ async function matchOne(noticeId: number, now: number): Promise<{ credited: bool
         "matched",
         `credit:${n.id}`,
         creditedText({
-          depositId: Number(deposit.id),
+          ref: approved.ref,
           amount,
           bonus: Number(bonus?.bonus ?? 0),
           phone: member?.phone ?? null,
@@ -321,14 +323,15 @@ async function matchOne(noticeId: number, now: number): Promise<{ credited: bool
         }),
         now,
       );
-      return { credited: true, depositId: Number(deposit.id), userId: Number(deposit.user_id) };
+      return { credited: true, depositId: Number(deposit.id), userId: Number(deposit.user_id), ref: approved.ref };
     }
 
     if (decision.action === "link" && deposit) {
       // Staff credited it from the slip before the notice came: linked, nothing credited again.
       await settle(n.id, Number(deposit.id), "slip", now);
-      await queueTelegram("matched", `link:${n.id}`, linkedText({ depositId: Number(deposit.id), amount, account: accountOf(account, n.account_hint) }), now);
-      return { credited: false, depositId: Number(deposit.id), userId: Number(deposit.user_id) };
+      const ref = requestRef("DP", Number(deposit.id), deposit.ref);
+      await queueTelegram("matched", `link:${n.id}`, linkedText({ ref, amount, account: accountOf(account, n.account_hint) }), now);
+      return { credited: false, depositId: Number(deposit.id), userId: Number(deposit.user_id), ref };
     }
 
     const reason = decision.action === "review" ? decision.reason : "ambiguous";
@@ -347,7 +350,7 @@ async function matchOne(noticeId: number, now: number): Promise<{ credited: bool
         account: accountOf(account, n.account_hint),
         bankAt: n.bank_at === null ? null : Number(n.bank_at),
         from,
-        suggested: deposit ? { depositId: Number(deposit.id), amount: Number(deposit.amount), phone: member?.phone ?? null } : null,
+        suggested: deposit ? { ref: requestRef("DP", Number(deposit.id), deposit.ref), amount: Number(deposit.amount), phone: member?.phone ?? null } : null,
       }),
       now,
     );
@@ -402,7 +405,7 @@ export async function linkNotice(
     if (n.status !== "review") return { ok: false as const, error: "handled" as const };
     if (n.kind !== "incoming" || n.amount === null || n.bank_account_id === null) return { ok: false as const, error: "notIncoming" as const };
     const d = await q1<DepositRow & { bank_account_id: number | null; method: string }>(
-      "SELECT id, user_id, amount, status, created_at, expires_at, match_slot, notice_id, bank_account_id, method FROM deposits WHERE id = ? FOR UPDATE",
+      "SELECT id, user_id, amount, status, created_at, expires_at, match_slot, notice_id, ref, bank_account_id, method FROM deposits WHERE id = ? FOR UPDATE",
       depositId,
     );
     if (!d || d.method !== "bank") return { ok: false as const, error: "depositNotFound" as const };
@@ -410,12 +413,14 @@ export async function linkNotice(
     if (d.notice_id !== null) return { ok: false as const, error: "depositLinked" as const };
     const amount = Number(n.amount);
     const credit = d.status !== "approved";
+    let ref = requestRef("DP", Number(d.id), d.ref);
     if (credit) {
       // The member is credited what really came in.
       // (It gives up its held amount first: the amount it now carries may be held by another deposit.)
       if (Number(d.amount) !== amount) await run("UPDATE deposits SET amount = ?, match_slot = NULL WHERE id = ?", amount, d.id);
       const approved = await approveDeposit(Number(d.id), actor.id, now, actor.ip, { bank: "staff" });
       if (!approved.ok) return { ok: false as const, error: approved.error };
+      ref = approved.ref;
     }
     await settle(n.id, Number(d.id), "staff", now, { id: actor.id, note: why });
     await audit(
@@ -426,11 +431,11 @@ export async function linkNotice(
       now,
       actor.ip,
     );
-    await queueTelegram("matched", `staff-link:${n.id}`, staffText({ action: "link", staff: actor.name, amount, depositId: Number(d.id), reason: why }), now);
-    return { ok: true as const, credit, userId: Number(d.user_id), depositId: Number(d.id) };
+    await queueTelegram("matched", `staff-link:${n.id}`, staffText({ action: "link", staff: actor.name, amount, deposit: ref, reason: why }), now);
+    return { ok: true as const, credit, userId: Number(d.user_id), ref };
   });
   if (result.ok && result.credit && kickoffReady()) {
-    await pushToGame(result.userId, { reason: "deposit", ref: `DP${String(result.depositId).padStart(6, "0")}`, now }).catch(() => undefined);
+    await pushToGame(result.userId, { reason: "deposit", ref: result.ref, now }).catch(() => undefined);
   }
   return result.ok ? { ok: true } : result;
 }
@@ -459,7 +464,7 @@ export async function dismissNotice(
     await queueTelegram(
       "alerts",
       `staff-dismiss:${n.id}`,
-      staffText({ action: "dismiss", staff: actor.name, amount: n.amount === null ? null : Number(n.amount), depositId: null, reason: why }),
+      staffText({ action: "dismiss", staff: actor.name, amount: n.amount === null ? null : Number(n.amount), deposit: null, reason: why }),
       now,
     );
     return { ok: true as const };

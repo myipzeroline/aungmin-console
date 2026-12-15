@@ -6,22 +6,30 @@ const now = bkkMs(2026, 12, 13, 15, 0);
 
 describe("what staff typed in a money list's search box", () => {
   test("a deposit or withdrawal number finds that one, whatever its zeros or case", () => {
-    expect(parseMoneySearch("DP000123", "DP")).toEqual({ text: "", id: 123, amount: null });
-    expect(parseMoneySearch("dp123", "DP")).toEqual({ text: "", id: 123, amount: null });
-    expect(parseMoneySearch("WD000045", "WD")).toEqual({ text: "", id: 45, amount: null });
+    expect(parseMoneySearch("DP000123", "DP")).toEqual({ text: "", id: 123, amount: null, refs: null });
+    expect(parseMoneySearch("dp123", "DP")).toEqual({ text: "", id: 123, amount: null, refs: null });
+    expect(parseMoneySearch("WD000045", "WD")).toEqual({ text: "", id: 45, amount: null, refs: null });
     // another list's number is just text here
-    expect(parseMoneySearch("WD000045", "DP")).toEqual({ text: "WD000045", id: null, amount: null });
+    expect(parseMoneySearch("WD000045", "DP")).toEqual({ text: "WD000045", id: null, amount: null, refs: null });
   });
 
   test("an amount in baht, with commas, a baht sign or satang, is looked for as an amount (and as text)", () => {
-    expect(parseMoneySearch("1,500", "DP")).toEqual({ text: "1,500", id: null, amount: 150_000 });
-    expect(parseMoneySearch("฿1,500.50", "DP")).toEqual({ text: "฿1,500.50", id: null, amount: 150_050 });
-    expect(parseMoneySearch("500", "DP")).toEqual({ text: "500", id: 500, amount: 50_000 });
+    expect(parseMoneySearch("1,500", "DP")).toEqual({ text: "1,500", id: null, amount: 150_000, refs: null });
+    expect(parseMoneySearch("฿1,500.50", "DP")).toEqual({ text: "฿1,500.50", id: null, amount: 150_050, refs: null });
+    expect(parseMoneySearch("500", "DP")).toEqual({ text: "500", id: 500, amount: 50_000, refs: null });
+  });
+
+  test("a request's number or a gateway's reference pasted whole, with or without hyphens, is that one", () => {
+    const id = "01a2797b-47f7-7638-81ac-1095a01a6d6e";
+    expect(parseMoneySearch(` ${id.toUpperCase()} `, "DP")).toEqual({ text: "", id: null, amount: null, refs: [id, "01a2797b47f7763881ac1095a01a6d6e"] });
+    expect(parseMoneySearch("01a2797b47f7763881ac1095a01a6d6e", "WD")?.refs).toEqual(["01a2797b47f7763881ac1095a01a6d6e", id]);
+    // part of one is text
+    expect(parseMoneySearch("1095a01a6d6e", "DP")).toEqual({ text: "1095a01a6d6e", id: null, amount: null, refs: null });
   });
 
   test("a phone, a name or a reference is text", () => {
-    expect(parseMoneySearch("0812345678", "DP")).toEqual({ text: "0812345678", id: null, amount: null });
-    expect(parseMoneySearch("  สมชาย ใจดี ", "DP")).toEqual({ text: "สมชาย ใจดี", id: null, amount: null });
+    expect(parseMoneySearch("0812345678", "DP")).toEqual({ text: "0812345678", id: null, amount: null, refs: null });
+    expect(parseMoneySearch("  สมชาย ใจดี ", "DP")).toEqual({ text: "สมชาย ใจดี", id: null, amount: null, refs: null });
     expect(parseMoneySearch("", "DP")).toBeNull();
   });
 });
@@ -75,6 +83,17 @@ describe("the deposits list as SQL: deposits, and money in from LINE not tied to
     expect(w.notices).toBeNull();
   });
 
+  test("a deposit's number finds it in any period, also as the gateway's reference or transaction, and no money in", () => {
+    const w = depositWhere(list({ view: "all", q: "01a2797b-47f7-7638-81ac-1095a01a6d6e" }));
+    expect(w.deposits?.sql).toContain("d.ref IN (?, ?)");
+    expect(w.deposits?.sql).toContain("d.gateway_ref IN (?, ?)");
+    expect(w.deposits?.sql).toContain("d.gateway_txn_id IN (?, ?)");
+    expect(w.deposits?.sql).not.toContain("d.created_at");
+    expect(w.deposits?.sql).not.toContain("LIKE");
+    expect(w.deposits?.params).toContain("01a2797b47f7763881ac1095a01a6d6e");
+    expect(w.notices).toBeNull();
+  });
+
   test("an amount is matched exactly, names and references partly, without the period being lost", () => {
     const w = depositWhere(list({ view: "all", q: "1,500" }));
     expect(w.deposits?.sql).toContain("d.amount = ?");
@@ -106,6 +125,14 @@ describe("the withdrawals list as SQL", () => {
     const acc = withdrawalWhere(list({ q: "123-4" }));
     expect(acc.sql).toContain("w.bank_account LIKE ?");
     expect(acc.sql).toContain("w.transfer_ref LIKE ?");
+    expect(acc.sql).toContain("w.ref LIKE ?");
+  });
+
+  test("its number, or the payout's reference, pasted whole: that one, in any period", () => {
+    const w = withdrawalWhere(list({ view: "paid", q: "01a2797b-47f7-7638-81ac-1095a01a6d6e" }));
+    expect(w.sql).toContain("w.ref IN (?, ?)");
+    expect(w.sql).toContain("w.payout_ref IN (?, ?)");
+    expect(w.sql).not.toContain("w.created_at");
   });
 });
 
@@ -124,5 +151,10 @@ describe("every money movement, for the audit report", () => {
     expect(w.wallet?.sql).toContain("t.amount = ? OR t.amount = ?");
     expect(w.wallet?.params).toEqual(expect.arrayContaining([50_000, -50_000, "%500%"]));
     expect(w.bank?.sql).toContain("m.note LIKE ?");
+  });
+
+  test("a UUID is looked for with and without hyphens (Kickoff orders are kept without, request numbers with)", () => {
+    const w = allWhere(parseMoneyList({ q: "01a2797b-47f7-7638-81ac-1095a01a6d6e" }, ["all", "wallet", "game", "bank", "points"] as const, "all", now));
+    expect(w.game?.params).toEqual(expect.arrayContaining(["%01a2797b-47f7-7638-81ac-1095a01a6d6e%", "%01a2797b47f7763881ac1095a01a6d6e%"]));
   });
 });

@@ -3,6 +3,7 @@
 import { Link2, XCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { useConfirm } from "@/components/admin/confirm";
+import { RefText } from "@/components/admin/ref-text";
 import { useRun } from "@/components/admin/forms";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/primitives";
@@ -11,10 +12,9 @@ import { useI18n } from "@/i18n/client";
 import { fmt, formatDateTime } from "@/i18n/format";
 import { dismissBankNoticeAction, linkBankNoticeAction } from "@/server/actions/admin";
 
-type Candidate = { id: number; amount: number; status: string; createdAt: number; phone: string; suggested: boolean };
+type Candidate = { id: number; ref: string; amount: number; status: string; createdAt: number; phone: string; suggested: boolean };
 
 const box = "h-10 rounded-control border border-line-strong bg-surface px-3 text-sm";
-const ref = (id: number) => `#DP${String(id).padStart(6, "0")}`;
 
 /**
  * Money waiting for review: match it to one of its account's deposits (credited with what really came in,
@@ -66,7 +66,7 @@ export function BankNoticeActions({ notice, candidates }: { notice: { id: number
                 tone: "danger",
                 details: [
                   [p.amount, money(notice.amount)],
-                  [p.deposit, `${ref(deposit.id)} · ${money(deposit.amount)} · ${deposit.phone}`],
+                  [p.deposit, `${deposit.ref} · ${money(deposit.amount)} · ${deposit.phone}`],
                   [p.credit, credits ? money(notice.amount) : p.noCredit],
                   [p.reason, why || "-"],
                 ],
@@ -108,7 +108,9 @@ export function BankNoticeActions({ notice, candidates }: { notice: { id: number
                     className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-control border bg-surface px-3 py-2 text-sm ${chosen === c.id ? "border-brand" : "border-line"}`}
                   >
                     <input type="radio" name={name} checked={chosen === c.id} onChange={() => setChosen(c.id)} className="size-4 accent-[var(--color-brand)]" />
-                    <span className="tnum font-semibold">{ref(c.id)}</span>
+                    <span className="font-mono text-xs font-semibold">
+                      <RefText text={c.ref} />
+                    </span>
                     <span className="tnum">{money(c.amount)}</span>
                     <span className="tnum text-ink-2">{c.phone}</span>
                     <Badge tone={c.status === "approved" ? "success" : c.status === "awaiting" || c.status === "pending" ? "brand" : "neutral"}>

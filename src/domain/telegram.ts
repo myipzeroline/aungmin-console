@@ -16,13 +16,15 @@ export function escapeHtml(text: string): string {
 
 const e = escapeHtml;
 const money = (satang: number) => `฿${formatBaht(satang)}`;
-const ref = (id: number) => `#DP${String(id).padStart(6, "0")}`;
+/** A deposit's number, tap to copy in Telegram. */
+const ref = (number: string) => `<code>${e(number)}</code>`;
 const when = (ms: number) => `${formatThaiDate(ms)} ${formatClock(ms)}`;
 const seconds = (ms: number) => `${formatClock(ms)}:${String(bkkParts(ms).ss).padStart(2, "0")}`;
 const account = (a: { bank: string; hint: string; name: string }) => `${a.bank.toUpperCase()} ${e(a.hint)}${a.name ? ` (${e(a.name)})` : ""}`;
 
 export function creditedText(d: {
-  depositId: number;
+  /** the deposit's number */
+  ref: string;
   amount: number;
   bonus: number;
   phone: string | null;
@@ -34,7 +36,7 @@ export function creditedText(d: {
   late: boolean;
 }): string {
   return [
-    `✅ <b>ฝากเงินเข้าอัตโนมัติ</b> ${ref(d.depositId)}`,
+    `✅ <b>ฝากเงินเข้าอัตโนมัติ</b> ${ref(d.ref)}`,
     `ยอด <b>${money(d.amount)}</b>${d.bonus > 0 ? ` + โบนัส ${money(d.bonus)}` : ""}`,
     `สมาชิก ${e(maskPhone(d.phone))}${d.member ? ` ${e(d.member)}` : ""}`,
     `เข้าบัญชี ${account(d.account)}`,
@@ -44,9 +46,9 @@ export function creditedText(d: {
 }
 
 /** A notice that matched a deposit staff had already credited from its slip: nothing more was credited. */
-export function linkedText(d: { depositId: number; amount: number; account: { bank: string; hint: string; name: string } }): string {
+export function linkedText(d: { ref: string; amount: number; account: { bank: string; hint: string; name: string } }): string {
   return [
-    `🔗 <b>เงินเข้าตรงกับรายการที่อนุมัติแล้ว</b> ${ref(d.depositId)}`,
+    `🔗 <b>เงินเข้าตรงกับรายการที่อนุมัติแล้ว</b> ${ref(d.ref)}`,
     `ยอด ${money(d.amount)} เข้าบัญชี ${account(d.account)}`,
     "เจ้าหน้าที่อนุมัติจากสลิปก่อนแจ้งเตือนมาถึง ระบบผูกไว้ให้ ไม่เติมเครดิตซ้ำ",
   ].join("\n");
@@ -72,22 +74,22 @@ export function reviewText(d: {
   account: { bank: string; hint: string; name: string } | null;
   bankAt: number | null;
   from: { name: string; account: string; bank: string } | null;
-  suggested: { depositId: number; amount: number; phone: string | null } | null;
+  suggested: { ref: string; amount: number; phone: string | null } | null;
 }): string {
   return [
     `⚠️ <b>เงินเข้ารอตรวจ</b>: ${REVIEW_REASONS[d.reason]}`,
     `${d.amount !== null ? `ยอด <b>${money(d.amount)}</b>` : "ยอด -"}${d.account ? ` เข้าบัญชี ${account(d.account)}` : ""}${d.bankAt !== null ? ` · เวลาโอน ${when(d.bankAt)}` : ""}`,
     ...(d.from ? [`จาก ${e([d.from.name, d.from.account, d.from.bank].filter(Boolean).join(" "))}`] : []),
-    ...(d.suggested ? [`รายการที่น่าจะเป็น ${ref(d.suggested.depositId)} ${money(d.suggested.amount)} สมาชิก ${e(maskPhone(d.suggested.phone))}`] : []),
+    ...(d.suggested ? [`รายการที่น่าจะเป็น ${ref(d.suggested.ref)} ${money(d.suggested.amount)} สมาชิก ${e(maskPhone(d.suggested.phone))}`] : []),
     "ตรวจและผูกกับรายการฝากได้ที่หลังบ้าน › เงินเข้าจาก LINE",
   ].join("\n");
 }
 
-export function staffText(d: { action: "link" | "dismiss"; staff: string; amount: number | null; depositId: number | null; reason: string }): string {
+export function staffText(d: { action: "link" | "dismiss"; staff: string; amount: number | null; deposit: string | null; reason: string }): string {
   const amount = d.amount !== null ? money(d.amount) : "-";
   return [
     d.action === "link"
-      ? `🧾 <b>${e(d.staff)}</b> ผูกเงินเข้า ${amount} กับรายการ ${d.depositId !== null ? ref(d.depositId) : "-"}`
+      ? `🧾 <b>${e(d.staff)}</b> ผูกเงินเข้า ${amount} กับรายการ ${d.deposit !== null ? ref(d.deposit) : "-"}`
       : `🗂 <b>${e(d.staff)}</b> ปิดเงินเข้า ${amount} โดยไม่ผูกกับรายการฝาก`,
     `เหตุผล: ${e(d.reason)}`,
   ].join("\n");

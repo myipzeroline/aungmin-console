@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { compactUuid, uuidForms, uuidv7 } from "./uuid";
+import { compactUuid, dashedUuid, uuidForms, uuidv7 } from "./uuid";
 
 const CANONICAL = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -33,5 +33,13 @@ describe("UUID version 7 references", () => {
     expect(uuidForms("0193C2A15B7E7F3A9C1D2E4F6A8B0C1D")).toEqual(["0193c2a15b7e7f3a9c1d2e4f6a8b0c1d", id]);
     expect(uuidForms("pmmxk2wthd99a07ece96")).toEqual(["pmmxk2wthd99a07ece96"]);
     expect(uuidForms("  WD000123 ")).toEqual(["WD000123"]);
+  });
+
+  test("a UUID typed either way, in its usual form; anything else is none", () => {
+    const id = "0193c2a1-5b7e-7f3a-9c1d-2e4f6a8b0c1d";
+    expect(dashedUuid(id)).toBe(id);
+    expect(dashedUuid(" 0193C2A15B7E7F3A9C1D2E4F6A8B0C1D ")).toBe(id);
+    expect(dashedUuid("DP000123")).toBeNull();
+    expect(dashedUuid("")).toBeNull();
   });
 });

@@ -23,7 +23,7 @@ describe("messages", () => {
 
   test("a credited deposit: who, how much, which account, when", () => {
     const text = creditedText({
-      depositId: 123,
+      ref: "01a2797b-47f7-7638-81ac-1095a01a6d6e",
       amount: 500_30,
       bonus: 50_00,
       phone: "0812344521",
@@ -34,7 +34,8 @@ describe("messages", () => {
       late: false,
     });
     expect(text).toContain("✅");
-    expect(text).toContain("#DP000123");
+    // the deposit's number, tap to copy
+    expect(text).toContain("<code>01a2797b-47f7-7638-81ac-1095a01a6d6e</code>");
     expect(text).toContain("฿500.30");
     expect(text).toContain("081-xxx-4521");
     expect(text).toContain("สมชาย &lt;ใจดี&gt;");
@@ -46,7 +47,7 @@ describe("messages", () => {
 
   test("a late one says so", () => {
     const text = creditedText({
-      depositId: 1,
+      ref: "DP000001",
       amount: 100_10,
       bonus: 0,
       phone: null,
@@ -67,21 +68,21 @@ describe("messages", () => {
       account: { bank: "scb", hint: "X-9909", name: "" },
       bankAt: Date.UTC(2026, 11, 1, 6, 42),
       from: { name: "นาย เสกสรร ให", account: "X-5876", bank: "กสิกรไทย" },
-      suggested: { depositId: 123, amount: 500_30, phone: "0812344521" },
+      suggested: { ref: "01a2797b-47f7-7638-81ac-1095a01a6d6e", amount: 500_30, phone: "0812344521" },
     });
     expect(text).toContain("⚠️");
     expect(text).toContain("ทศนิยม");
     expect(text).toContain("฿500.00");
     expect(text).toContain("นาย เสกสรร ให X-5876 กสิกรไทย");
-    expect(text).toContain("#DP000123");
+    expect(text).toContain("<code>01a2797b-47f7-7638-81ac-1095a01a6d6e</code>");
   });
 
   test("what staff did, with their reason", () => {
-    const text = staffText({ action: "link", staff: "แอดมิน A", amount: 500_00, depositId: 123, reason: "ลูกค้าโอนยอดเต็ม" });
+    const text = staffText({ action: "link", staff: "แอดมิน A", amount: 500_00, deposit: "01a2797b-47f7-7638-81ac-1095a01a6d6e", reason: "ลูกค้าโอนยอดเต็ม" });
     expect(text).toContain("แอดมิน A");
-    expect(text).toContain("#DP000123");
+    expect(text).toContain("<code>01a2797b-47f7-7638-81ac-1095a01a6d6e</code>");
     expect(text).toContain("ลูกค้าโอนยอดเต็ม");
-    expect(staffText({ action: "dismiss", staff: "B", amount: 10_00, depositId: null, reason: "คืนเงินแล้ว" })).toContain("คืนเงินแล้ว");
+    expect(staffText({ action: "dismiss", staff: "B", amount: 10_00, deposit: null, reason: "คืนเงินแล้ว" })).toContain("คืนเงินแล้ว");
   });
 });
 

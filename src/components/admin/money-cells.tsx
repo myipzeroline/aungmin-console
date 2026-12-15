@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BankLogo } from "@/components/admin/bank-logo";
 import { CopyRef } from "@/components/admin/copy-ref";
+import { RefText } from "@/components/admin/ref-text";
 import { Badge } from "@/components/ui/primitives";
 import type { Locale } from "@/i18n/config";
 import type { Dict } from "@/i18n/dictionaries";
@@ -24,13 +25,13 @@ export function durationText(ms: number, m: Words): string {
   return fmt(m.days, { n: Math.floor(hours / 24) });
 }
 
-/** The list number (opening its full record), a copy button, and the member it belongs to. */
+/** The request's number (opening its full record), a copy button, and the member it belongs to. */
 export function RefCell({ refText, m, children }: { refText: string; m: Words; children?: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="flex items-center gap-0.5">
-        <Link href={`/lookup?q=${refText}`} className="font-mono text-sm font-semibold text-brand underline-offset-4 hover:underline">
-          {refText}
+        <Link href={`/lookup?q=${encodeURIComponent(refText)}`} className="max-w-[19ch] font-mono text-xs leading-snug font-semibold text-brand underline-offset-4 hover:underline">
+          <RefText text={refText} />
         </Link>
         <CopyRef text={refText} label={fmt(m.copy, { ref: refText })} />
       </span>

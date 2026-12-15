@@ -8,8 +8,10 @@ import { bankMove, payoutAccounts } from "./banks";
 import { move } from "./wallet";
 import { awardPoints } from "./points";
 import { canPayByHand, canRefund, leftToPay } from "@/domain/withdrawals";
+import { legacyRef } from "@/domain/reference";
 import { isComeback } from "@/domain/comeback";
 import { queuePush } from "./push";
+import { numberRequest } from "./request-refs";
 
 export interface ReceivingAccount {
   bank: string;
@@ -43,6 +45,8 @@ export interface DepositRow {
   gateway_status?: string | null;
   pay_url?: string | null;
   gateway_checked_at?: number | null;
+  /** migration 27: its number (none on a row the code from before made, until it is numbered) */
+  ref?: string | null;
 }
 
 export interface Deposit {
@@ -124,7 +128,7 @@ export async function approveDeposit(
   now = Date.now(),
   ip: string | null = null,
   opts: { gateway?: boolean; bank?: "late" | "staff" } = {},
-): Promise<{ ok: true } | Fail> {
+): Promise<{ ok: true; ref: string } | Fail> {
   const e = await errorsT();
   return tx(async () => {
     const d = await q1<DepositRow>("SELECT * FROM deposits WHERE id = ? FOR UPDATE", depositId);
@@ -136,7 +140,7 @@ export async function approveDeposit(
       (opts.bank === "late" && d.status === "expired" && d.method === "bank") ||
       (opts.bank === "staff" && (d.status === "expired" || d.status === "rejected") && d.method === "bank");
     if (d.status !== "pending" && d.status !== "awaiting" && !late) return { ok: false as const, error: e.wallet.alreadyProcessed };
-    const ref = `DP${String(d.id).padStart(6, "0")}`;
+    const ref = d.ref || ((await numberRequest("DP", d.id)) ?? legacyRef("DP", d.id));
     await q1("SELECT id FROM users WHERE id = ? FOR UPDATE", d.user_id);
     await move(d.user_id, "balance", d.amount, "deposit", { ref, note: "ฝากเงิน", now, actorId });
     // Loyalty points for the deposit itself (never for the promotion bonus below).
@@ -166,7 +170,7 @@ export async function approveDeposit(
     await run("UPDATE deposits SET status = 'approved', bonus = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?", bonus, now, actorId, depositId);
     await queuePush(d.user_id, "deposit_ok", { amount: d.amount, bonus }, `deposit_ok:${depositId}`, now);
     if (actorId !== null) await audit(actorId, "deposit.approve", `deposit:${depositId}`, { amount: d.amount, bonus, bankAccount: d.bank_account_id }, now, ip);
-    return { ok: true as const };
+    return { ok: true as const, ref };
   });
 }
 
@@ -229,6 +233,8 @@ export interface WithdrawalRow {
   slip?: string | null;
   transfer_ref?: string | null;
   reviewed_ip?: string | null;
+  /** migration 27: its number (none on a row the code from before made, until it is numbered) */
+  ref?: string | null;
 }
 
 /**
@@ -242,7 +248,7 @@ export async function approveWithdrawal(
   ip: string | null = null,
   paidFromId: number | null = null,
   proof: { slip: string | null; transferRef: string } = { slip: null, transferRef: "" },
-): Promise<{ ok: true } | Fail> {
+): Promise<{ ok: true; ref: string } | Fail> {
   const e = await errorsT();
   const accounts = await payoutAccounts();
   if (accounts.length > 0 && paidFromId === null) return { ok: false, error: e.admin.payFromRequired };
@@ -257,6 +263,7 @@ export async function approveWithdrawal(
     // While a gateway payout is out, the money may still move: paying by hand now could pay twice.
     if (!canPayByHand({ status: w.status, payout_status: w.payout_status ?? null, payout_at: w.payout_at ?? null }, now)) return { ok: false as const, error: e.admin.payoutInFlight };
     const owed = leftToPay({ amount: w.amount, payout_status: w.payout_status ?? null, payout_paid: w.payout_paid ?? null });
+    const ref = w.ref || ((await numberRequest("WD", id)) ?? legacyRef("WD", id));
     await run(
       `UPDATE withdrawals SET status = 'approved', reviewed_at = ?, reviewed_by = ?, paid_from_id = ?, payout_method = 'manual',
          slip = ?, transfer_ref = ?, reviewed_ip = ? WHERE id = ?`,
@@ -268,14 +275,14 @@ export async function approveWithdrawal(
       ip?.slice(0, 45) ?? null,
       id,
     );
-    if (paidFromId !== null) await bankMove(paidFromId, -owed, "withdrawal", `WD${String(id).padStart(6, "0")}`, null, actorId, now);
+    if (paidFromId !== null) await bankMove(paidFromId, -owed, "withdrawal", ref, null, actorId, now);
     await queuePush(Number(w.user_id), "withdraw_ok", { amount: Number(w.amount) }, `withdraw_ok:${id}`, now);
     await audit(actorId, "withdraw.approve", `withdrawal:${id}`, { amount: w.amount, paidByHand: owed, paidFrom: paidFromId, transferRef, slip: proof.slip }, now, ip);
-    return { ok: true as const };
+    return { ok: true as const, ref };
   });
 }
 
-export async function rejectWithdrawal(id: number, actorId: number, note: string, now = Date.now(), ip: string | null = null): Promise<{ ok: true } | Fail> {
+export async function rejectWithdrawal(id: number, actorId: number, note: string, now = Date.now(), ip: string | null = null): Promise<{ ok: true; ref: string } | Fail> {
   const e = await errorsT();
   return tx(async () => {
     const w = await q1<WithdrawalRow>("SELECT * FROM withdrawals WHERE id = ? FOR UPDATE", id);
@@ -284,6 +291,7 @@ export async function rejectWithdrawal(id: number, actorId: number, note: string
     if (!canRefund({ status: w.status, payout_status: w.payout_status ?? null, payout_at: w.payout_at ?? null }, now)) {
       return { ok: false as const, error: w.payout_status === "partial_success" ? e.admin.payoutPartial : e.admin.payoutInFlight };
     }
+    const ref = w.ref || ((await numberRequest("WD", id)) ?? legacyRef("WD", id));
     await run(
       "UPDATE withdrawals SET status = 'rejected', note = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ?",
       note.slice(0, 255) || null,
@@ -292,14 +300,14 @@ export async function rejectWithdrawal(id: number, actorId: number, note: string
       id,
     );
     await move(w.user_id, "balance", w.amount, "withdraw_refund", {
-      ref: `WD${String(id).padStart(6, "0")}`,
+      ref,
       note: note ? `คืนเงินถอน: ${note}` : "คืนเงินถอน",
       now,
       actorId,
     });
     await queuePush(Number(w.user_id), "withdraw_no", { amount: Number(w.amount) }, `withdraw_no:${id}`, now);
     await audit(actorId, "withdraw.reject", `withdrawal:${id}`, { note }, now, ip);
-    return { ok: true as const };
+    return { ok: true as const, ref };
   });
 }
 

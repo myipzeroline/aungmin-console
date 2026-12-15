@@ -73,7 +73,7 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
       ))}
 
       {found.deposits.map((d) => (
-        <Record key={`d${d.id}`} title={fmt(lk.deposit, { ref: requestRef("DP", d.id) })} badge={<Badge tone={DEPOSIT_TONE[d.status] ?? "outline"}>{lk.depositStatus[d.status as keyof typeof lk.depositStatus] ?? d.status}</Badge>}>
+        <Record key={`d${d.id}`} title={fmt(lk.deposit, { ref: requestRef("DP", d.id, d.ref) })} badge={<Badge tone={DEPOSIT_TONE[d.status] ?? "outline"}>{lk.depositStatus[d.status as keyof typeof lk.depositStatus] ?? d.status}</Badge>}>
           <Fact label={lk.member}>
             <Who found={found} id={d.user_id} name={d.name} phone={d.phone} />
           </Fact>
@@ -82,7 +82,7 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
           </Fact>
           <Fact label={lk.method}>{d.method === "gateway" ? `${lk.viaGateway}${d.gateway ? ` · ${d.gateway}` : ""}` : lk.viaBank}</Fact>
           {d.gateway_status && <Fact label={lk.gatewayStatus}>{d.gateway_status}</Fact>}
-          {d.gateway_ref && (
+          {d.gateway_ref && d.gateway_ref !== d.ref && (
             <Fact label={lk.reference} wide>
               <span className="font-mono text-xs break-all">{d.gateway_ref}</span>
             </Fact>
@@ -105,7 +105,7 @@ export function LookupView({ found, t, lang }: { found: Lookup; t: Dict; lang: L
       {found.withdrawals.map((w) => (
         <Record
           key={`w${w.id}`}
-          title={fmt(lk.withdrawal, { ref: requestRef("WD", w.id) })}
+          title={fmt(lk.withdrawal, { ref: requestRef("WD", w.id, w.ref) })}
           badge={<Badge tone={WITHDRAWAL_TONE[w.status] ?? "outline"}>{lk.withdrawalStatus[w.status as keyof typeof lk.withdrawalStatus] ?? w.status}</Badge>}
         >
           <Fact label={lk.member}>
@@ -140,7 +140,7 @@ function Record({ title, badge, children }: { title: string; badge: React.ReactN
   return (
     <section className="rounded-card border border-line bg-surface p-5 shadow-card">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h2 className="font-semibold text-ink">{title}</h2>
+        <h2 className="min-w-0 font-semibold text-ink [overflow-wrap:anywhere]">{title}</h2>
         {badge}
       </div>
       <dl className="grid grid-flow-row-dense grid-cols-2 gap-x-6 gap-y-3 text-sm xl:grid-cols-4">{children}</dl>

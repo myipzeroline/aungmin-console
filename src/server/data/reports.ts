@@ -13,6 +13,7 @@ import { fmt, formatDayMonth, formatNumber } from "@/i18n/format";
 import { serverI18n } from "@/i18n/server";
 import { requireEmployee } from "@/server/session";
 import { redact } from "@/domain/redact";
+import { requestRef } from "@/domain/reference";
 import { REPORT_EXTRA, type ReportId } from "@/domain/reports";
 import { kickoffHidden } from "@/server/kickoff";
 import { addDays, dayStartMs } from "@/core/rules/time";
@@ -204,12 +205,12 @@ function registrations(r: DateRange, s: RangeStats, R: ReportsDict): ReportTable
 
 async function finance(r: DateRange, viewer: Employee, R: ReportsDict): Promise<ReportTable> {
   const c = R.finance.cols;
-  const rows = await q<{ kind: string; id: number; created_at: number; reviewed_at: number | null; status: string; amount: number; bonus: number; name: string; phone: string | null; reviewer: string | null; note: string | null }>(
-    `(SELECT 'deposit' AS kind, d.id, d.created_at, d.reviewed_at, d.status, d.amount, d.bonus, u.name, u.phone, s.name AS reviewer, d.note
+  const rows = await q<{ kind: string; id: number; ref: string | null; created_at: number; reviewed_at: number | null; status: string; amount: number; bonus: number; name: string; phone: string | null; reviewer: string | null; note: string | null }>(
+    `(SELECT 'deposit' AS kind, d.id, d.ref, d.created_at, d.reviewed_at, d.status, d.amount, d.bonus, u.name, u.phone, s.name AS reviewer, d.note
       FROM deposits d JOIN users u ON u.id = d.user_id LEFT JOIN employees s ON s.id = d.reviewed_by
       WHERE d.created_at >= ? AND d.created_at < ? AND d.status IN ('pending','approved','rejected'))
      UNION ALL
-     (SELECT 'withdraw' AS kind, w.id, w.created_at, w.reviewed_at, w.status, w.amount, 0 AS bonus, u.name, u.phone, s.name AS reviewer, w.note
+     (SELECT 'withdraw' AS kind, w.id, w.ref, w.created_at, w.reviewed_at, w.status, w.amount, 0 AS bonus, u.name, u.phone, s.name AS reviewer, w.note
       FROM withdrawals w JOIN users u ON u.id = w.user_id LEFT JOIN employees s ON s.id = w.reviewed_by
       WHERE w.created_at >= ? AND w.created_at < ?)
      ORDER BY created_at DESC LIMIT ${MAX_ROWS + 1}`,
@@ -237,7 +238,7 @@ async function finance(r: DateRange, viewer: Employee, R: ReportsDict): Promise<
     rows: rows.slice(0, MAX_ROWS).map((x) => ({
       at: x.created_at,
       kind: x.kind === "deposit" ? R.finance.deposit : R.finance.withdraw,
-      ref: `${x.kind === "deposit" ? "DP" : "WD"}${String(x.id).padStart(6, "0")}`,
+      ref: requestRef(x.kind === "deposit" ? "DP" : "WD", Number(x.id), x.ref),
       name: x.name,
       phone: full ? x.phone : maskPhone(x.phone),
       amount: x.amount,

@@ -13,6 +13,7 @@ import {
   type MoveKind,
   type Where,
 } from "@/domain/money-lists";
+import { requestRef } from "@/domain/reference";
 import { canPayByHand, canRefund, leftToPay, payoutInFlight } from "@/domain/withdrawals";
 import { q, q1, tolerateMissingTable } from "@/server/db";
 import { activeGateways } from "@/server/payments/gateways";
@@ -25,9 +26,6 @@ import { contactView } from "./admin";
 import { gatewayLogoSrc } from "./payments";
 
 type Params = Record<string, string | string[] | undefined>;
-
-export const depositRef = (id: number) => `DP${String(id).padStart(6, "0")}`;
-export const withdrawalRef = (id: number) => `WD${String(id).padStart(6, "0")}`;
 
 /** One page of keys from a union of parts (each `SELECT 'k' AS k, id, at …`), newest first, and one more to know if there is an older page. */
 async function pageOf<K extends string>(parts: { k: K; sql: string; where: Where }[], per: number, page: number) {
@@ -46,6 +44,7 @@ const ids = <K extends string>(keys: { k: K; id: number }[], k: K) => keys.filte
 
 type DepositRow = {
   id: number;
+  ref: string | null;
   user_id: number;
   amount: number;
   bonus: number | null;
@@ -100,7 +99,7 @@ type NoticeRow = {
   handler: string | null;
 };
 
-type Candidate = { id: number; user_id: number; amount: number; status: string; created_at: number; phone: string | null };
+type Candidate = { id: number; ref: string | null; user_id: number; amount: number; status: string; created_at: number; phone: string | null };
 
 /**
  * The deposits list: deposits members made, each with the money that came in for it (from LINE, or the QR
@@ -143,7 +142,7 @@ export async function getDepositsPage(params: Params) {
   const [deposits, notices] = await Promise.all([
     dIds.length
       ? q<DepositRow>(
-          `SELECT d.id, d.user_id, d.amount, d.bonus, d.promotion_id, d.status, d.method, d.slip, d.note, d.created_at, d.reviewed_at, d.reviewed_by,
+          `SELECT d.id, d.ref, d.user_id, d.amount, d.bonus, d.promotion_id, d.status, d.method, d.slip, d.note, d.created_at, d.reviewed_at, d.reviewed_by,
              d.gateway_txn_id, d.gateway_status, g.name AS g_name, g.mode AS g_mode, g.provider AS g_provider, g.logo AS g_logo,
              a.bank_code AS a_bank, a.account_no AS a_no, a.account_name AS a_name, COALESCE(e.username, e.name) AS reviewer,
              u.name, u.phone, u.bank_code AS u_bank, u.bank_account AS u_account, u.bank_name AS u_bank_name,
@@ -171,7 +170,7 @@ export async function getDepositsPage(params: Params) {
   const lists = await Promise.all(
     waiting.map((n) =>
       q<Candidate>(
-        `SELECT d.id, d.user_id, d.amount, d.status, d.created_at, u.phone FROM deposits d JOIN users u ON u.id = d.user_id
+        `SELECT d.id, d.ref, d.user_id, d.amount, d.status, d.created_at, u.phone FROM deposits d JOIN users u ON u.id = d.user_id
          WHERE d.bank_account_id = ? AND d.method = 'bank' AND d.notice_id IS NULL AND d.created_at BETWEEN ? AND ?
          ORDER BY ABS(d.amount - ?), d.created_at DESC LIMIT 8`,
         n.bank_account_id,
@@ -206,7 +205,7 @@ export async function getDepositsPage(params: Params) {
     return {
       kind: "deposit" as const,
       id: Number(d.id),
-      ref: depositRef(Number(d.id)),
+      ref: requestRef("DP", Number(d.id), d.ref),
       userId: Number(d.user_id),
       member: d.name,
       phone: view.phone(d.phone),
@@ -261,6 +260,7 @@ export async function getDepositsPage(params: Params) {
       handler: n.handler,
       candidates: (candidates.get(Number(n.id)) ?? []).map((c) => ({
         id: Number(c.id),
+        ref: requestRef("DP", Number(c.id), c.ref),
         amount: Number(c.amount),
         status: c.status,
         createdAt: Number(c.created_at),
@@ -293,6 +293,7 @@ export type DepositListRow = DepositsPage["rows"][number];
 
 type WithdrawalRow = {
   id: number;
+  ref: string | null;
   user_id: number;
   amount: number;
   status: "pending" | "approved" | "rejected";
@@ -346,7 +347,7 @@ export async function getWithdrawalsPage(params: Params) {
   const [rows, gateways, payFrom] = await Promise.all([
     wIds.length
       ? q<WithdrawalRow>(
-          `SELECT w.id, w.user_id, w.amount, w.status, w.bank_code, w.bank_account, w.bank_name, w.note, w.created_at, w.reviewed_at, w.reviewed_by,
+          `SELECT w.id, w.ref, w.user_id, w.amount, w.status, w.bank_code, w.bank_account, w.bank_name, w.note, w.created_at, w.reviewed_at, w.reviewed_by,
              w.payout_method, w.payout_status, w.payout_ref, w.payout_txn_id, w.payout_at, w.payout_paid, w.payout_fee, w.slip, w.transfer_ref,
              g.name AS g_name, g.mode AS g_mode, f.bank_code AS f_bank, f.account_no AS f_no, COALESCE(e.username, e.name) AS reviewer,
              u.name, u.phone, u.bank_code AS u_bank, u.bank_account AS u_account, u.bank_name AS u_bank_name
@@ -390,7 +391,7 @@ export async function getWithdrawalsPage(params: Params) {
       return [
         {
           id: Number(w.id),
-          ref: withdrawalRef(Number(w.id)),
+          ref: requestRef("WD", Number(w.id), w.ref),
           userId: Number(w.user_id),
           member: w.name,
           phone: view.phone(w.phone),

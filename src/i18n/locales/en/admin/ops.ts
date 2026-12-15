@@ -40,7 +40,7 @@ export const ops: typeof th = {
       title: "Deposits",
       description:
         "Members' deposits on every channel, with the money that really came in from QR payments and LINE notices, and money in not yet tied to a deposit. Check, credit, refuse and match money in from here.",
-      search: "Search a deposit number (DP…), member name or phone, payer name or amount",
+      search: "Search a deposit number, member name or phone, payer name or amount",
       reviewHint: "Every deposit waiting to be checked, whatever the period",
       views: {
         review: "To check",
@@ -101,7 +101,7 @@ export const ops: typeof th = {
       title: "Withdrawals",
       description:
         "Members' withdrawals: pay them through a payment gateway or by hand, or refuse them, from here. Full account numbers show only to staff who pay withdrawals.",
-      search: "Search a withdrawal number (WD…), member name or phone, account number, reference or amount",
+      search: "Search a withdrawal number, member name or phone, account number, reference or amount",
       pendingHint: "Every withdrawal waiting to be paid, whatever the period",
       views: {
         pending: "To pay",
@@ -181,9 +181,9 @@ export const ops: typeof th = {
     title: "Look up a reference",
     description: "Paste a reference from the statement, Kickoff or a payment gateway to see whose it is, the amount and where it stands.",
     label: "Reference",
-    placeholder: "e.g. 0193c2a1-5b7e-7f3a-9c1d-2e4f6a8b0c1d or DP000123",
+    placeholder: "e.g. 0193c2a1-5b7e-7f3a-9c1d-2e4f6a8b0c1d",
     search: "Search",
-    hint: "Kickoff credit orders, payment gateway references and deposit or withdrawal numbers (DP000123, WD000123). With or without hyphens; type the whole reference.",
+    hint: "Deposit and withdrawal numbers, Kickoff credit orders and payment gateway references. With or without hyphens; type the whole reference.",
     none: "Nothing uses the reference “{q}”. Check it was copied in full.",
     transfer: "Kickoff credit transfer",
     reference: "Reference",

@@ -10,12 +10,15 @@ export async function register() {
     return;
   }
   const { migrate } = await import("@/server/db/migrate");
+  const { numberRequests } = await import("@/server/services/request-refs");
   const { startScheduler } = await import("@/server/services/scheduler");
   const { startLine } = await import("@/server/line/service");
   const { ensureMongoIndexes, mongoConfigured } = await import("@/server/mongo");
   try {
     if (process.env.DB_AUTO_MIGRATE !== "false") {
       await migrate((line) => console.info(line));
+      // Requests made by code from before migration 27 have no number yet. Never stops startup.
+      await numberRequests((line) => console.info(line)).catch((error) => console.error("[startup] request numbers:", error instanceof Error ? error.message : error));
       // MongoDB is optional: without it every feature uses MariaDB, so a failure here never stops startup.
       if (mongoConfigured()) await ensureMongoIndexes((line) => console.info(line)).catch((error) => console.error("[startup] mongo indexes:", error instanceof Error ? error.message : error));
     }

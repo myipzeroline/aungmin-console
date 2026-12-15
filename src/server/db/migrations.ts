@@ -697,6 +697,28 @@ export const MIGRATIONS: Migration[] = [
       "DROP TABLE IF EXISTS lobby_games",
     ],
   },
+  {
+    version: 27,
+    name: "request numbers",
+    statements: [
+      // Deposits, withdrawals, wheel spins and reward redemptions each get a number of their own, a UUIDv7
+      // made with the row (a gateway deposit's is the reference the gateway knows it by), where they went by
+      // DP/WD/WH/RD and the row id. Their lines in the statement, Kickoff transfers, bank and point moves carry
+      // it. NULL for rows from before until the back office starts (services/request-refs.ts numbers them),
+      // so code from before keeps working against this schema while a deploy is under way.
+      "ALTER TABLE deposits ADD COLUMN IF NOT EXISTS ref VARCHAR(36) NULL",
+      "ALTER TABLE deposits ADD UNIQUE KEY IF NOT EXISTS deposits_ref (ref)",
+      "ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS ref VARCHAR(36) NULL",
+      "ALTER TABLE withdrawals ADD UNIQUE KEY IF NOT EXISTS withdrawals_ref (ref)",
+      "ALTER TABLE wheel_spins ADD COLUMN IF NOT EXISTS ref VARCHAR(36) NULL",
+      "ALTER TABLE wheel_spins ADD UNIQUE KEY IF NOT EXISTS wheel_spins_ref (ref)",
+      "ALTER TABLE member_redemptions ADD COLUMN IF NOT EXISTS ref VARCHAR(36) NULL",
+      "ALTER TABLE member_redemptions ADD UNIQUE KEY IF NOT EXISTS member_redemptions_ref (ref)",
+      // A number is looked up (and an old name renamed) in every kind of move, not only the statement.
+      "ALTER TABLE bank_account_moves ADD KEY IF NOT EXISTS bank_moves_ref (ref)",
+      "ALTER TABLE point_moves ADD KEY IF NOT EXISTS point_moves_ref (ref)",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */

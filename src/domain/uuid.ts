@@ -1,7 +1,7 @@
 /**
- * UUID version 7 (RFC 9562) for the references this system makes (payment-gateway requests, payouts,
- * Kickoff credit orders): the first 48 bits are the Unix time in milliseconds, so references sort by
- * when they were made and show it; the other 74 are random. Pure: the time and random bytes may be passed.
+ * UUID version 7 (RFC 9562) for the references this system makes (request numbers, payment-gateway
+ * requests, payouts, Kickoff credit orders): the first 48 bits are the Unix time in milliseconds, so
+ * references sort by when they were made and show it; the other 74 are random. Pure: the time and random bytes may be passed.
  * The member site keeps the same function (src/lib/uuid.ts).
  */
 export function uuidv7(now = Date.now(), random: Uint8Array = crypto.getRandomValues(new Uint8Array(10))): string {
@@ -34,4 +34,10 @@ export function uuidForms(typed: string): string[] {
   if (CANONICAL.test(lower)) return [lower, compactUuid(lower)];
   if (COMPACT.test(lower)) return [lower, `${lower.slice(0, 8)}-${lower.slice(8, 12)}-${lower.slice(12, 16)}-${lower.slice(16, 20)}-${lower.slice(20)}`];
   return [v];
+}
+
+/** A UUID typed either way, in its usual form (lower case, with hyphens); null for anything else. */
+export function dashedUuid(typed: string): string | null {
+  const forms = uuidForms(typed);
+  return forms.length === 2 ? (forms.find((f) => f.length === 36) ?? null) : null;
 }

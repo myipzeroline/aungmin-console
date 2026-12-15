@@ -123,7 +123,7 @@ export const manual: Manual = {
             "The “To check” tab has the deposits waiting to be checked and the money in from LINE not tied to a deposit yet, whenever they came. The page opens on it while anything waits.",
             "A deposit to check: press “View slip”, then open the banking app and check the money really arrived in the account shown and matches to the satang. If it does, press “Approve”; if you can't find the money or the amount is different, press “Reject” with a reason (the member sees it).",
             "Money in without a deposit: check the amount, the payer and the account it came into. If it is a member's deposit, press “Match to a deposit” and choose it (the one the system thinks it is carries “Most likely”). If it isn't a deposit, or it was sent back, press “Close” with a reason.",
-            "Search by deposit number (DP…), member name or phone, payer name or amount. A deposit number is found in any period; anything else within the period chosen.",
+            "Search by deposit number, member name or phone, payer name or amount. A deposit number (pasted whole, with or without hyphens) is found in any period; anything else within the period chosen.",
             "Choose the period, the tab and how many rows “Per page” at the top. Press a number or the eye button to see the full record.",
           ],
           careful: [
@@ -142,7 +142,7 @@ export const manual: Manual = {
             "The “To pay” tab has every withdrawal waiting; the page opens on it while anything waits. Check the name and number of the account to pay, the amount, and the member's history.",
             "Choose how to pay: the “Send via …” button (followed by the payment gateway's name) sends real money to the member's account at once and can't be undone; or “Pay by hand”: transfer in the banking app, then enter the account you paid from, the reference number from the slip, attach the slip picture, and press “Record as paid”.",
             "If the withdrawal can't be paid (for example the account doesn't match, or you suspect fraud), press “Reject” with a reason. The money goes back into the member's wallet by itself.",
-            "Search by withdrawal number (WD…), member name or phone, account number, reference or amount.",
+            "Search by withdrawal number, member name or phone, account number, reference or amount.",
           ],
           careful: [
             "A withdrawal paid by hand always needs the slip and the reference number. Once recorded it can't be changed.",
@@ -447,11 +447,11 @@ export const manual: Manual = {
     items: [
       {
         q: "A member says they transferred, but the credit hasn't arrived",
-        a: "Open Deposits and search by name, phone or deposit number (DP…): the row shows its status and what really came in. If it isn't there, look in the “Money in without a deposit” tab for money of that amount. Ask the member for the slip and compare it with the banking app: the amount must match to the satang, and it must come from the account the member added.",
+        a: "Open Deposits and search by name, phone or deposit number: the row shows its status and what really came in. If it isn't there, look in the “Money in without a deposit” tab for money of that amount. Ask the member for the slip and compare it with the banking app: the amount must match to the satang, and it must come from the account the member added.",
       },
       {
         q: "A member withdrew but hasn't received the money",
-        a: "Open Withdrawals and search by name, phone or withdrawal number (WD…): the row shows its status and how it was paid. If it went through a payment gateway, check the provider's reference; if it was paid by hand, look at the attached slip. If the money really didn't go out, tell your supervisor.",
+        a: "Open Withdrawals and search by name, phone or withdrawal number: the row shows its status and how it was paid. If it went through a payment gateway, check the provider's reference; if it was paid by hand, look at the attached slip. If the money really didn't go out, tell your supervisor.",
       },
       {
         q: "A member can't withdraw: they are told to wager more first",

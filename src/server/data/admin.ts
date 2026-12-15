@@ -342,10 +342,10 @@ export async function getMember(userId: number) {
   };
 }
 
-/** Kickoff's answer for one player, never throwing: a page must render while Kickoff is slow or down. */
+/** Kickoff's answer for one player, never throwing: a page must render while Kickoff is slow or down (6 s at most). */
 async function liveGameUser(username: string): Promise<{ user: { balance: number } } | { error: string } | null> {
   try {
-    const user = await playerInfo(username);
+    const user = await playerInfo(username, { timeoutMs: 6_000 });
     return user ? { user: { balance: user.balance } } : { error: "missing" };
   } catch (error) {
     return { error: error instanceof Error ? error.message.slice(0, 120) : "error" };

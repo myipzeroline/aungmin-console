@@ -190,11 +190,19 @@ async function send(req: Omit<KickoffRequest, "timeoutMs"> & { timeoutMs?: numbe
 type Held = { token: string; until: number };
 let agentHeld: (Held & { key: string }) | null = null;
 const memberHeld = new Map<string, Held>();
+/**
+ * Sign-ins under way: every call that finds a token stale at the same moment waits for the same one,
+ * instead of each signing in (the agent's token runs out every five minutes, under load).
+ */
+let agentSigningIn: { key: string; token: Promise<string> } | null = null;
+const memberSigningIn = new Map<string, Promise<string>>();
 
 /** Drop every token held (tests, or after the configuration changed). */
 export function forgetKickoffTokens() {
   agentHeld = null;
+  agentSigningIn = null;
   memberHeld.clear();
+  memberSigningIn.clear();
 }
 
 /** When a JWT expires (ms), from its payload; null when it does not say. */
@@ -207,11 +215,23 @@ function expiryOf(token: string): number | null {
   }
 }
 
-/** The agent's gateway token, renewed a minute before its five minutes end. */
+/** The agent's gateway token, renewed a minute before its five minutes end; one sign-in at a time. */
 async function agentToken(force: boolean): Promise<string> {
   const cfg = need();
   const key = `${cfg.gatewayUrl}|${cfg.apiUser}|${cfg.agent}`;
   if (!force && agentHeld?.key === key && Date.now() < agentHeld.until) return agentHeld.token;
+  if (agentSigningIn?.key !== key) {
+    const signing = { key, token: signInAgent(cfg, key) };
+    agentSigningIn = signing;
+    signing.token.then(
+      () => (agentSigningIn === signing ? (agentSigningIn = null) : undefined),
+      () => (agentSigningIn === signing ? (agentSigningIn = null) : undefined),
+    );
+  }
+  return agentSigningIn.token;
+}
+
+async function signInAgent(cfg: KickoffConfig, key: string): Promise<string> {
   let data: Answer;
   try {
     data = await send({ method: "POST", url: `${cfg.gatewayUrl}auth/signin`, body: { username: cfg.apiUser, password: cfg.apiPassword, agentName: cfg.agent } });
@@ -228,12 +248,12 @@ async function agentToken(force: boolean): Promise<string> {
 const TOKEN_TROUBLE = /token|jwt|expired|unauthori[sz]ed|signature|bearer|permission/i;
 
 /** A gateway call with the agent's token: a refused token is renewed once and the call repeated. */
-async function gateway(method: "GET" | "POST", path: string, body?: unknown): Promise<Answer> {
+async function gateway(method: "GET" | "POST", path: string, body?: unknown, timeoutMs?: number): Promise<Answer> {
   const cfg = need();
   for (let attempt = 0; ; attempt++) {
     const token = await agentToken(attempt > 0);
     try {
-      const data = await send({ method, url: cfg.gatewayUrl + path, body, token });
+      const data = await send({ method, url: cfg.gatewayUrl + path, body, token, ...(timeoutMs ? { timeoutMs } : {}) });
       if (attempt === 0 && data.status === "ERROR" && TOKEN_TROUBLE.test(messageOf(data))) continue;
       return data;
     } catch (error) {
@@ -245,9 +265,12 @@ async function gateway(method: "GET" | "POST", path: string, body?: unknown): Pr
 
 /* ---------- players ---------- */
 
-/** A player's credit (satang); null when Kickoff does not know the player under this agent. */
-export async function playerInfo(username: string): Promise<{ username: string; balance: number } | null> {
-  const data = await gateway("GET", `users/info?username=${encodeURIComponent(username)}`);
+/**
+ * A player's credit (satang); null when Kickoff does not know the player under this agent. `timeoutMs`:
+ * a screen that only shows the balance gives up sooner than the 15 seconds a money move waits.
+ */
+export async function playerInfo(username: string, opts: { timeoutMs?: number } = {}): Promise<{ username: string; balance: number } | null> {
+  const data = await gateway("GET", `users/info?username=${encodeURIComponent(username)}`, undefined, opts.timeoutMs);
   if (data.status !== "SUCCESS") {
     if (/forbidden|not found|not exist/i.test(messageOf(data))) return null;
     throw new KickoffError("api", null, messageOf(data) || "users/info failed");
@@ -466,12 +489,21 @@ export interface PlayerLogin {
   password: string;
 }
 
-/** A player's lobby token, kept until a quarter of its life (at most a day) is left. */
+/** A player's lobby token, kept until a quarter of its life (at most a day) is left; one sign-in at a time. */
 async function memberToken(p: PlayerLogin, force: boolean): Promise<string> {
   const cfg = need();
   const key = `${cfg.lobbyUrl}|${p.username}`;
   const held = memberHeld.get(key);
   if (!force && held && Date.now() < held.until) return held.token;
+  let signing = memberSigningIn.get(key);
+  if (!signing) {
+    signing = signInMember(cfg, p, key).finally(() => memberSigningIn.delete(key));
+    memberSigningIn.set(key, signing);
+  }
+  return signing;
+}
+
+async function signInMember(cfg: KickoffConfig, p: PlayerLogin, key: string): Promise<string> {
   const data = await send({ method: "POST", url: `${cfg.lobbyUrl}v1/auth/signin`, body: { username: p.username, password: p.password } });
   const token = (data.result as { bearerToken?: unknown } | null)?.bearerToken;
   if (data.message !== "SUCCESS" || typeof token !== "string" || !token) throw new KickoffError("auth", null, `lobby sign-in refused: ${messageOf(data)}`);

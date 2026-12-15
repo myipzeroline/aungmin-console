@@ -120,6 +120,22 @@ describe("the agent's gateway token", () => {
     expect(k.signins()).toBe(2);
   });
 
+  test("calls arriving together while the token is stale share one sign-in", async () => {
+    const k = stub((req) => (req.url.endsWith("auth/signin") ? agentSignin() : ok({ username: "p1", credit: 5 })));
+    await Promise.all(["p1", "p2", "p3", "p4", "p5"].map((u) => playerInfo(u)));
+    expect(k.signins()).toBe(1);
+    vi.setSystemTime(Date.now() + 241_000);
+    await Promise.all(["p1", "p2", "p3"].map((u) => playerInfo(u)));
+    expect(k.signins()).toBe(2);
+  });
+
+  test("a read may be given a shorter time limit than the 15 seconds money moves wait", async () => {
+    const k = stub((req) => (req.url.endsWith("auth/signin") ? agentSignin() : ok({ username: "p1", credit: 5 })));
+    await playerInfo("p1", { timeoutMs: 4_000 });
+    await playerInfo("p2");
+    expect(k.calls.filter((c) => c.url.includes("users/info")).map((c) => c.timeoutMs)).toEqual([4_000, 15_000]);
+  });
+
   test("an answer that says the token is bad signs in again once and repeats the call", async () => {
     let infos = 0;
     const k = stub((req) => {
@@ -296,6 +312,13 @@ describe("the lobby", () => {
     vi.setSystemTime(Date.now() + 6 * 86_400_000 + 1000);
     await launchUrl(player, args);
     expect(k.calls.filter((c) => c.url.endsWith("v1/auth/signin"))).toHaveLength(3);
+  });
+
+  test("one player's launches at the same moment share one lobby sign-in", async () => {
+    const k = stub((req) => (req.url.endsWith("v1/auth/signin") ? memberSignin() : { json: { message: "SUCCESS", result: "https://game.test/play?t=1" } }));
+    const args = { lobbyId: 31, gameCode: "", mobile: true, ip: "203.0.113.9", homePage: "https://vittc.com" };
+    await Promise.all([launchUrl(player, args), launchUrl(player, args), launchUrl(player, args)]);
+    expect(k.calls.filter((c) => c.url.endsWith("v1/auth/signin"))).toHaveLength(1);
   });
 
   test("a launch answer without an address is an error", async () => {

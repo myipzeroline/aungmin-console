@@ -196,7 +196,7 @@ export async function resetMemberPasswordAction(userId: number, password: string
   const g = await gate("members.manage");
   if ("refusal" in g) return g.refusal;
   if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
-  if (typeof password !== "string" || password.length < 8 || password.length > 64) return { ok: false, error: g.e.admin.passwordShort };
+  if (typeof password !== "string" || password.length < 4 || password.length > 64) return { ok: false, error: g.e.admin.passwordShort };
   const changed = (await run("UPDATE users SET password_hash = ? WHERE id = ? AND role = 'member'", await hashPassword(password), userId)).changes;
   if (!changed) return { ok: false, error: g.e.admin.memberNotFound };
   await touchMember(userId, g.viewer.id);

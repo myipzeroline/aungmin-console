@@ -34,7 +34,7 @@ export const content: typeof th = {
     reason: "အကြောင်းရင်း",
     saveAdjust: "ငွေညှိမှု သိမ်းမည်",
     resetPassword: "အဖွဲ့ဝင်အတွက် စကားဝှက်အသစ် သတ်မှတ်မည်",
-    passwordPlaceholder: "အနည်းဆုံး 8 လုံး",
+    passwordPlaceholder: "အနည်းဆုံး 4 လုံး",
     newPassword: "စကားဝှက်အသစ်",
     setPassword: "စကားဝှက် သတ်မှတ်မည်",
     suspend: "ဤအကောင့်ကို ဆိုင်းငံ့မည်",

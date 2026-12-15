@@ -34,7 +34,7 @@ export const content: typeof th = {
     reason: "មូលហេតុ",
     saveAdjust: "រក្សាទុកការកែសម្រួល",
     resetPassword: "កំណត់ពាក្យសម្ងាត់ថ្មីឱ្យសមាជិក",
-    passwordPlaceholder: "យ៉ាងតិច 8 តួ",
+    passwordPlaceholder: "យ៉ាងតិច 4 តួ",
     newPassword: "ពាក្យសម្ងាត់ថ្មី",
     setPassword: "កំណត់ពាក្យសម្ងាត់",
     suspend: "ផ្អាកគណនីនេះ",

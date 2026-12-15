@@ -326,7 +326,7 @@ export async function changeEmployeePassword(employeeId: number, current: string
 
 /** A password policy employee accounts must meet. */
 export function employeePasswordProblem(password: string, e: Pick<Dict["errors"], "auth">): string | null {
-  if (password.length < 10) return e.auth.staffShort;
+  if (password.length < 6) return e.auth.staffShort;
   if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) return e.auth.staffMix;
   return null;
 }

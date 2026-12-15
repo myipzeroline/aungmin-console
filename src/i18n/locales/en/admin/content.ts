@@ -34,7 +34,7 @@ export const content: typeof th = {
     reason: "Reason",
     saveAdjust: "Save adjustment",
     resetPassword: "Set a new password for the member",
-    passwordPlaceholder: "At least 8 characters",
+    passwordPlaceholder: "At least 4 characters",
     newPassword: "New password",
     setPassword: "Set password",
     suspend: "Suspend this account",

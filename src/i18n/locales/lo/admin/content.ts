@@ -34,7 +34,7 @@ export const content: typeof th = {
     reason: "ເຫດຜົນ",
     saveAdjust: "ບັນທຶກການປັບຍອດ",
     resetPassword: "ຕັ້ງລະຫັດຜ່ານໃໝ່ໃຫ້ສະມາຊິກ",
-    passwordPlaceholder: "ຢ່າງໜ້ອຍ 8 ໂຕ",
+    passwordPlaceholder: "ຢ່າງໜ້ອຍ 4 ໂຕ",
     newPassword: "ລະຫັດຜ່ານໃໝ່",
     setPassword: "ຕັ້ງລະຫັດຜ່ານ",
     suspend: "ລະງັບບັນຊີນີ້",

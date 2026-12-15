@@ -33,7 +33,7 @@ export const content = {
     reason: "เหตุผล",
     saveAdjust: "บันทึกการปรับยอด",
     resetPassword: "ตั้งรหัสผ่านใหม่ให้สมาชิก",
-    passwordPlaceholder: "อย่างน้อย 8 ตัว",
+    passwordPlaceholder: "อย่างน้อย 4 ตัว",
     newPassword: "รหัสผ่านใหม่",
     setPassword: "ตั้งรหัสผ่าน",
     suspend: "ระงับบัญชีนี้",

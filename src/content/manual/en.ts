@@ -20,7 +20,7 @@ export const manual: Manual = {
     items: [
       {
         title: "Signing in for the first time",
-        text: "Sign in with the username and temporary password the owner gave you. You are taken to Account security to set your own password first (at least 10 characters, with both letters and numbers). If the site requires 2-step sign-in for all staff, the other menus stay closed until you have set it up.",
+        text: "Sign in with the username and temporary password the owner gave you. You are taken to Account security to set your own password first (at least 6 characters, with both letters and numbers). If the site requires 2-step sign-in for all staff, the other menus stay closed until you have set it up.",
       },
       {
         title: "2-step sign-in",
@@ -435,7 +435,7 @@ export const manual: Manual = {
           id: "security",
           href: "/security",
           title: "Account security",
-          what: "Change your password (at least 10 characters, with both letters and numbers) and turn on 2-step sign-in.",
+          what: "Change your password (at least 6 characters, with both letters and numbers) and turn on 2-step sign-in.",
         },
       ],
     },

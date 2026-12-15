@@ -29,18 +29,18 @@ type Words = { title: string; body: string; bodyBonus?: string };
 
 const WORDS: Record<PushKind, Record<PushLang, Words>> = {
   deposit_ok: {
-    th: { title: "เงินเข้าแล้ว {amount}", body: "ยอดฝากเข้าเกมแล้ว เล่นได้เลย", bodyBonus: "ยอดฝากเข้าเกมแล้ว พร้อมโบนัส {bonus} เล่นได้เลย" },
+    th: { title: "เงินเข้าแล้ว {amount}", body: "เครดิตเข้าเรียบร้อย พร้อมเล่นทุกค่าย", bodyBonus: "เครดิตเข้าเรียบร้อย พร้อมโบนัส {bonus} เล่นได้ทุกค่าย" },
     en: {
       title: "Deposit credited: {amount}",
-      body: "It's in your game credit. Time to play!",
-      bodyBonus: "It's in your game credit, with a {bonus} bonus. Time to play!",
+      body: "It's in your credit. Time to play!",
+      bodyBonus: "It's in your credit, with a {bonus} bonus. Time to play!",
     },
     km: {
       title: "ប្រាក់ចូលហើយ {amount}",
-      body: "ប្រាក់ដាក់ចូលហ្គេមហើយ លេងបានភ្លាម",
-      bodyBonus: "ប្រាក់ដាក់ចូលហ្គេមហើយ ជាមួយប្រាក់រង្វាន់ {bonus} លេងបានភ្លាម",
+      body: "ក្រេឌីតចូលរួចរាល់ ត្រៀមលេងគ្រប់ក្រុមហ៊ុន",
+      bodyBonus: "ក្រេឌីតចូលរួចរាល់ ជាមួយប្រាក់រង្វាន់ {bonus} លេងបានគ្រប់ក្រុមហ៊ុន",
     },
-    lo: { title: "ເງິນເຂົ້າແລ້ວ {amount}", body: "ຍອດຝາກເຂົ້າເກມແລ້ວ ຫຼິ້ນໄດ້ເລີຍ", bodyBonus: "ຍອດຝາກເຂົ້າເກມແລ້ວ ພ້ອມໂບນັດ {bonus} ຫຼິ້ນໄດ້ເລີຍ" },
+    lo: { title: "ເງິນເຂົ້າແລ້ວ {amount}", body: "ເຄຣດິດເຂົ້າຮຽບຮ້ອຍ ພ້ອມຫຼິ້ນທຸກຄ່າຍ", bodyBonus: "ເຄຣດິດເຂົ້າຮຽບຮ້ອຍ ພ້ອມໂບນັດ {bonus} ຫຼິ້ນໄດ້ທຸກຄ່າຍ" },
   },
   deposit_no: {
     th: { title: "รายการฝาก {amount} ไม่ผ่าน", body: "แตะเพื่อดูเหตุผลและสิ่งที่ต้องทำในหน้ากระเป๋าเงิน" },

@@ -9,7 +9,7 @@
  */
 const HOUSE_GOLD = { l: 0, c: 1, h: 0 } as const;
 
-export const THEME_GROUPS = ["casino", "games", "blackgold", "vivid"] as const;
+export const THEME_GROUPS = ["house", "casino", "games", "blackgold", "vivid"] as const;
 
 /** A light main button with dark lettering, for a colour that only shines when light (yellow, lime, arena's flame). */
 type Cta = { top: string; mid: string; bottom: string; edge: string; sheen: string; ink: string };
@@ -29,6 +29,33 @@ const LIME_CTA: Cta = {
   sheen: "oklch(0.97 0.08 125 / 0.7)",
   ink: "oklch(0.27 0.07 135)",
 };
+/** Galaxy's main button: the logo's gold with dark violet lettering. */
+const LOGO_GOLD_CTA: Cta = {
+  top: "oklch(0.92 0.1 95)",
+  mid: "oklch(0.84 0.15 86)",
+  bottom: "oklch(0.74 0.15 74)",
+  edge: "oklch(0.6 0.13 64)",
+  sheen: "oklch(0.97 0.05 95 / 0.7)",
+  ink: "oklch(0.2 0.06 292)",
+};
+/** Midnight's main button: an orange gradient with navy lettering. */
+const ORANGE_CTA: Cta = {
+  top: "oklch(0.83 0.14 68)",
+  mid: "oklch(0.74 0.17 54)",
+  bottom: "oklch(0.67 0.2 40)",
+  edge: "oklch(0.56 0.18 36)",
+  sheen: "oklch(0.95 0.06 85 / 0.7)",
+  ink: "oklch(0.2 0.045 263)",
+};
+/** Gold thread: the house gold as the main button, with dark lettering (silk). */
+const GOLD_CTA: Cta = {
+  top: "oklch(0.9 0.1 92)",
+  mid: "oklch(0.84 0.135 86)",
+  bottom: "oklch(0.75 0.135 78)",
+  edge: "oklch(0.63 0.12 70)",
+  sheen: "oklch(0.95 0.06 95 / 0.7)",
+  ink: "oklch(0.25 0.05 55)",
+};
 /** Kick789's flame: amber to burnt orange, with navy lettering. */
 const FLAME_CTA: Cta = {
   top: "oklch(0.84 0.13 76)",
@@ -41,6 +68,12 @@ const FLAME_CTA: Cta = {
 export type ThemeGroup = (typeof THEME_GROUPS)[number];
 
 export const THEMES = [
+  /** Galaxy (ม่วงกาแล็กซี), Genz789's house look from its logo: night violet, cyan for what is chosen, gold main buttons */
+  { id: "galaxy", group: "house", velvet: { h: 292, c: 1.55, l: 0.025 }, accent: { h: 212, c: 0.5 }, gold: { l: 0, c: 1.08, h: 0 }, mist: 292, cta: LOGO_GOLD_CTA },
+  /** Midnight (น้ำเงินเข้ม ปุ่มส้ม): near-black navy, green for what is chosen, orange main buttons, gold lines */
+  { id: "midnight", group: "house", velvet: { h: 263, c: 1.1, l: 0.038 }, accent: { h: 150, c: 0.68 }, gold: { l: 0, c: 1.08, h: 0 }, mist: 255, cta: ORANGE_CTA },
+  /** Silk (ไหมทอง): mulberry silk ground, jade silk second field, gold-thread main buttons */
+  { id: "silk", group: "house", velvet: { h: 354, c: 2, l: 0.02 }, accent: { h: 174, c: 0.48 }, gold: HOUSE_GOLD, mist: 354, cta: GOLD_CTA },
   /** Ruby velvet: PussyMobi's look, the site this one was copied from */
   { id: "ruby", group: "casino", velvet: { h: 18, c: 1, l: 0 }, accent: { h: 18, c: 1 }, gold: HOUSE_GOLD, mist: 40 },
   /** Royal purple: plum velvet, magenta actions */
@@ -84,7 +117,7 @@ export const THEMES = [
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
-export const DEFAULT_THEME: ThemeId = "arena";
+export const DEFAULT_THEME: ThemeId = "galaxy";
 export const isThemeId = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
 /** The member site's cream lettering. */

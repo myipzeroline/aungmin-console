@@ -107,6 +107,9 @@ export const shell: typeof th = {
     "audit.view": "View the activity log",
   },
   themes: {
+    galaxy: { name: "Galaxy", description: "The Genz789 logo's colours: night violet, violet cards, gold buttons, cyan for what is chosen: the site's own look" },
+    midnight: { name: "Midnight", description: "Near-black navy, navy cards, orange gradient buttons, gold lines, green for what is chosen: Genz's own look" },
+    silk: { name: "Silk and gold", description: "Mulberry and jade silk, ikat bands and gold thread with gold buttons: Genz's own look" },
     ruby: { name: "Ruby velvet", description: "Wine velvet and gold, the Macau casino look: the site's own" },
     royal: { name: "Royal purple", description: "Plum velvet with magenta buttons, a VIP-room feel" },
     emerald: { name: "Casino emerald", description: "Baccarat-table green with emerald buttons, easy on the eyes" },
@@ -141,7 +144,7 @@ export const shell: typeof th = {
     previewBalance: "Game balance",
     previewDeposit: "Deposit",
     previewLabel: "The member site in {name}",
-    groups: { casino: "Classic casino", games: "Sport, casino, slots and Thai", blackgold: "Black & gold", vivid: "Vivid colours" },
+    groups: { house: "The site's own look", casino: "Classic casino", games: "Sport, casino, slots and Thai", blackgold: "Black & gold", vivid: "Vivid colours" },
   },
   rows: "{n} rows",
   members: "{n} people",

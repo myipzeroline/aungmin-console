@@ -2,19 +2,47 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_THEME, isThemeId, THEME_GROUPS, THEMES, themeColors } from "./themes";
 
 describe("the member site's colour themes", () => {
-  test("the casino colours come first, then sport, casino, slots and Thai; arena, Kick789's night stadium, is the default", () => {
+  test("Genz789's own looks come first (galaxy from the logo, the default, then midnight and silk), then the casino colours, then sport, casino, slots and Thai", () => {
     expect(THEMES.map((t) => t.id)).toEqual([
+      "galaxy", "midnight", "silk",
       "ruby", "royal", "emerald", "sapphire", "onyx",
       "arena", "vegas", "ocean", "cyber", "temple",
       "classic", "champagne", "royalgold", "antique", "modern",
       "yellow", "pink", "lime", "blue", "gray",
     ]);
-    expect(DEFAULT_THEME).toBe("arena");
+    expect(DEFAULT_THEME).toBe("galaxy");
   });
 
-  test("the picker shows them in four groups of five: classic casino; sport, casino, slots and Thai; black and gold; vivid colours", () => {
-    expect(THEME_GROUPS).toEqual(["casino", "games", "blackgold", "vivid"]);
-    for (const g of THEME_GROUPS) expect(THEMES.filter((t) => t.group === g)).toHaveLength(5);
+  test("the picker shows the house look on its own, then four groups of five: classic casino; sport, casino, slots and Thai; black and gold; vivid colours", () => {
+    expect(THEME_GROUPS).toEqual(["house", "casino", "games", "blackgold", "vivid"]);
+    expect(THEMES.filter((t) => t.group === "house").map((t) => t.id)).toEqual(["galaxy", "midnight", "silk"]);
+    for (const g of THEME_GROUPS.filter((g) => g !== "house")) expect(THEMES.filter((t) => t.group === g)).toHaveLength(5);
+  });
+
+  test("galaxy previews with the logo's night violet, cyan selection and a gold main button with dark violet lettering", () => {
+    const c = themeColors("galaxy");
+    expect(c.velvet950).toBe("oklch(0.17 0.0434 292)");
+    expect(c.ruby500).toBe("oklch(0.57 0.1 215)");
+    expect(c.ctaMid).toBe("oklch(0.84 0.15 86)");
+    expect(c.ctaInk).toBe("oklch(0.2 0.06 292)");
+  });
+
+  test("midnight previews with the member site's navy ground, green selection and an orange main button with navy lettering", () => {
+    const c = themeColors("midnight");
+    expect(c.velvet950).toBe("oklch(0.183 0.0308 263)");
+    expect(c.ruby500).toBe("oklch(0.57 0.136 153)");
+    expect(c.ctaMid).toBe("oklch(0.74 0.17 54)");
+    expect(c.ctaInk).toBe("oklch(0.2 0.045 263)");
+    expect(c.gold400).toBe("oklch(0.84 0.1458 86)");
+  });
+
+  test("silk previews with the member site's mulberry ground, jade second colour and a gold-thread main button with dark lettering", () => {
+    const c = themeColors("silk");
+    expect(c.velvet950).toBe("oklch(0.165 0.056 354)");
+    expect(c.velvet900).toBe("oklch(0.205 0.068 354)");
+    expect(c.ruby500).toBe("oklch(0.57 0.096 177)");
+    expect(c.ctaMid).toBe("oklch(0.84 0.135 86)");
+    expect(c.ctaInk).toBe("oklch(0.25 0.05 55)");
   });
 
   test("a theme from the old lottery site is not a theme any more", () => {

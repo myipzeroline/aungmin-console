@@ -400,6 +400,13 @@ export const errors: typeof th = {
     iconSaved: "Icon saved: {width}×{height} px, {kb} KB",
     iconRemoved: "Icon removed",
     iconNotReady: "Icons aren't available yet: update the database first.",
+    betLimitSaved: "Saved the bet limit of {name}. It applies from members' next game.",
+    betLimitCleared: "{name} is back on the provider's default limit",
+    betLimitUnchanged: "The limit is unchanged",
+    betLimitUnsupported: "This provider's bet limit can't be set through AMB",
+    betLimitNotReady: "Can't set limits yet: update the database first (npm run db -- migrate)",
+    betLimitListFailed: "Couldn't load limit groups from AMB. You can type a group number.",
+    betLimitIpRefused: "AMB refuses this server's IP ({ip}). Add it to the agent's IP list in the AMB Back Office.",
   },
   tournament: {
     early: "A week can be settled 6 hours after it ends, once its last day's bets have settled",

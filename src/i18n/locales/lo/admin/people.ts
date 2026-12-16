@@ -339,6 +339,7 @@ export const people: typeof th = {
       "games.product": "ເປີດ/ປິດຄ່າຍເກມ",
       "games.logo": "ແກ້ໂລໂກ້ຄ່າຍເກມ",
       "games.icon": "ແກ້ໄອຄອນຄ່າຍເກມ",
+      "games.betLimit": "ຕັ້ງລິມິດການເດີມພັນຄ່າຍເກມ",
       "deposit.reject": "ປະຕິເສດຝາກ",
       "withdraw.approve": "ອະນຸມັດຖອນ",
       "withdraw.reject": "ປະຕິເສດຖອນ",

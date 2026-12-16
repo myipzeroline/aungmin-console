@@ -809,6 +809,18 @@ export const MIGRATIONS: Migration[] = [
       "DELETE FROM settings WHERE `key` = 'kickoffCatalog'",
     ],
   },
+  {
+    // The bet limit each provider's games open with (AMB logIn, domain/bet-limits.ts), set on the games
+    // page. bet_limit: a live casino's limit group; bet_limit_custom: a sports product's amounts as JSON.
+    // Both NULL: the provider's own limits. The member site reads them when a member opens a game, and
+    // tolerates their absence while a deploy is under way.
+    version: 29,
+    name: "game bet limits",
+    statements: [
+      "ALTER TABLE game_products ADD COLUMN IF NOT EXISTS bet_limit INT NULL",
+      "ALTER TABLE game_products ADD COLUMN IF NOT EXISTS bet_limit_custom VARCHAR(500) NULL",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */

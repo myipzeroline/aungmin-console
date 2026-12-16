@@ -400,6 +400,13 @@ export const errors: typeof th = {
     iconSaved: "ບັນທຶກໄອຄອນແລ້ວ {width}×{height} ພິກເຊວ {kb} KB",
     iconRemoved: "ລຶບໄອຄອນແລ້ວ",
     iconNotReady: "ຍັງໃສ່ໄອຄອນບໍ່ໄດ້: ອັບເດດຖານຂໍ້ມູນກ່ອນ",
+    betLimitSaved: "ບັນທຶກລິມິດການເດີມພັນຂອງ {name} ແລ້ວ ມີຜົນເມື່ອສະມາຊິກເປີດເກມຄັ້ງຕໍ່ໄປ",
+    betLimitCleared: "{name} ກັບໄປໃຊ້ລິມິດເລີ່ມຕົ້ນຂອງຄ່າຍແລ້ວ",
+    betLimitUnchanged: "ລິມິດຄືເກົ່າ ບໍ່ມີຫຍັງປ່ຽນ",
+    betLimitUnsupported: "ຄ່າຍນີ້ຕັ້ງລິມິດການເດີມພັນຜ່ານ AMB ບໍ່ໄດ້",
+    betLimitNotReady: "ຍັງຕັ້ງລິມິດບໍ່ໄດ້: ອັບເດດຖານຂໍ້ມູນກ່ອນ (npm run db -- migrate)",
+    betLimitListFailed: "ໂຫຼດກຸ່ມລິມິດຈາກ AMB ບໍ່ສຳເລັດ ໃສ່ເລກກຸ່ມເອງໄດ້",
+    betLimitIpRefused: "AMB ບໍ່ຮັບ IP ຂອງເຊີບເວີນີ້ ({ip}) ໃຫ້ເພີ່ມ IP ນີ້ໃນລາຍການ IP ຂອງ agent ທີ່ AMB Back Office",
   },
   tournament: {
     early: "ສະຫຼຸບຜົນໄດ້ຫຼັງຈົບອາທິດ 6 ຊົ່ວໂມງ ເພື່ອໃຫ້ຜົນເດີມພັນຂອງມື້ສຸດທ້າຍເຂົ້າຄົບກ່ອນ",

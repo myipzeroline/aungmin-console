@@ -340,6 +340,7 @@ export const people: typeof th = {
       "games.product": "Turn provider on/off",
       "games.logo": "Changed a provider's logo",
       "games.icon": "Changed a provider's icon",
+      "games.betLimit": "Set a provider's bet limit",
       "deposit.reject": "Rejected deposit",
       "withdraw.approve": "Approved withdrawal",
       "withdraw.reject": "Rejected withdrawal",

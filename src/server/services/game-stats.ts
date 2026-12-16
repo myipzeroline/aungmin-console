@@ -1,104 +1,90 @@
 import "server-only";
 import { addDays, dayKey, dayStartMs, HOUR } from "@/core/rules/time";
-import { q, q1, run, tx } from "@/server/db";
-import { dayFigures, type DayFigure } from "@/server/kickoff";
+import { q, q1, run, tolerateMissingTable, tx } from "@/server/db";
 import { getSetting } from "./settings";
 import { move } from "./wallet";
 
 /**
- * What each member bet and what the house won per day, copied from Kickoff's reports into
- * game_daily_stats. It feeds the promotion turnover requirement (bets count down
- * `users.turnover_required`), the referral commission (a share of the referred members' bets), the
- * weekly cashback (a share of a week's net loss), the dashboard and the reports.
+ * What each member bet and what the house won per Bangkok day, summed from the games' own transactions
+ * (game_txns: the member site writes them as AMB SuperAPI's seamless callbacks arrive) into
+ * game_daily_stats. A bet counts on the day it settled; a reward counts as paid out that day. Tips and
+ * fishing transfers (adjustBalance) are not bets and count for nothing.
  *
- * Kickoff groups its reports by its own calendar day, so a day here is Kickoff's day.
+ * game_daily_stats feeds the referral commission (a share of the referred members' bets), the weekly
+ * cashback (a share of a week's net loss), VIP levels, the tournament, the dashboard and the reports.
+ * The promotion turnover requirement is counted down by the member site the moment a stake is taken,
+ * so counted_bets simply follows bets here.
  */
-
-/** Rows of one member's days, written so that bets are taken off the turnover requirement exactly once. */
-export async function saveMemberDays(userId: number, days: { day: string; bets: number; houseWin: number }[], now = Date.now()) {
-  for (const d of days) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.day)) continue;
-    await tx(async () => {
-      const row = await q1<{ counted_bets: number }>("SELECT counted_bets FROM game_daily_stats WHERE day_key = ? AND user_id = ? FOR UPDATE", d.day, userId);
-      if (!row && d.bets === 0 && d.houseWin === 0) return;
-      const counted = Number(row?.counted_bets ?? 0);
-      const delta = Math.max(0, d.bets - counted);
-      await run(
-        `INSERT INTO game_daily_stats (day_key, user_id, bets, house_win, counted_bets, synced_at) VALUES (?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE bets = VALUES(bets), house_win = VALUES(house_win), counted_bets = GREATEST(counted_bets, VALUES(counted_bets)), synced_at = VALUES(synced_at)`,
-        d.day,
-        userId,
-        d.bets,
-        d.houseWin,
-        Math.max(counted, d.bets),
-        now,
-      );
-      if (delta > 0) await run("UPDATE users SET turnover_required = GREATEST(0, turnover_required - ?) WHERE id = ? AND turnover_required > 0", delta, userId);
-    });
-  }
-}
-
-/**
- * Kickoff's daily report for yesterday and today, by player name (null for a day it could not be read).
- * Only bets are taken: the house result is left at 0 until the sign of Kickoff's win/lose figure is
- * confirmed, because the weekly cashback pays a share of it and a wrong sign would pay on wins.
- */
-async function lastTwoDays(now: number): Promise<{ day: string; figures: Map<string, number> | null }[]> {
-  const today = dayKey(now);
-  const out = [];
-  for (const day of [addDays(today, -1), today]) {
-    const figures: DayFigure[] | null = await dayFigures(day);
-    out.push({ day, figures: figures && new Map(figures.map((f) => [f.username, f.bets])) });
-  }
-  return out;
-}
-
-const daysOf = (username: string, report: Awaited<ReturnType<typeof lastTwoDays>>) =>
-  report.flatMap(({ day, figures }) => (figures?.has(username) ? [{ day, bets: figures.get(username)!, houseWin: 0 }] : []));
-
-/** One member, read live (yesterday and today): before a withdrawal checks the turnover requirement. */
-export async function syncMember(userId: number, now = Date.now()): Promise<boolean> {
-  const account = await q1<{ username: string }>("SELECT username FROM game_accounts WHERE user_id = ?", userId);
-  if (!account) return false;
-  const report = await lastTwoDays(now);
-  if (report.some((r) => r.figures === null)) return false;
-  await saveMemberDays(userId, daysOf(account.username, report), now);
-  return true;
-}
 
 const SYNC_STATUS = "game_stats_sync";
-/** How often the scheduler reads the reports. */
-export const SYNC_EVERY = 10 * 60_000;
+/** How often the scheduler sums the days again. */
+export const SYNC_EVERY = 5 * 60_000;
+
+type Sum = { user_id: number; bets: number | string | null; taken: number | string | null; paid: number | string | null };
+
+/** One Bangkok day summed again from game_txns; returns how many members played (had a settled bet). */
+export async function sumGameDay(day: string, now = Date.now()): Promise<number> {
+  const start = dayStartMs(day);
+  const rows = await q<Sum>(
+    `SELECT user_id,
+            SUM(CASE WHEN kind = 'bet' THEN debited ELSE 0 END) AS bets,
+            SUM(debited) AS taken,
+            SUM(credited) AS paid
+     FROM game_txns
+     WHERE updated_at >= ? AND updated_at < ? AND status = 'SETTLED' AND kind IN ('bet', 'reward')
+     GROUP BY user_id`,
+    start,
+    start + 24 * HOUR,
+  );
+  await tx(async () => {
+    // A member whose settled bets were all voided or rolled back since: the day goes back to nothing.
+    const ids = rows.map((r) => Number(r.user_id));
+    await run(
+      `UPDATE game_daily_stats SET synced_at = ?, bets = 0, house_win = 0, counted_bets = 0
+       WHERE day_key = ? AND (bets <> 0 OR house_win <> 0)${ids.length ? " AND user_id NOT IN (?)" : ""}`,
+      now,
+      day,
+      ...(ids.length ? [ids] : []),
+    );
+    for (const r of rows) {
+      const bets = Number(r.bets ?? 0);
+      const house = Number(r.taken ?? 0) - Number(r.paid ?? 0);
+      // synced_at first: it changes only when the figures do (the reports rebuild days by it).
+      await run(
+        `INSERT INTO game_daily_stats (day_key, user_id, bets, house_win, counted_bets, synced_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE synced_at = IF(bets <> VALUES(bets) OR house_win <> VALUES(house_win), VALUES(synced_at), synced_at),
+           bets = VALUES(bets), house_win = VALUES(house_win), counted_bets = VALUES(counted_bets)`,
+        day,
+        r.user_id,
+        bets,
+        house,
+        bets,
+        now,
+      );
+    }
+  });
+  return rows.filter((r) => Number(r.bets ?? 0) > 0).length;
+}
 
 /**
- * Every member who played yesterday or today, as Kickoff's agent report lists them (one call per day).
- * Yesterday stays in the window all of today, so late rows for it are picked up before it is paid on.
+ * Yesterday (settlements that arrived late) and today, summed again. Yesterday stays in the window all of
+ * today, so it is final before its referral commission is paid (REFERRAL_DELAY).
  */
 export async function syncGameStats(now = Date.now()): Promise<{ players: number; failed: number }> {
   const today = dayKey(now);
   const from = addDays(today, -1);
-  const report = await lastTwoDays(now);
-  let failed = report.filter((r) => r.figures === null).length;
-  if (failed) console.error("[game-stats] Kickoff's daily report could not be read for", report.filter((r) => r.figures === null).map((r) => r.day).join(", "));
-  const names = [...new Set(report.flatMap((r) => (r.figures ? [...r.figures.keys()] : [])))];
-  const accounts = names.length
-    ? await q<{ user_id: number; username: string }>("SELECT user_id, username FROM game_accounts WHERE username IN (?)", names)
-    : [];
-  for (const a of accounts) {
-    try {
-      await saveMemberDays(a.user_id, daysOf(a.username, report), now);
-    } catch (error) {
-      failed++;
-      console.error(`[game-stats] ${a.username}:`, error instanceof Error ? error.message : error);
-    }
-  }
+  const players = await tolerateMissingTable(async () => {
+    let n = 0;
+    for (const day of [from, today]) n = Math.max(n, await sumGameDay(day, now));
+    return n;
+  }, 0);
   await run(
     "INSERT INTO system_status (name, `value`, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), updated_at = VALUES(updated_at)",
     SYNC_STATUS,
-    JSON.stringify({ players: accounts.length, failed, from, to: today }),
+    JSON.stringify({ players, failed: 0, from, to: today }),
     now,
   );
-  return { players: accounts.length, failed };
+  return { players, failed: 0 };
 }
 
 export async function lastStatsSync(): Promise<{ at: number; players: number; failed: number } | null> {
@@ -112,7 +98,7 @@ export async function lastStatsSync(): Promise<{ at: number; players: number; fa
   }
 }
 
-/** A day's referral commission is paid this long after the day ends (its report is final by then). */
+/** A day's referral commission is paid this long after the day ends (late settlements are in by then). */
 export const REFERRAL_DELAY = 6 * HOUR;
 
 /**
@@ -167,7 +153,7 @@ export async function payReferralCommission(now = Date.now()): Promise<number> {
   return paid;
 }
 
-/** Bets counted for a member's turnover since a time (for the member page). */
+/** Bets counted for a member's turnover since a day (for the member page). */
 export async function betsSince(userId: number, sinceDay: string): Promise<number> {
   const r = await q1<{ s: number | null }>("SELECT SUM(bets) AS s FROM game_daily_stats WHERE user_id = ? AND day_key >= ?", userId, sinceDay);
   return Number(r?.s ?? 0);

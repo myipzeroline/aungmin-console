@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MemberCloseForm, MemberEditForm, MemberPasswordForm, MemberStatusForm } from "@/components/admin/forms";
 import { MemberBlockForm, MemberUnblockForm } from "@/components/admin/blocklist";
-import { GameAccountTools } from "@/components/admin/game-account";
 import { MemberAdjust } from "@/components/admin/member-adjust";
 import { MemberEditList } from "@/components/admin/member-edit-list";
 import { ModalButton } from "@/components/admin/modal-button";
@@ -125,37 +124,25 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
             <h2 id="game-account" className="text-sm font-semibold text-ink-2">
               {ga.account.title}
             </h2>
-            {game ? (
-              <p className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="text-sm text-ink-3">{ga.account.username}</span>
-                <span className="font-mono text-lg font-semibold">{game.username}</span>
-                <CopyButton text={game.username} />
-                <Badge tone={game.status === "active" ? "success" : "danger"}>{game.status === "active" ? ga.account.active : ga.account.locked}</Badge>
+            <p className="mt-1 flex flex-wrap items-center gap-2">
+              <span className="text-sm text-ink-3">{ga.gameUser}</span>
+              <span className="font-mono text-lg font-semibold">{game.username}</span>
+              <CopyButton text={game.username} />
+            </p>
+            <p className="mt-1 max-w-prose text-xs text-ink-3">{ga.account.note}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm text-ink-3">{ga.account.balance}</p>
+            <p className="text-2xl font-semibold">
+              <Money satang={user.balance} />
+            </p>
+            {game.openBets > 0 && (
+              <p className="text-xs text-warning">
+                {ga.account.openBets} {fmt(ga.account.openBetsLine, { n: game.openBets.toLocaleString("en-US") })} · <Money satang={game.openStake} decimals="auto" />
               </p>
-            ) : (
-              <p className="mt-1 text-sm text-ink-2">{ga.account.none}</p>
             )}
-            {game && <p className="mt-1 text-xs text-ink-3">{fmt(ga.account.since, { date: formatDate(game.createdAt, lang, "long") })}</p>}
           </div>
-          {game && (
-            <div className="text-right">
-              <p className="text-sm text-ink-3">{ga.account.balance}</p>
-              <p className="text-2xl font-semibold">
-                {game.live ? <Money satang={game.live.balance} /> : <span className="text-base text-danger">{game.error === "missing" ? ga.account.missing : fmt(ga.account.unreachable, { error: game.error ?? "-" })}</span>}
-              </p>
-              {user.balance > 0 && (
-                <p className="text-xs text-warning">
-                  {ga.account.siteBalance} <Money satang={user.balance} decimals="auto" />
-                </p>
-              )}
-            </div>
-          )}
         </div>
-        {data.can.game && !closed && (
-          <div className="mt-4 border-t border-line pt-4">
-            <GameAccountTools userId={user.id} hasAccount={!!game} siteBalance={user.balance} />
-          </div>
-        )}
       </section>
       {closed && (
         <p role="status" className="mb-6 rounded-card border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -182,8 +169,11 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
         </section>
       )}
       <dl className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Figure label={ga.account.balance} hint={user.balance > 0 ? <>{ga.account.siteBalance} <Money satang={user.balance} decimals="auto" /></> : undefined}>
-          {game?.live ? <Money satang={game.live.balance} /> : "-"}
+        <Figure
+          label={ga.account.balance}
+          hint={game.openBets > 0 ? <>{ga.account.openBets} <Money satang={game.openStake} decimals="auto" /></> : undefined}
+        >
+          <Money satang={user.balance} />
         </Figure>
         <Figure
           label={mb.points}
@@ -290,26 +280,29 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
           </ModalButton>
           <ModalButton
             size="lg"
-            label={<HistoryLabel text={ga.account.transfers} count={data.transfers.length} limit={20} />}
-            title={ga.account.transfers}
-            description={fmt(mb.latest, { n: data.transfers.length })}
+            label={<HistoryLabel text={ga.memberGames} count={game.history.length} limit={30} />}
+            title={ga.memberGames}
+            description={fmt(mb.latest, { n: game.history.length })}
           >
             <div className="divide-y divide-line">
-              {data.transfers.length === 0 && <p className="py-6 text-center text-sm text-ink-3">{ga.account.noTransfers}</p>}
-              {data.transfers.map((x) => (
+              {game.history.length === 0 && <p className="py-6 text-center text-sm text-ink-3">{ga.noMemberGames}</p>}
+              {game.history.map((x) => (
                 <div key={x.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                   <span className="min-w-0">
                     <span className="block font-medium">
-                      {(ga.reasons as Record<string, string>)[x.reason] ?? x.reason}{" "}
-                      <Badge tone={x.status === "done" ? "success" : x.status === "pending" || x.status === "unknown" ? "warning" : "danger"}>{ga.status[x.status]}</Badge>
+                      {x.game}{" "}
+                      <Badge tone={x.status === "SETTLED" ? "success" : x.status === "OPEN" || x.status === "WAITING" ? "warning" : "outline"}>
+                        {(ga.txnStatus as Record<string, string>)[x.status] ?? x.status}
+                      </Badge>
                     </span>
                     <span className="block text-xs text-ink-3">
-                      {formatStamp(x.createdAt)} · <span className="font-mono">{x.orderId}</span>
-                      {x.staff && ` · ${x.staff}`}
+                      {formatStamp(x.at)} · {x.product} · {(ga.kinds as Record<string, string>)[x.kind] ?? x.kind} · <span className="font-mono">{x.txnId}</span>
                     </span>
-                    {x.status !== "done" && x.message && <span className="block text-xs text-danger">{x.message}</span>}
+                    <span className="block text-xs text-ink-3">
+                      {ga.account.stake} <Money satang={x.bet} decimals="auto" /> · {ga.account.payout} <Money satang={x.payout} decimals="auto" />
+                    </span>
                   </span>
-                  <Money satang={x.amount} sign decimals="auto" className={x.amount > 0 ? "font-semibold text-success" : "font-semibold"} />
+                  <Money satang={x.net} sign decimals="auto" className={x.net > 0 ? "font-semibold text-success" : x.net < 0 ? "font-semibold text-danger" : "font-semibold"} />
                 </div>
               ))}
             </div>

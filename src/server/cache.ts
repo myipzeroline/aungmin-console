@@ -7,7 +7,7 @@ import { inTx, outsideTx } from "@/server/db";
  * Writers call invalidate() in this process; other instances catch up within the TTL.
  */
 type Entry = { value?: unknown; at: number; gen: number; inflight?: Promise<unknown> };
-const entries = ((globalThis as unknown as { __chokprathanCache?: Map<string, Entry> }).__chokprathanCache ??= new Map());
+const entries = ((globalThis as unknown as { __genzCache?: Map<string, Entry> }).__genzCache ??= new Map());
 
 let disabled = false;
 /** Tests turn caching off so every read sees the latest write. */

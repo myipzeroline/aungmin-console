@@ -1,77 +1,103 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { RecheckTransfersButton, SettleTransferButtons } from "@/components/admin/game-account";
-import { Figure, Table, Td, Th } from "@/components/admin/ui";
-import { Badge, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
+import { GameTable } from "@/components/admin/game-table";
+import { GameSyncButton } from "@/components/admin/games-admin";
+import { Table, Td, Th } from "@/components/admin/ui";
+import { CopyButton } from "@/components/ui/action-button";
+import { Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
 import { dayStartMs } from "@/core/rules/time";
-import type { Dict } from "@/i18n/dictionaries";
+import { CATEGORIES } from "@/domain/game-products";
 import { fmt, formatDate, formatDateTime, formatNumber } from "@/i18n/format";
 import { getI18n, titled } from "@/i18n/rsc";
-import { getAdminGame } from "@/server/data/admin";
+import { getAdminGames } from "@/server/data/admin";
 
 export const generateMetadata = () => titled((t) => t.admin.content.games.title);
 
-export default async function AdminGamePage() {
+export default async function AdminGamesPage() {
   const ga = (await getI18n()).t.admin.content.games;
   return (
     <>
       <PageHeader title={ga.title} description={ga.description} />
       <Suspense fallback={<Skeleton className="h-[640px] rounded-card" />}>
-        <GameBody />
+        <GamesBody />
       </Suspense>
     </>
   );
 }
 
-type Data = Awaited<ReturnType<typeof getAdminGame>>;
-type Transfer = Data["recent"][number];
-
-const STATUS_TONE = { pending: "warning", unknown: "warning", done: "success", failed: "danger", returned: "outline" } as const;
-
-async function GameBody() {
-  const [data, { lang, t }] = await Promise.all([getAdminGame(), getI18n()]);
+async function GamesBody() {
+  const [data, { lang, t }] = await Promise.all([getAdminGames(), getI18n()]);
   const ga = t.admin.content.games;
   return (
     <div className="flex flex-col gap-8">
+      {!data.ready && <p className="rounded-card border border-warning bg-warning-soft px-4 py-3 text-sm">{ga.notReady}</p>}
+
       <section aria-label={ga.connection} className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-4 py-3">
         <div className="mr-auto text-sm">
-          <p className={data.configured ? "font-medium" : "font-medium text-warning"}>
-            {data.configured ? ga.ready : ga.missing}
+          <p className={data.connection.ready ? "font-medium" : "font-medium text-warning"}>
+            {data.connection.ready ? fmt(ga.apiReady, { host: data.connection.host ?? "-" }) : ga.apiMissing}
           </p>
-          <p className="text-ink-2">{ga.rate}</p>
-          {!data.secretReady && <p className="text-warning">{ga.secretMissing}</p>}
+          <p className="text-ink-3">
+            {fmt(ga.identity, { prefix: data.connection.prefix, currency: data.connection.currency })} ·{" "}
+            {data.lastSync ? fmt(ga.lastSync, { time: formatDateTime(data.lastSync, lang) }) : ga.never}
+          </p>
+        </div>
+        <GameSyncButton ready={data.connection.ready && data.ready} />
+        <div className="flex w-full flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
+          <div className="mr-auto min-w-0">
+            <p className="text-ink-3">{ga.callbackUrl}</p>
+            {data.callbackUrl ? <p className="break-all font-mono">{data.callbackUrl}</p> : <p className="text-warning">{ga.callbackMissing}</p>}
+          </div>
+          {data.callbackUrl && <CopyButton text={data.callbackUrl} />}
         </div>
       </section>
 
-      <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Figure label={ga.catalog} hint={data.catalog.syncedAt ? formatDateTime(data.catalog.syncedAt, lang) : ga.syncNever}>
-          <span className="text-base">{fmt(ga.catalogLine, { providers: formatNumber(data.catalog.providers), games: formatNumber(data.catalog.games) })}</span>
-        </Figure>
-        <Figure label={ga.accounts}>{fmt(ga.accountsLine, { n: formatNumber(data.accounts.total), locked: formatNumber(data.accounts.disabled) })}</Figure>
-        <Figure label={ga.todayIn} hint={<>{ga.todayOut} <Money satang={data.today.out} decimals="auto" /></>}>
-          <Money satang={data.today.into} decimals="auto" />
-        </Figure>
-        <Figure label={ga.sync}>
-          <span className="text-base">{data.sync ? fmt(ga.syncLine, { time: formatDateTime(data.sync.at, lang), n: formatNumber(data.sync.players) }) : ga.syncNever}</span>
-        </Figure>
-      </dl>
-
-      <section aria-labelledby="game-open">
-        <SectionTitle id="game-open" action={<RecheckTransfersButton disabled={!data.configured || data.open.length === 0} />}>
-          {ga.open}
-        </SectionTitle>
-        <p className="-mt-2 mb-3 text-sm text-ink-2">{ga.openHint}</p>
-        <TransferTable rows={data.open} t={t} lang={lang} empty={ga.noOpen} showChecks />
+      <section aria-labelledby="game-products">
+        <SectionTitle id="game-products">{ga.products}</SectionTitle>
+        {data.products.length === 0 ? (
+          <p className="rounded-card border border-line bg-surface px-4 py-6 text-center text-sm text-ink-3">{ga.noProducts}</p>
+        ) : (
+          <GameTable products={data.products} />
+        )}
       </section>
 
-      <section aria-labelledby="game-recent">
-        <SectionTitle id="game-recent">{ga.recent}</SectionTitle>
-        <TransferTable rows={data.recent} t={t} lang={lang} empty={ga.noRecent} />
+      <section aria-labelledby="game-stats">
+        <SectionTitle id="game-stats">{ga.stats}</SectionTitle>
+        <Table minWidth={640}>
+          <thead>
+            <tr>
+              <Th>{ga.group}</Th>
+              <Th align="right">{ga.today}</Th>
+              <Th align="right">{ga.week}</Th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {CATEGORIES.map((k) => (
+              <tr key={k}>
+                <Td>{ga.categories[k]}</Td>
+                {[data.today[k], data.week[k]].map((s, i) => (
+                  <Td key={i} align="right">
+                    <span className="block font-semibold">
+                      <Money satang={s.bets - s.paid} sign decimals="auto" />
+                    </span>
+                    <span className="tnum block text-xs text-ink-3">
+                      {fmt(ga.statLine, { n: s.n.toLocaleString("en-US") })} · {ga.bets} <Money satang={s.bets} decimals="auto" /> · {ga.paid}{" "}
+                      <Money satang={s.paid} decimals="auto" />
+                    </span>
+                  </Td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+        <p className="mt-2 text-xs text-ink-3">{ga.netHint}</p>
       </section>
 
       <section aria-labelledby="game-daily">
         <SectionTitle id="game-daily">{ga.daily}</SectionTitle>
-        <p className="-mt-2 mb-3 text-sm text-ink-2">{ga.dailyHint}</p>
+        <p className="-mt-2 mb-3 text-sm text-ink-2">
+          {ga.dailyHint} · {data.sync ? fmt(ga.statsSync, { time: formatDateTime(data.sync.at, lang), n: formatNumber(data.sync.players) }) : ga.statsSyncNever}
+        </p>
         <Table minWidth={480}>
           <thead>
             <tr>
@@ -106,67 +132,37 @@ async function GameBody() {
           </tbody>
         </Table>
       </section>
-    </div>
-  );
-}
 
-function TransferTable({ rows, t, lang, empty, showChecks = false }: { rows: Transfer[]; t: Dict; lang: Parameters<typeof formatDateTime>[1]; empty: string; showChecks?: boolean }) {
-  const ga = t.admin.content.games;
-  const reasons: Record<string, string> = ga.reasons;
-  return (
-    <Table minWidth={1040}>
-      <thead>
-        <tr>
-          <Th>{ga.cols.at}</Th>
-          <Th>{ga.cols.member}</Th>
-          <Th>{ga.cols.reason}</Th>
-          <Th align="right">{ga.cols.amount}</Th>
-          <Th>{ga.cols.status}</Th>
-          <Th>{ga.cols.message}</Th>
-          {showChecks && <Th align="right">{ga.cols.checks}</Th>}
-          {showChecks && <Th>{ga.cols.settle}</Th>}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {rows.length === 0 && (
-          <tr>
-            <td colSpan={showChecks ? 8 : 6} className="px-3 py-6 text-center text-ink-3">
-              {empty}
-            </td>
-          </tr>
+      <section aria-labelledby="game-shortfalls">
+        <SectionTitle id="game-shortfalls">{ga.shortfalls}</SectionTitle>
+        <p className="mb-2 text-sm text-ink-3">{ga.shortfallsHint}</p>
+        {data.shortfalls.length === 0 ? (
+          <p className="rounded-card border border-line bg-surface px-4 py-6 text-center text-sm text-ink-3">{ga.noShortfalls}</p>
+        ) : (
+          <Table minWidth={560}>
+            <tbody className="divide-y divide-line">
+              {data.shortfalls.map((s) => (
+                <tr key={s.id}>
+                  <Td className="whitespace-nowrap text-ink-2">{formatDateTime(s.created_at, lang)}</Td>
+                  <Td>
+                    <Link href={`/members/${s.user_id}`} className="font-medium hover:text-brand">
+                      {s.name}
+                    </Link>
+                    <span className="tnum block text-xs text-ink-3">{s.phone}</span>
+                  </Td>
+                  <Td className="font-mono text-xs">
+                    {s.product_id} · {s.txn_id}
+                    <span className="block font-sans text-ink-3">{(ga.actions as Record<string, string>)[s.action] ?? s.action}</span>
+                  </Td>
+                  <Td align="right">
+                    <Money satang={s.shortfall} className="font-semibold text-danger" />
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
         )}
-        {rows.map((r) => (
-          <tr key={r.id} className="align-top">
-            <Td>
-              <span className="tnum block whitespace-nowrap">{formatDateTime(r.createdAt, lang)}</span>
-              <span className="block font-mono text-xs text-ink-3">{r.orderId}</span>
-            </Td>
-            <Td>
-              <Link href={`/members/${r.userId}`} className="block font-medium hover:text-brand">
-                {r.name || r.phone || "-"}
-              </Link>
-              <span className="block font-mono text-xs text-ink-3">{r.username}</span>
-            </Td>
-            <Td>
-              {reasons[r.reason] ?? r.reason}
-              {r.staff && <span className="block text-xs text-ink-3">{r.staff}</span>}
-            </Td>
-            <Td align="right">
-              <Money satang={r.amount} sign decimals="auto" className={r.amount > 0 ? "font-semibold text-success" : "font-semibold"} />
-            </Td>
-            <Td>
-              <Badge tone={STATUS_TONE[r.status]}>{ga.status[r.status]}</Badge>
-            </Td>
-            <Td className="max-w-[260px] break-words text-xs text-ink-2">{r.status === "done" ? "" : (r.message ?? "")}</Td>
-            {showChecks && (
-              <Td align="right" className="tnum">
-                {r.checks}
-              </Td>
-            )}
-            {showChecks && <Td>{r.status === "pending" || r.status === "unknown" ? <SettleTransferButtons id={r.id} /> : null}</Td>}
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+      </section>
+    </div>
   );
 }

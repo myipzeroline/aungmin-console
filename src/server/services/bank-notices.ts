@@ -14,10 +14,8 @@ import {
 import { requestRef } from "@/domain/reference";
 import { creditedText, linkedText, reviewText, staffText } from "@/domain/telegram";
 import { q, q1, run, tx } from "@/server/db";
-import { kickoffReady } from "@/server/kickoff";
 import { audit } from "./audit";
 import { approveDeposit } from "./finance";
-import { pushToGame } from "./game-wallet";
 import { queueTelegram } from "./telegram";
 
 /**
@@ -262,15 +260,8 @@ export async function matchBankNotices(now = Date.now()): Promise<number> {
       console.error(`[bank-notices] notice ${id}:`, error instanceof Error ? error.message : error);
       return null;
     });
-    if (r?.credited) {
-      credited++;
-      // Straight on into the Kickoff game, like a gateway deposit; anything left the sweep retries.
-      if (kickoffReady()) {
-        await pushToGame(r.userId, { reason: "deposit", ref: r.ref, now }).catch((error) =>
-          console.error(`[bank-notices] deposit ${r.depositId}: push into the game failed`, error instanceof Error ? error.message : error),
-        );
-      }
-    }
+    // The main balance is what the games play with (AMB seamless wallet): credited is playable.
+    if (r?.credited) credited++;
   }
   return credited;
 }
@@ -434,9 +425,6 @@ export async function linkNotice(
     await queueTelegram("matched", `staff-link:${n.id}`, staffText({ action: "link", staff: actor.name, amount, deposit: ref, reason: why }), now);
     return { ok: true as const, credit, userId: Number(d.user_id), ref };
   });
-  if (result.ok && result.credit && kickoffReady()) {
-    await pushToGame(result.userId, { reason: "deposit", ref: result.ref, now }).catch(() => undefined);
-  }
   return result.ok ? { ok: true } : result;
 }
 

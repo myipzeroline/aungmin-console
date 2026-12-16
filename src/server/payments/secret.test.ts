@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { sealPassword } from "@/server/game-secret";
 import { openGatewaySecret, sealGatewaySecret } from "./secret";
 
 const saved = process.env.GAME_SECRET_KEY;
@@ -20,12 +19,6 @@ test("a sealed gateway secret opens only for its own gateway and field", () => {
   expect(openGatewaySecret(7, "api_key", sealed)).toBeNull();
   expect(openGatewaySecret(7, "api_secret", null)).toBeNull();
   expect(openGatewaySecret(7, "api_secret", "v1.garbage")).toBeNull();
-});
-
-test("gateway secrets use their own key, not the game-password key", () => {
-  // Same AAD shape cannot collide anyway, but a value sealed for game passwords must never open here.
-  const game = sealPassword(7, "pw");
-  expect(openGatewaySecret(7, "api_secret", game)).toBeNull();
 });
 
 test("without GAME_SECRET_KEY nothing is sealed and nothing opens", () => {

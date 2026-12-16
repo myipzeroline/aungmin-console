@@ -2,14 +2,13 @@ import "server-only";
 import { levelFor, memberLevelOf, type LevelSettings, type LevelTier } from "@/domain/activities";
 import { addDays, dayKey } from "@/core/rules/time";
 import { q, q1, run, tx } from "@/server/db";
-import { pushToGame } from "./game-wallet";
 import { getSetting } from "./settings";
 import { move } from "./wallet";
 
 /**
- * VIP levels (settings: activities.levels). A member's level follows their lifetime Kickoff wagers
- * (game_daily_stats, from Kickoff's reports) and never goes down. Reaching a level writes a row in
- * member_levels and pays that level's bonus once, on into the member's game account.
+ * VIP levels (settings: activities.levels). A member's level follows their lifetime wagers in the games
+ * (game_daily_stats, summed from AMB's transactions) and never goes down. Reaching a level writes a row in
+ * member_levels and pays that level's bonus once, into the main balance the games play with.
  */
 
 export type LevelFacts = { bets: number; reached: number };
@@ -99,8 +98,6 @@ export async function promoteMembers(now = Date.now()): Promise<number> {
     });
     if (bonus === null) continue;
     moved++;
-    // Into the game now; if Kickoff does not take it, the sweep tries again later.
-    if (bonus > 0) await pushToGame(userId, { reason: "reward", now }).catch((error) => console.error("[levels] push failed", error instanceof Error ? error.message : error));
   }
   return moved;
 }

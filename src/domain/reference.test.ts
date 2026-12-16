@@ -30,7 +30,7 @@ describe("request numbers", () => {
 });
 
 describe("reading a reference staff paste into the lookup", () => {
-  test("a UUID either way (a request number, a gateway reference, a Kickoff order) finds what is stored either way", () => {
+  test("a UUID either way (a request number, a gateway reference, a compact order id) finds what is stored either way", () => {
     const id = "0193c2a1-5b7e-7f3a-9c1d-2e4f6a8b0c1d";
     expect(readReference(` ${id.toUpperCase()} `)).toEqual({
       query: id.toUpperCase(),

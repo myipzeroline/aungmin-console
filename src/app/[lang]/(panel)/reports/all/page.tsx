@@ -10,7 +10,7 @@ import { getAllMoves } from "@/server/data/money";
 
 export const generateMetadata = () => titled((t) => t.admin.ops.money.all.title);
 
-/** Every money movement in the system over a period, for checking: wallets, Kickoff transfers, the website's bank accounts, points. */
+/** Every money movement in the system over a period, for checking: wallets, game transactions (AMB), the website's bank accounts, points. */
 export default function AllMovesPage({ searchParams }: PageProps<"/[lang]/reports/all">) {
   return (
     <Suspense fallback={<Skeleton className="h-[560px] rounded-card" />}>

@@ -49,7 +49,7 @@ export const manual: Manual = {
       "Open the Overview (the home page): look at “Jobs to do now”.",
       "Deposits & withdrawals › Deposits, the “To check” tab: check and approve the deposits waiting, and match money in from LINE the system couldn't match by itself to the right deposit, or close it with a reason. The number on the menu is how many are waiting.",
       "Deposits & withdrawals › Withdrawals, the “To pay” tab: pay or refuse every withdrawal waiting.",
-      "Games › Kickoff: look at the credit transfers that need checking (the number on the Games menu). If one has been stuck for a while, press Check with Kickoff now.",
+      "Games › Games, slots, casino, sports: look at game amounts not fully taken back (the number on the Games menu) and follow up with the member.",
       "Customer chats: read what customers have sent, then reply in the LINE app.",
       "Before handing over your shift: compare the balances under Bank accounts with the banking apps. If they don't match, tell your supervisor.",
     ],
@@ -64,7 +64,7 @@ export const manual: Manual = {
           id: "dash-overview",
           href: "/",
           title: "Overview (where you land after signing in)",
-          what: "Everything important on one page: the jobs to do now (deposits to check, withdrawals to pay, bank notices to review, stuck game credit transfers, tournament prizes to pay), deposits, withdrawals and profit, the money in the site's bank accounts, summaries of the payment gateways, point activities and the tournament, and the latest deposits, withdrawals and staff top-ups. Everyone sees only the parts their permissions allow; if you can't see the dashboard, signing in opens the first menu page you can use instead.",
+          what: "Everything important on one page: the jobs to do now (deposits to check, withdrawals to pay, bank notices to review, game amounts not fully taken back, tournament prizes to pay), deposits, withdrawals and profit, the money in the site's bank accounts, summaries of the payment gateways, point activities and the tournament, and the latest deposits, withdrawals and staff top-ups. Everyone sees only the parts their permissions allow; if you can't see the dashboard, signing in opens the first menu page you can use instead.",
           steps: [
             "Start your shift at “Jobs to do now”: a yellow box has work waiting. Press it to go and do it on that page.",
             "Choose a period at the top to see another day's figures. The figures update by themselves every minute.",
@@ -101,7 +101,7 @@ export const manual: Manual = {
           what: "This week's wager standings as they happen, settling finished weeks, and paying the prizes.",
           steps: [
             "When the week is over (from Monday 06:00), check last week's standings and press “Settle”. The places and their prizes are recorded, waiting to be paid.",
-            "Check each place, then press “Pay prize” (the credit goes into the member's wallet with its turnover, then into the game by itself) or “Don't pay” with a reason if you find play against the rules.",
+            "Check each place, then press “Pay prize” (the credit goes into the member's main balance with its turnover, playable at once) or “Don't pay” with a reason if you find play against the rules.",
           ],
           careful: [
             "Nothing is paid by itself: someone has to press pay.",
@@ -128,7 +128,7 @@ export const manual: Manual = {
           ],
           careful: [
             "Never approve a deposit from a slip alone: always see the money arrive in the banking app first.",
-            "If the agent's credit at Kickoff is too low, the credit can't go into the game and waits in the site wallet: ask the person in charge to top up the agent at Kickoff.",
+            "Approved money lands in the member's main balance at once and can be played straight away (AMB seamless): nothing is moved into a game separately.",
             "A member with a red “Blocked” badge matches the blocklist: make sure before you do anything.",
             "A deposit that was already approved is only matched to money in later: it is never credited twice.",
           ],
@@ -166,18 +166,18 @@ export const manual: Manual = {
           id: "members-list",
           href: "/members",
           title: "All members",
-          what: "Find members and see their details: the site wallet and game balances, turnover still required, points, money history, points history, game play, and the Kickoff game account.",
+          what: "Find members and see their details: the main balance (played with), turnover still required, points, money history, points history, game play, and the AMB game username.",
           steps: [
             "Search by phone, name or username, then press the name to open the member.",
             "“Adjust”: choose credit or points, add or deduct, then enter the amount and a reason (at least 3 characters).",
             "“Edit details”: change the name, phone or bank account. A reason is always required.",
             "“Set password”: set a new site password for a member who forgot theirs.",
-            "The Kickoff game account part: see the username and the credit in the game, push credit waiting in the site wallet into the game, or create the game account if there isn't one. Members never need a game password: the site opens games for them.",
+            "The games part: see the AMB game username, bets waiting for a result, and the latest games. Members have no separate game account or password: AMB makes the player on their first game.",
             "“Manage account”: suspend or reactivate, block, or close the account.",
           ],
           careful: [
             "Make sure it really is the member before you change their phone or bank account.",
-            "Use “Close member account” instead of deleting: there must be no balance, no credit in the game and nothing pending. The game account is locked for you, and that phone and bank account can't sign up again.",
+            "Use “Close member account” instead of deleting: there must be no balance, no bets waiting for a result and nothing pending, and that phone and bank account can't sign up again.",
             "If you adjusted by mistake, adjust back with the opposite entry and a reason. Never fix it any other way.",
           ],
         },
@@ -216,7 +216,7 @@ export const manual: Manual = {
           id: "all-transactions",
           href: "/reports/all",
           title: "All transactions",
-          what: "Every money movement in the system in one place: members' wallets, Kickoff credit transfers in and out of the game, the site's bank accounts, and points, newest first, with the balance after each, its reference and the staff member who did it. Use it to check what happened.",
+          what: "Every money movement in the system in one place: members' wallets, game transactions from AMB (bets, payouts, refunds), the site's bank accounts, and points, newest first, with the balance after each, its reference and the staff member who did it. Use it to check what happened.",
           steps: [
             "Choose the period, then a tab for the kind (All, Member wallets, Game credit, Site bank accounts, Points).",
             "Search by member name or phone, reference, note or amount (an amount is found coming in or going out).",
@@ -228,7 +228,7 @@ export const manual: Manual = {
           id: "reports-all",
           href: "/reports/daily",
           title: "All reports",
-          what: "Each report has its own page under the Reports menu: Daily profit and loss, Top players, Kickoff credit transfers, New members and first deposits, Deposits and withdrawals, Promotions and vouchers, Point activities, Weekly tournament, Cashback and referrals, Weekly cashback, Staff balance adjustments, and Staff activity.",
+          what: "Each report has its own page under the Reports menu: Daily profit and loss, Top players, Game bets, New members and first deposits, Deposits and withdrawals, Promotions and vouchers, Point activities, Weekly tournament, Cashback and referrals, Weekly cashback, Staff balance adjustments, and Staff activity.",
           steps: [
             "Open a report from the menu, then choose the period.",
             "Each table has a totals row at the bottom.",
@@ -246,24 +246,19 @@ export const manual: Manual = {
       title: "Games",
       pages: [
         {
-          id: "games-Kickoff",
+          id: "games-amb",
           href: "/games",
-          title: "Kickoff",
-          what: "The Kickoff connection, the game list, members' game accounts, credit transfers in and out of the game, and daily wagers. The system puts credit into the game by itself when a deposit is approved, and takes it out when a member withdraws.",
+          title: "Games, slots, casino, sports",
+          what: "Game providers from AMB SuperAPI on its seamless wallet: members play with their main balance directly, and every bet and payout arrives through a signed callback. The page shows the connection, the callback URL to set in the AMB Back Office, every provider, bets by category, play per day, and amounts not fully taken back.",
           steps: [
-            "Look at “Transfers to check”: transfers with no answer from Kickoff yet. The system checks them by itself every minute.",
-            "If one has been stuck for a long time, press “Check with Kickoff now”.",
+            "Press “Sync games” to copy the providers and games from AMB (the system also does it daily).",
+            "Tick providers and press “Turn on selected” or “Turn off selected”, or use each provider's switch, and choose the tab members see it in.",
+            "Add logos and icons one by one, or press “Upload several logos” and name each file after the provider's code, such as PGSOFT.png.",
           ],
           careful: [
-            "When a transfer fails, the credit stays in the member's site wallet and the system tries again by itself: don't adjust their balance.",
-            "For a transfer the system cannot settle, check the member's credit in Kickoff, then press “It went through” or “It did not”.",
+            "Copy the callback URL into the AMB Back Office of the agent in use. If it is wrong, members can open games but can't bet.",
+            "A provider turned off disappears for members, but rounds already in play still settle as usual.",
           ],
-        },
-        {
-          id: "lobby",
-          href: "/lobby",
-          title: "Lobby games",
-          what: "Kickoff's game providers in the tabs members see on the site (slots, casino, sports, lottery, cards, poker, fishing). Choose each provider's tab, order, visibility and card picture. The system copies providers and games from Kickoff by itself, or press “Copy from Kickoff now”.",
         },
       ],
     },
@@ -455,15 +450,15 @@ export const manual: Manual = {
       },
       {
         q: "A member can't withdraw: they are told to wager more first",
-        a: "Open the member and look at “Turnover still required”. Turnover comes from bonuses or prizes they took (a promotion counts deposit + bonus). Wagers update from the game reports every 10 minutes.",
+        a: "Open the member and look at “Turnover still required”. Turnover comes from bonuses or prizes they took (a promotion counts deposit + bonus). Bets count against it the moment they are placed.",
       },
       {
-        q: "Credit did not go into the game and waits in the site wallet",
-        a: "Usually the agent's credit at Kickoff has run low: ask the person in charge to top it up at Kickoff. The member's credit is not lost; the system tries to put it into the game again by itself.",
+        q: "A member can't open a game",
+        a: "Look at Games › Games, slots, casino, sports: the provider must be on and the connection must say the API is connected. A suspended or blocked member is not let into games.",
       },
       {
-        q: "A credit transfer into the game failed, or its result is unknown",
-        a: "Look at Games › Kickoff under transfers to check. The system checks them every minute, and you can press “Check with Kickoff now”. Credit that didn't go through is still in the site wallet: don't adjust the balance.",
+        q: "Playing doesn't change the balance, or bets are refused",
+        a: "The balance changes when AMB calls back the member site. Check that the AMB Back Office has the callback URL the games page shows, and the same agent's signature key. Don't adjust the member's balance yourself.",
       },
       {
         q: "A member forgot their password",

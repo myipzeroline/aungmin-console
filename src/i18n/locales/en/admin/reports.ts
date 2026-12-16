@@ -11,7 +11,7 @@ export const reports: typeof th = {
   list: {
     daily: {
       title: "Daily profit and loss",
-      description: "Turnover, Kickoff game results, member rewards, and money in and out, day by day",
+      description: "Turnover, game results, member rewards, and money in and out, day by day",
     },
     players: {
       title: "Top players",
@@ -24,9 +24,9 @@ export const reports: typeof th = {
     weeklycashback: { title: "Weekly cashback", description: "Each member's net loss and cashback for each week (paid after the week ends)" },
     adjustments: { title: "Staff balance adjustments", description: "Every time staff added or deducted member money, with the reason" },
     staff: { title: "Staff activity", description: "How many actions each staff member took, and their login history" },
-    transfers: {
-      title: "Kickoff credit transfers",
-      description: "Every credit moved into and out of the game, with the outcome and Kickoff's order id",
+    bets: {
+      title: "Game bets",
+      description: "Every transaction from the game providers (AMB SuperAPI): bets, results, and what was taken from or paid into members' main balances",
     },
     activities: {
       title: "Point activities",
@@ -49,7 +49,7 @@ export const reports: typeof th = {
       members: "New members",
       prizes: "Activity prizes",
     },
-    note: "Turnover and results come from Kickoff's daily reports; a positive result means the house won. Players over the range are not the sum of the days, as one member can play on several days.",
+    note: "Turnover and results are summed from settled bets (on the day they settled); a positive result means the house won. Players over the range are not the sum of the days, as one member can play on several days.",
   },
   players: {
     cols: {
@@ -59,9 +59,9 @@ export const reports: typeof th = {
       net: "Member result",
       deposits: "Deposits",
       withdrawals: "Withdrawals",
-      gameUser: "Kickoff user",
+      gameUser: "Game user",
     },
-    note: "Member results come from Kickoff's reports; a positive amount means the member won.",
+    note: "Member results are summed from settled bets; a positive amount means the member won.",
   },
   registrations: {
     cols: {
@@ -156,40 +156,27 @@ export const reports: typeof th = {
       member: "Member actions",
       settings: "Settings",
       staffActions: "Staff",
-      game: "Kickoff accounts",
+      game: "Game providers",
     },
   },
-  transfers: {
+  bets: {
     cols: {
       at: "Time",
-      orderId: "Order id",
+      txnId: "Transaction",
       name: "Member",
       phone: "Phone",
-      gameUser: "Kickoff user",
-      reason: "Reason",
-      into: "Into the game",
-      out: "Out of the game",
-      status: "Outcome",
-      after: "Game credit after",
-      staff: "Staff",
-      message: "Kickoff message",
+      gameUser: "Game user",
+      product: "Provider",
+      game: "Game",
+      kind: "Type",
+      status: "Status",
+      bet: "Bet",
+      payout: "Paid",
+      net: "Member's result",
     },
-    status: {
-      pending: "Waiting",
-      unknown: "Unknown (being checked)",
-      done: "Done",
-      failed: "Failed",
-      returned: "Failed, back in the website wallet",
-    },
-    reasons: {
-      sweep: "Automatic top-up",
-      deposit: "Deposit approved",
-      refund: "Withdrawal refund",
-      reward: "Reward",
-      adjust: "Staff adjustment",
-      withdraw: "Withdrawal",
-    },
-    note: "Only completed transfers count in the in/out columns; unknown ones are checked with Kickoff automatically.",
+    kinds: { bet: "Bet", reward: "Reward", tip: "Tip", adjust: "Game transfer" },
+    status: { OPEN: "Waiting", WAITING: "Waiting", SETTLED: "Settled", REFUND: "Refunded", REJECT: "Rejected", VOID: "Voided", TIPS: "Tip", DEBIT: "Debit", CREDIT: "Credit" },
+    note: "By the time the bet was placed. Refunded and voided bets show 0. A positive result is the member's win.",
   },
   activities: {
     cols: {

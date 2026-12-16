@@ -45,7 +45,7 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
   const allowed = allowedHrefs((p) => can(viewer, p), viewer.isOwner);
   const wantFinance = can(viewer, "finance.view");
   const wantGame = can(viewer, "games.manage");
-  // The Kickoff badge: transfers still without an answer after 5 minutes (they need a look).
+  // The games badge: money a game took back in the last 24 hours without the balance covering it all.
   const [counts, notices] = await Promise.all([
     wantFinance || wantGame
       ? q1<{ d: number; ds: number | null; w: number; g: number }>(
@@ -53,8 +53,8 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
              ${wantFinance ? "(SELECT COUNT(*) FROM deposits WHERE status = 'pending')" : "0"} AS d,
              ${wantFinance ? "(SELECT SUM(amount) FROM deposits WHERE status = 'pending')" : "NULL"} AS ds,
              ${wantFinance ? "(SELECT COUNT(*) FROM withdrawals WHERE status = 'pending')" : "0"} AS w,
-             ${wantGame ? "(SELECT COUNT(*) FROM game_transfers WHERE status IN ('pending','unknown') AND updated_at < ?)" : "0"} AS g`,
-          ...(wantGame ? [Date.now() - 5 * 60_000] : []),
+             ${wantGame ? "(SELECT COUNT(*) FROM game_moves WHERE shortfall > 0 AND created_at >= ?)" : "0"} AS g`,
+          ...(wantGame ? [Date.now() - 24 * 60 * 60_000] : []),
         )
       : undefined,
     // Money in from LINE no deposit took waits on the deposits list too (none before its table exists).

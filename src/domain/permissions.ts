@@ -97,7 +97,7 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
   },
   {
     name: "ดูแลเกม",
-    description: "ดูแลบัญชีเกม Kickoff ของสมาชิก และตรวจรายการโอนเครดิต",
+    description: "ดูแลค่ายเกม AMB: เปิดปิดค่าย หมวด โลโก้ ไอคอน และดูรายการเล่นเกมของสมาชิก",
     permissions: ["dashboard.view", "members.view", "games.manage"],
   },
   {

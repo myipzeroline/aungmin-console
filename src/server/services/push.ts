@@ -31,7 +31,7 @@ let checked: { key: string; config: Vapid | null } | null = null;
 export function pushConfig(): Vapid | null {
   const publicKey = process.env.WEB_PUSH_PUBLIC_KEY?.trim() ?? "";
   const privateKey = process.env.WEB_PUSH_PRIVATE_KEY?.trim() ?? "";
-  const subject = process.env.WEB_PUSH_SUBJECT?.trim() || memberSiteUrl() || "https://vittc.com/";
+  const subject = process.env.WEB_PUSH_SUBJECT?.trim() || memberSiteUrl() || "mailto:admin@localhost";
   const key = `${publicKey}|${privateKey}|${subject}`;
   if (checked?.key !== key)
     checked = { key, config: publicKey && privateKey && vapidKeysValid({ publicKey, privateKey }) ? { publicKey, privateKey, subject } : null };

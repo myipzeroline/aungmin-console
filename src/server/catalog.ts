@@ -56,7 +56,7 @@ export interface SiteSettings {
   announcementI18n: Partial<Record<"en" | "lo" | "my" | "km", string>>;
   /** Every staff member must turn on 2-step sign-in before using the back office. */
   staffTotpRequired: boolean;
-  /** Kept from the pussy888 days (an app to download); Kickoff's games open on the site, so these are no longer shown. */
+  /** Kept from the pussy888 days (an app to download); AMB's games open on the site, so these are no longer shown. */
   gameAndroidUrl: string;
   gameIosUrl: string;
 }
@@ -75,7 +75,7 @@ export const DEFAULT_SITE: SiteSettings = {
     km: "ប្រាក់បញ្ញើដែលបានអនុម័តចូលក្រេឌីតហ្គេមរបស់អ្នកដោយស្វ័យប្រវត្តិ។ ជ្រើសហ្គេមហើយលេងបានភ្លាមៗលើគេហទំព័រ។",
   },
   staffTotpRequired: false,
-  // Android: Kickoff's download page. iPhone: the web version, played in Safari.
+  // Unused since games open on the site (AMB SuperAPI).
   gameAndroidUrl: "",
   gameIosUrl: "",
 };

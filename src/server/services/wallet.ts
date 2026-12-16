@@ -4,7 +4,7 @@ import { q1, run, tx } from "@/server/db";
 export type WalletKind = "balance" | "cashback" | "affiliate";
 
 /**
- * Ledger types. With Kickoff the member's credit lives in the game: money that reaches the main
+ * Ledger types. With AMB's seamless wallet the games play with the main balance itself: money that reaches the main
  * wallet (a deposit, a bonus, a prize, a refund) is moved on into the game (`game_in`, negative), and
  * credit is taken back out of the game (`game_out`, positive) to pay a withdrawal or a deduction.
  */

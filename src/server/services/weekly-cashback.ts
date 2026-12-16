@@ -10,7 +10,7 @@ import { move } from "./wallet";
  * Cashback: each member gets back a share of what they lost over a week (Monday to Sunday), paid into
  * the cashback wallet once the week is over. The share is their VIP level's rate while levels are on
  * (activities.levels), otherwise the one rate in settings (rewards.cashbackBp). Net loss is what the house
- * won from the member in Kickoff that week (game_daily_stats.house_win, from Kickoff's reports); a
+ * won from the member in the games that week (game_daily_stats.house_win, summed from AMB's transactions); a
  * week the member did not lose pays nothing.
  */
 

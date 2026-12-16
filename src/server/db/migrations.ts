@@ -4,9 +4,9 @@
  * Staff ids are copied from `users.id` (see import-staff.ts), so `employees.id` is also the value
  * historical `actor_id` / `created_by` columns hold.
  *
- * The member tables (users, deposits, …) came with the database this site was cloned from
- * (scripts/clone-db.mjs). The pussy888 member site (../pussymobi) has no migrator of its own: the
- * tables it needs beyond those are created here (game_*, member_checkins, member_redemptions).
+ * The member tables (users, deposits, …) came with the database this site was copied from
+ * (scripts/copy-db.mjs). The member site (../genz-app) has no migrator of its own: the tables it needs
+ * beyond those are created here (game_*, member_checkins, member_redemptions).
  */
 import { LOBBY_SEED } from "./lobby-seed";
 
@@ -719,12 +719,104 @@ export const MIGRATIONS: Migration[] = [
       "ALTER TABLE point_moves ADD KEY IF NOT EXISTS point_moves_ref (ref)",
     ],
   },
+  {
+    // genz plays through AMB SuperAPI's seamless wallet instead of Kickoff: games take and pay the member's
+    // main balance through callbacks to the member site, so there are no game accounts, no credit transfers
+    // and no copied Kickoff catalog any more. The member site writes game_txns and game_moves (it has no
+    // migrator of its own); this app syncs game_products and game_catalog and shows them all.
+    version: 28,
+    name: "amb seamless games",
+    statements: [
+      // Products the aggregator lets this agent offer. grp: the lobby tab it falls in by default (set at
+      // every sync); category: staff's choice of tab, NULL for the default. logo and icon: media references.
+      `CREATE TABLE IF NOT EXISTS game_products (
+        product_id VARCHAR(40) NOT NULL PRIMARY KEY,
+        name VARCHAR(80) NOT NULL,
+        grp VARCHAR(10) NOT NULL,
+        category VARCHAR(10) NULL,
+        enabled TINYINT NOT NULL DEFAULT 1,
+        available TINYINT NOT NULL DEFAULT 1,
+        sort INT NOT NULL DEFAULT 1000,
+        games INT NOT NULL DEFAULT 0,
+        logo VARCHAR(500) NULL,
+        icon VARCHAR(500) NULL,
+        synced_at BIGINT NULL,
+        KEY game_products_grp (grp, enabled, available, sort)
+      ) ${T}`,
+      // Each product's games, replaced on every catalog sync. search: lower-case letters and digits of the
+      // name and the code, so "sugar rush" finds Pragmatic's "vs20sugarrushx".
+      `CREATE TABLE IF NOT EXISTS game_catalog (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        product_id VARCHAR(40) NOT NULL,
+        code VARCHAR(120) NOT NULL,
+        name VARCHAR(160) NOT NULL,
+        names TEXT NULL,
+        type VARCHAR(30) NULL,
+        img VARCHAR(500) NULL,
+        rank_no INT NOT NULL DEFAULT 0,
+        search VARCHAR(255) NOT NULL DEFAULT '',
+        UNIQUE KEY game_code (product_id, code),
+        KEY game_product (product_id, rank_no)
+      ) ${T}`,
+      // Every provider transaction (bet, settle, refund, tip, reward, fishing move) and its state.
+      // bet/payout are what the provider reported; debited/credited are what really moved.
+      `CREATE TABLE IF NOT EXISTS game_txns (
+        id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        product_id VARCHAR(40) NOT NULL,
+        txn_id VARCHAR(120) NOT NULL,
+        round_id VARCHAR(120) NULL,
+        game_code VARCHAR(120) NULL,
+        play_info VARCHAR(255) NULL,
+        status VARCHAR(10) NOT NULL,
+        kind VARCHAR(8) NOT NULL,
+        bet BIGINT NOT NULL DEFAULT 0,
+        debited BIGINT NOT NULL DEFAULT 0,
+        payout BIGINT NOT NULL DEFAULT 0,
+        credited BIGINT NOT NULL DEFAULT 0,
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL,
+        UNIQUE KEY game_txn (product_id, txn_id),
+        KEY game_txn_round (product_id, user_id, round_id),
+        KEY game_txn_user (user_id, id),
+        KEY game_txn_created (created_at),
+        KEY game_txn_updated (updated_at)
+      ) ${T}`,
+      // Every change a game made to a member's balance, in order, for reconciliation.
+      // shortfall > 0: money a rollback or void should have taken back but the balance did not cover.
+      `CREATE TABLE IF NOT EXISTS game_moves (
+        id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        product_id VARCHAR(40) NOT NULL,
+        txn_id VARCHAR(120) NOT NULL,
+        action VARCHAR(16) NOT NULL,
+        amount BIGINT NOT NULL,
+        shortfall BIGINT NOT NULL DEFAULT 0,
+        balance_after BIGINT NOT NULL,
+        request_id VARCHAR(80) NULL,
+        created_at BIGINT NOT NULL,
+        KEY game_moves_user (user_id, id),
+        KEY game_moves_shortfall (shortfall, id),
+        KEY game_moves_created (created_at),
+        KEY game_moves_txn (txn_id)
+      ) ${T}`,
+      // Kickoff's catalog, players and credit transfers.
+      "DROP TABLE IF EXISTS kickoff_games",
+      "DROP TABLE IF EXISTS kickoff_providers",
+      "DROP TABLE IF EXISTS game_transfers",
+      "DROP TABLE IF EXISTS game_accounts",
+      // The back office's own Kickoff player (a sealed password).
+      "DELETE FROM settings WHERE `key` = 'kickoffCatalog'",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */
 export const APP_TABLES = [
-  "kickoff_games",
-  "kickoff_providers",
+  "game_moves",
+  "game_txns",
+  "game_catalog",
+  "game_products",
   "push_broadcasts",
   "push_outbox",
   "push_subscriptions",
@@ -734,13 +826,10 @@ export const APP_TABLES = [
   "bank_notices",
   "payment_events",
   "payment_gateways",
-  "lobby_games",
   "member_levels",
   "member_redemptions",
   "member_checkins",
   "game_daily_stats",
-  "game_transfers",
-  "game_accounts",
   "cashback_weekly",
   "line_messages",
   "line_contacts",

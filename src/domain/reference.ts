@@ -6,7 +6,7 @@ export type RequestKind = (typeof REQUEST_KINDS)[number];
 
 /**
  * "DP000123": a request's name before requests had numbers of their own (migration 27), made from its row
- * id. Lines written under it (the statement, Kickoff transfers, bank and point moves) carry the number now.
+ * id. Lines written under it (the statement, bank and point moves) carry the number now.
  */
 export const legacyRef = (kind: RequestKind, id: number) => `${kind}${String(id).padStart(6, "0")}`;
 
@@ -27,7 +27,7 @@ export function readLegacyRef(text: string): { kind: RequestKind; id: number } |
 
 /**
  * What a pasted reference can match: `forms`, the values a stored reference may equal (a UUID in both of
- * its forms; request numbers are UUIDs too); `refs`, what lines in the statement and Kickoff transfers may
+ * its forms; request numbers are UUIDs too); `refs`, what lines in the statement and money moves may
  * be named; and `legacy`, the request an old name (DP000123) stands for, whose lines carry its number now.
  */
 export function readReference(typed: string) {

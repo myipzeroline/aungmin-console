@@ -12,7 +12,7 @@ import { isSandboxKey } from "./rules";
  */
 
 const API = "https://api.zerogatepay.com";
-const USER_AGENT = "vittc/1.0";
+const USER_AGENT = "genz/1.0";
 const TIMEOUT_MS = 15_000;
 /** callbacks older or newer than this are refused (the gateway re-signs every retry) */
 const CALLBACK_SKEW_S = 300;

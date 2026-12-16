@@ -11,11 +11,9 @@ const jobs = vi.hoisted(() => {
     expireDeposits: ok(),
     sealAudit: ok(),
     run: ok(),
-    reconcileTransfers: fail(),
-    sweepToGame: ok(),
-    syncGameStats: ok(),
-    syncProviders: fail(),
-    syncGames: ok(),
+    syncIfDue: fail(),
+    syncGameStats: fail(),
+    promoteMembers: ok(),
   };
 });
 
@@ -27,9 +25,8 @@ vi.mock("@/server/db", () => ({
 }));
 vi.mock("./weekly-cashback", () => ({ payWeeklyCashback: jobs.payWeeklyCashback }));
 vi.mock("./game-stats", () => ({ payReferralCommission: jobs.payReferralCommission, syncGameStats: jobs.syncGameStats, SYNC_EVERY: 600_000 }));
-vi.mock("./game-wallet", () => ({ reconcileTransfers: jobs.reconcileTransfers, sweepToGame: jobs.sweepToGame }));
-vi.mock("@/server/kickoff", () => ({ kickoffReady: () => true }));
-vi.mock("./kickoff-catalog", () => ({ syncProviders: jobs.syncProviders, syncGames: jobs.syncGames, catalogEmpty: async () => true }));
+vi.mock("./game-sync", () => ({ syncIfDue: jobs.syncIfDue }));
+vi.mock("./levels", () => ({ promoteMembers: jobs.promoteMembers }));
 vi.mock("./finance", () => ({ expireDeposits: jobs.expireDeposits }));
 vi.mock("./employee-auth", () => ({ pruneEmployeeSessions: vi.fn(async () => {}) }));
 vi.mock("./ratelimit", () => ({ pruneRateLimits: vi.fn(async () => {}) }));
@@ -49,14 +46,11 @@ describe("scheduler tick", () => {
     expect(jobs.run).toHaveBeenCalled();
   });
 
-  it("keeps sweeping, copying the catalog and reading reports when the Kickoff reconcile and provider list fail", async () => {
+  it("sums the daily figures and lifts VIP levels when the catalog sync and the figures fail", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(gameTick(Date.now())).resolves.toBeUndefined();
-    expect(jobs.reconcileTransfers).toHaveBeenCalled();
-    expect(jobs.sweepToGame).toHaveBeenCalled();
-    expect(jobs.syncProviders).toHaveBeenCalled();
-    // An empty catalog is copied on the first tick.
-    expect(jobs.syncGames).toHaveBeenCalled();
+    expect(jobs.syncIfDue).toHaveBeenCalled();
     expect(jobs.syncGameStats).toHaveBeenCalled();
+    expect(jobs.promoteMembers).toHaveBeenCalled();
   });
 });

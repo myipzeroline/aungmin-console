@@ -82,7 +82,7 @@ export async function saveImage(
 }
 
 type Cached = { bytes: Buffer; type: string; kind: MediaKind; ownerId: number | null };
-const hot = ((globalThis as unknown as { __chokprathanMedia?: Map<string, Cached> }).__chokprathanMedia ??= new Map());
+const hot = ((globalThis as unknown as { __genzMedia?: Map<string, Cached> }).__genzMedia ??= new Map());
 let hotBytes = 0;
 const HOT_LIMIT = 32 * 1024 * 1024;
 

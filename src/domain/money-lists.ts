@@ -17,7 +17,7 @@ export type DepositView = (typeof DEPOSIT_VIEWS)[number];
 /** Withdrawals: waiting to be paid, all, paid, refused. */
 export const WITHDRAWAL_VIEWS = ["pending", "all", "paid", "rejected"] as const;
 export type WithdrawalView = (typeof WITHDRAWAL_VIEWS)[number];
-/** Every money movement, or one kind: members' wallets, Kickoff transfers, the website's bank accounts, points. */
+/** Every money movement, or one kind: members' wallets, game transactions (AMB), the website's bank accounts, points. */
 export const MOVE_KINDS = ["all", "wallet", "game", "bank", "points"] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 
@@ -233,8 +233,8 @@ export function withdrawalWhere(f: MoneyList<WithdrawalView>): Where {
 /* ---------- every money movement ---------- */
 
 /**
- * The all-transactions report's parts over the period: members' wallets `t` (with `u`), Kickoff transfers
- * `g` (with `u`), the website's bank accounts `m` (with accounts `a`), and points `p` (with `u`); null for a
+ * The all-transactions report's parts over the period: members' wallets `t` (with `u`), what games did to
+ * members' balances `g` (game_moves, with `u`), the website's bank accounts `m` (with accounts `a`), and points `p` (with `u`); null for a
  * kind not shown. A search looks at members, references and notes as typed, and at an amount either way.
  */
 export function allWhere(f: MoneyList<MoveKind>): Record<Exclude<MoveKind, "all">, Where | null> {
@@ -242,7 +242,7 @@ export function allWhere(f: MoneyList<MoveKind>): Record<Exclude<MoveKind, "all"
     f.view !== "all" && f.view !== kind ? null : join([base, inRange(time, f.range), searchEitherWay(f.search, amount, cols)]);
   return {
     wallet: part("wallet", "t.created_at", "u.is_simulated = 0", "t.amount", ["u.name", "u.phone", "t.ref", "t.note"]),
-    game: part("game", "g.created_at", "u.is_simulated = 0", "g.amount", ["u.name", "u.phone", "g.order_id", "g.ref", "g.username"]),
+    game: part("game", "g.created_at", "u.is_simulated = 0", "g.amount", ["u.name", "u.phone", "g.txn_id", "g.product_id", "g.request_id"]),
     bank: part("bank", "m.created_at", null, "m.amount", ["m.ref", "m.note", "a.account_no", "a.account_name"]),
     points: part("points", "p.created_at", "u.is_simulated = 0", "p.amount", ["u.name", "u.phone", "p.ref", "p.note"]),
   };
@@ -259,7 +259,7 @@ function searchEitherWay(raw: string, amountCol: string, cols: string[]): Where 
     parts.push(`${amountCol} = ? OR ${amountCol} = ?`);
     params.push(amount, -amount);
   }
-  // A UUID is looked for in both of its forms: Kickoff orders are stored without hyphens, request numbers with.
+  // A UUID is looked for in both of its forms: some systems store it without hyphens, request numbers have them.
   for (const c of cols) {
     for (const form of uuidForms(s)) {
       parts.push(`${c} LIKE ?`);

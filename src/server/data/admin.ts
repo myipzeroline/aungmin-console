@@ -22,13 +22,13 @@ import { auditIntegrity } from "@/server/services/audit";
 import { bankMoves, listBankAccounts } from "@/server/services/banks";
 import { getEmployee, loginUrl, needsTotpSetup, requireEmployee } from "@/server/session";
 import { redirect } from "next/navigation";
-import { gameSecretReady } from "@/server/game-secret";
-import { redact } from "@/domain/redact";
-import { kickoffConfig, kickoffHidden, playerInfo } from "@/server/kickoff";
+import { ambUsername, CATEGORIES, isCategory, type Category } from "@/domain/game-products";
+import { ambCallbackUrl, ambPrefix, ambStatus } from "@/server/amb";
 import { lastStatsSync } from "@/server/services/game-stats";
-import type { TransferRow } from "@/server/services/game-wallet";
 import { memberLevel } from "@/server/services/levels";
-import { catalogState, providerRows } from "@/server/services/kickoff-providers";
+import { adminProduct, listGameProducts } from "@/server/services/game-products";
+import { gameHistory } from "@/server/data/game-history";
+import { getLang } from "@/i18n/rsc";
 import { cdnReady } from "@/server/cdn";
 import { listContacts } from "@/server/line/records";
 
@@ -92,7 +92,6 @@ export async function getMembers({ q: search, status, sort, limit, page }: Membe
     bank_code: string | null;
     bank_account: string | null;
     bank_name: string | null;
-    game_username: string | null;
   };
   // When a member's details last changed, and the staff member who changed them (none: the member did).
   const changed = {
@@ -103,8 +102,7 @@ export async function getMembers({ q: search, status, sort, limit, page }: Membe
   const read = (updated: string) =>
     q<ListRow>(
       `SELECT u.id, u.phone, u.name, u.status, u.balance, u.created_at, u.last_login_at, ${updated}, u.bank_code, u.bank_account, u.bank_name,
-              (SELECT SUM(s.bets) FROM game_daily_stats s WHERE s.user_id = u.id) AS bets,
-              (SELECT g.username FROM game_accounts g WHERE g.user_id = u.id) AS game_username
+              (SELECT SUM(s.bets) FROM game_daily_stats s WHERE s.user_id = u.id) AS bets
        FROM users u WHERE ${where} ${status === "all" ? "" : `AND ${kind} = ?`}
        ORDER BY ${MEMBER_ORDER[sort]}, u.id DESC LIMIT ? OFFSET ?`,
       ...params,
@@ -140,8 +138,8 @@ export async function getMembers({ q: search, status, sort, limit, page }: Membe
       no: first + i + 1,
       phone: view.phone(r.phone),
       blocked: blocked.has(r.id),
-      /** the Kickoff player name, or null before the member has one */
-      gameUser: r.game_username,
+      /** the member's player name at AMB (made by the aggregator on their first game) */
+      gameUser: ambUsername(ambPrefix(), r.id),
     })),
     counts,
     total,
@@ -184,7 +182,7 @@ export async function getMember(userId: number) {
   );
   if (!user) return null;
   const since = addDays(dayKey(Date.now()), -29);
-  const [totals, money, days, tx, upline, adjustments, closedBy, account, transfers] = await Promise.all([
+  const [totals, money, days, tx, upline, adjustments, closedBy, openBets] = await Promise.all([
     q1<{ bets: number | null; house: number | null; n: number }>(
       "SELECT SUM(bets) AS bets, SUM(house_win) AS house, COUNT(*) AS n FROM game_daily_stats WHERE user_id = ?",
       userId,
@@ -228,21 +226,24 @@ export async function getMember(userId: number) {
       userId,
     ),
     user.closed_by ? q1<{ name: string }>("SELECT COALESCE(username, name) AS name FROM employees WHERE id = ?", user.closed_by) : Promise.resolve(undefined),
-    q1<{ username: string; status: "active" | "disabled"; created_at: number }>("SELECT username, status, created_at FROM game_accounts WHERE user_id = ?", userId),
-    q<TransferRow & { staff: string | null }>(
-      `SELECT t.*, COALESCE(s.username, s.name) AS staff FROM game_transfers t LEFT JOIN employees s ON s.id = t.actor_id
-       WHERE t.user_id = ? ORDER BY t.id DESC LIMIT 20`,
-      userId,
+    // Stakes taken from the balance that no game has settled, refunded or voided yet.
+    tolerateMissingTable(
+      () =>
+        q1<{ n: number; stake: number | null }>(
+          "SELECT COUNT(*) AS n, SUM(debited) AS stake FROM game_txns WHERE user_id = ? AND status IN ('OPEN','WAITING') AND debited > 0",
+          userId,
+        ),
+      undefined,
     ),
   ]);
   const view = contactView(viewer);
-  const [points, pointRule, blocks, live, level, lastChange, editRows] = await Promise.all([
+  const [points, pointRule, blocks, history, level, lastChange, editRows] = await Promise.all([
     pointsOf(userId, 50),
     getSetting("points"),
     // Checked on the real details, before anything is masked for this viewer.
     blocksFor({ phone: user.phone, bankCode: user.bank_code, bankAccount: user.bank_account, name: user.name, bankName: user.bank_name }),
-    // The credit in the game, asked live (a slow or failing Kickoff only blanks this box).
-    account ? liveGameUser(account.username) : Promise.resolve(null),
+    // The latest game transactions (what AMB's callbacks did to the balance), game names in the page's language.
+    getLang().then((lang) => gameHistory(userId, lang)),
     // The VIP level (null while levels are off; the table may not exist before its migration ran).
     tolerateMissingTable(() => memberLevel(userId), null),
     // When the details last changed and who changed them (no staff: the member did); columns of migration 25.
@@ -282,28 +283,14 @@ export async function getMember(userId: number) {
     points: points.points,
     pointMoves: points.moves.map((m) => ({ ...m, before: Number(m.balance_after) - Number(m.amount) })),
     pointRule,
-    /** the member's Kickoff account, with the credit in it when Kickoff answered */
-    game: account
-      ? {
-          username: account.username,
-          status: account.status,
-          createdAt: Number(account.created_at),
-          live: live && "user" in live ? live.user : null,
-          error: live && "error" in live ? live.error : null,
-        }
-      : null,
-    transfers: transfers.map((t) => ({
-      id: Number(t.id),
-      orderId: t.order_id,
-      amount: Number(t.amount),
-      reason: t.reason,
-      status: t.status,
-      message: redact(t.message, kickoffHidden()),
-      gameBalance: t.game_balance === null ? null : Number(t.game_balance),
-      createdAt: Number(t.created_at),
-      staff: t.staff,
-    })),
-    /** the last 30 days of play, from Kickoff's reports */
+    /** the member at AMB: their player name, stakes still in play, and their latest game transactions */
+    game: {
+      username: ambUsername(ambPrefix(), userId),
+      openBets: Number(openBets?.n ?? 0),
+      openStake: Number(openBets?.stake ?? 0),
+      history,
+    },
+    /** the last 30 days of play, summed from the games' transactions */
     days: days.map((d) => ({ day: d.day_key, bets: Number(d.bets), houseWin: Number(d.house_win) })),
     /** blocklist entries this member matches; phone and account shown only to members.contact */
     blocks: blocks.map((b) => ({
@@ -334,22 +321,12 @@ export async function getMember(userId: number) {
       close: can(viewer, "members.delete"),
       points: can(viewer, "members.points"),
       block: can(viewer, "members.block"),
-      /** create the member's Kickoff player, push credit into it, settle transfers */
+      /** see the game providers page */
       game: can(viewer, "games.manage"),
       /** editors without this see blank phone/account fields ("keep") instead of the full values */
       contact: can(viewer, "members.contact"),
     },
   };
-}
-
-/** Kickoff's answer for one player, never throwing: a page must render while Kickoff is slow or down (6 s at most). */
-async function liveGameUser(username: string): Promise<{ user: { balance: number } } | { error: string } | null> {
-  try {
-    const user = await playerInfo(username, { timeoutMs: 6_000 });
-    return user ? { user: { balance: user.balance } } : { error: "missing" };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message.slice(0, 120) : "error" };
-  }
 }
 
 export async function getAdminContent() {
@@ -381,18 +358,6 @@ export async function getAdminContent() {
     promotions: promotions.map(({ i18n, ...p }) => ({ ...p, away_days: Number(p.away_days ?? 0), i18n: json.parse<Record<string, Record<string, string>>>(i18n, {}) })),
     vouchers,
   };
-}
-
-/** The member site's lobby games (and whether new pictures go to the CDN). */
-/** The lobby page: Kickoff's providers with staff's choices, and how much of the catalog is copied. */
-export async function getAdminLobby() {
-  await requireEmployee("content.manage");
-  await io();
-  const [providers, state] = await Promise.all([
-    tolerateMissingTable<Awaited<ReturnType<typeof providerRows>> | null>(() => providerRows(), null),
-    tolerateMissingTable(() => catalogState(), { providers: 0, games: 0, syncedAt: null }),
-  ]);
-  return { providers: providers ?? [], ready: providers !== null, configured: !!kickoffConfig(), state, cdn: cdnReady() };
 }
 
 /** The ticker page: its settings, with the messages as the home page shows them (the old announcement until the first save). */
@@ -582,67 +547,75 @@ export async function getAdminActivities() {
   return { settings, pointRule: rule, ready };
 }
 
+type GameSum = { n: number; bets: number; paid: number };
+
 /**
- * The Kickoff page: whether the connection is configured and answering, the agent's credit, transfers
- * that need a look (unanswered, refused), the latest transfers, and play per day from the reports.
+ * The games page (AMB SuperAPI, seamless): the connection, the callback URL to register at AMB, every
+ * provider with staff's choices, what the games took and paid today and this week by lobby tab, the days
+ * summed for the reports, and the shortfalls (money a rollback or void could not take back).
  */
-export async function getAdminGame() {
+export async function getAdminGames() {
   const viewer = await requireEmployee("games.manage");
   await io();
   const now = Date.now();
-  const configured = !!kickoffConfig();
+  const today = dayStartMs(dayKey(now));
+  const week = today - 6 * 86_400_000;
   const since = addDays(dayKey(now), -13);
-  const [catalog, open, recent, daily, accounts, sync, todayMoves] = await Promise.all([
-    tolerateMissingTable(() => catalogState(), { providers: 0, games: 0, syncedAt: null }),
-    q<TransferRow & { name: string; phone: string | null }>(
-      `SELECT t.*, u.name, u.phone FROM game_transfers t JOIN users u ON u.id = t.user_id
-       WHERE t.status IN ('pending','unknown') OR (t.status IN ('failed','returned') AND t.created_at >= ?)
-       ORDER BY t.id DESC LIMIT 50`,
-      now - 7 * 86_400_000,
-    ),
-    q<TransferRow & { name: string; phone: string | null; staff: string | null }>(
-      `SELECT t.*, u.name, u.phone, COALESCE(s.username, s.name) AS staff FROM game_transfers t JOIN users u ON u.id = t.user_id
-       LEFT JOIN employees s ON s.id = t.actor_id ORDER BY t.id DESC LIMIT 50`,
+  type Sum = { grp: string | null; category: string | null; n: number; bets: number | null; paid: number | null };
+  const sums = (from: number) =>
+    tolerateMissingTable(
+      () =>
+        q<Sum>(
+          `SELECT p.grp, p.category, COUNT(*) AS n,
+                  SUM(CASE WHEN t.status IN ('REFUND','REJECT','VOID') THEN 0 ELSE t.debited END) AS bets,
+                  SUM(CASE WHEN t.status IN ('REFUND','REJECT','VOID') THEN 0 ELSE t.credited END) AS paid
+           FROM game_txns t LEFT JOIN game_products p ON p.product_id = t.product_id
+           WHERE t.created_at >= ? GROUP BY p.grp, p.category`,
+          from,
+        ),
+      [],
+    );
+  const [products, dayRows, weekRows, shortfalls, daily, sync] = await Promise.all([
+    listGameProducts(),
+    sums(today),
+    sums(week),
+    tolerateMissingTable(
+      () =>
+        q<{ id: number; user_id: number; product_id: string; txn_id: string; action: string; shortfall: number; created_at: number; name: string; phone: string | null }>(
+          `SELECT m.id, m.user_id, m.product_id, m.txn_id, m.action, m.shortfall, m.created_at, u.name, u.phone
+           FROM game_moves m JOIN users u ON u.id = m.user_id WHERE m.shortfall > 0 ORDER BY m.id DESC LIMIT 20`,
+        ),
+      [],
     ),
     q<{ day_key: string; players: number; bets: number | null; house: number | null }>(
-      `SELECT day_key, COUNT(*) AS players, SUM(bets) AS bets, SUM(house_win) AS house FROM game_daily_stats
+      `SELECT day_key, SUM(bets > 0) AS players, SUM(bets) AS bets, SUM(house_win) AS house FROM game_daily_stats
        WHERE day_key >= ? GROUP BY day_key ORDER BY day_key DESC`,
       since,
     ),
-    q1<{ n: number; disabled: number | null }>("SELECT COUNT(*) AS n, SUM(status = 'disabled') AS disabled FROM game_accounts"),
     lastStatsSync(),
-    q1<{ into: number | null; out: number | null }>(
-      `SELECT SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END) AS \`into\`, SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END) AS \`out\`
-       FROM game_transfers WHERE status = 'done' AND created_at >= ?`,
-      dayStartMs(dayKey(now)),
-    ),
   ]);
   const view = contactView(viewer);
-  const shape = (t: TransferRow & { name: string; phone: string | null; staff?: string | null }) => ({
-    id: Number(t.id),
-    orderId: t.order_id,
-    userId: t.user_id,
-    name: t.name,
-    phone: view.phone(t.phone),
-    username: t.username,
-    amount: Number(t.amount),
-    reason: t.reason,
-    status: t.status,
-    code: t.code,
-    message: redact(t.message, kickoffHidden()),
-    checks: Number(t.checks),
-    createdAt: Number(t.created_at),
-    staff: t.staff ?? null,
-  });
+  const shape = (rows: Sum[]) => {
+    const by = Object.fromEntries(CATEGORIES.map((k) => [k, { n: 0, bets: 0, paid: 0 }])) as Record<Category, GameSum>;
+    for (const r of rows) {
+      const k: Category = isCategory(r.category) ? r.category : isCategory(r.grp) ? r.grp : "slot";
+      by[k].n += Number(r.n);
+      by[k].bets += Number(r.bets ?? 0);
+      by[k].paid += Number(r.paid ?? 0);
+    }
+    return by;
+  };
   return {
-    configured,
-    secretReady: gameSecretReady(),
-    catalog,
-    accounts: { total: Number(accounts?.n ?? 0), disabled: Number(accounts?.disabled ?? 0) },
-    today: { into: Number(todayMoves?.into ?? 0), out: Number(todayMoves?.out ?? 0) },
+    connection: ambStatus(),
+    callbackUrl: ambCallbackUrl(process.env.MEMBER_SITE_URL),
+    ready: products !== null,
+    cdn: cdnReady(),
+    lastSync: products?.reduce<number | null>((m, p) => (p.synced_at && (!m || Number(p.synced_at) > m) ? Number(p.synced_at) : m), null) ?? null,
+    products: (products ?? []).map(adminProduct),
+    today: shape(dayRows),
+    week: shape(weekRows),
+    shortfalls: shortfalls.map((s) => ({ ...s, id: Number(s.id), shortfall: Number(s.shortfall), created_at: Number(s.created_at), phone: view.phone(s.phone) })),
     sync,
-    open: open.map(shape),
-    recent: recent.map(shape),
     daily: daily.map((d) => ({ day: d.day_key, players: Number(d.players), bets: Number(d.bets ?? 0), houseWin: Number(d.house ?? 0) })),
   };
 }

@@ -26,6 +26,10 @@ export const IMAGE_PROFILES = {
   popup: { box: [1080, 1620], format: "webp", quality: 85, min: [300, 150] },
   // Payment-gateway logos: small, shown in a square beside the method on the member's deposit tab.
   gatewayLogo: { box: [256, 256], format: "webp", quality: 90, min: [64, 64] },
+  // Game providers (the games page): a wide logo, and a square icon the member site's lobby shows first.
+  gameLogo: { box: [320, 160], format: "webp", quality: 90, min: [64, 64] },
+  // Not forced square: some provider icons are a pixel off.
+  gameIcon: { box: [256, 256], format: "webp", quality: 90, min: [64, 64] },
 } as const satisfies Record<string, Profile>;
 
 export type ImageProfile = keyof typeof IMAGE_PROFILES;

@@ -5,6 +5,7 @@ import { shortId } from "@/domain/reference";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Badge, Money, type BadgeTone } from "@/components/ui/primitives";
 import type { Dict } from "@/i18n/dictionaries";
+import { formatBaht } from "@/core/rules/money";
 import { fmt, formatNumber, formatStamp } from "@/i18n/format";
 import type { AllMoves } from "@/server/data/money";
 
@@ -12,8 +13,6 @@ type Row = AllMoves["rows"][number];
 
 const KIND_TONE: Record<Row["source"], BadgeTone> = { wallet: "brand", game: "neutral", bank: "outline", points: "gold" };
 
-/** Into the game, unless it is a withdrawal taking credit out of it. */
-export const gameOut = (reason: string) => reason === "withdraw";
 
 /** What a movement was, in the viewer's words: its part of the system and its own kind. */
 export function moveLabel(r: Pick<Row, "source" | "kind" | "wallet" | "status">, t: Dict): { part: string; kind: string; detail: string | null } {
@@ -26,13 +25,13 @@ export function moveLabel(r: Pick<Row, "source" | "kind" | "wallet" | "status">,
         detail: r.wallet ? (t.admin.ops.ledger.wallets[r.wallet as keyof Dict["admin"]["ops"]["ledger"]["wallets"]] ?? r.wallet) : null,
       };
     case "game": {
+      // A game move: its action (bet, settle ...); `status` is a shortfall in satang when one was left.
       const g = t.admin.content.games;
+      const short = r.status && /^\d+$/.test(r.status) ? Number(r.status) : 0;
       return {
         part: al.kinds.game,
-        kind: g.reasons[r.kind as keyof typeof g.reasons] ?? r.kind,
-        detail: [gameOut(r.kind) ? al.gameOut : al.gameIn, r.status ? (g.status[r.status as keyof typeof g.status] ?? r.status) : null]
-          .filter(Boolean)
-          .join(" · "),
+        kind: (g.actions as Record<string, string>)[r.kind] ?? r.kind,
+        detail: short > 0 ? fmt(g.shortfall, { amount: formatBaht(short, { decimals: "auto" }) }) : null,
       };
     }
     case "bank":
@@ -69,7 +68,7 @@ export function MovesTable({ d, t }: { d: AllMoves; t: Dict }) {
         {d.rows.map((r, i) => {
           const label = moveLabel(r, t);
           const points = r.source === "points";
-          const signed = r.source === "game" ? (gameOut(r.kind) ? -r.amount : r.amount) : r.amount;
+          const signed = r.amount;
           return (
             <tr key={r.key}>
               <NoCell no={first + i + 1} />

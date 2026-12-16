@@ -3,13 +3,12 @@ import { placings, type TournamentSettings } from "@/domain/activities";
 import { WEEK_GRACE_MS } from "@/domain/weekly-cashback";
 import { addDays, dayStartMs } from "@/core/rules/time";
 import { q, q1, run, tolerateMissingTable, tx } from "@/server/db";
-import { pushToGame } from "./game-wallet";
 import { getSetting } from "./settings";
 import { move } from "./wallet";
 
 /**
- * The weekly tournament's money side. Standings come from the daily stats copied from Kickoff's reports.
- * A week is settled by staff once it is over (and past the grace that lets the last report arrive): its
+ * The weekly tournament's money side. Standings come from the daily stats summed from the games' transactions.
+ * A week is settled by staff once it is over (and past the grace that lets late settlements arrive): its
  * places are written with the prizes as they are then, and each is then paid or skipped once, by staff.
  */
 
@@ -35,7 +34,7 @@ export async function standings(weekKey: string, t: Pick<TournamentSettings, "pr
   return places.map((p) => ({ ...p, name: byId.get(p.userId)?.name ?? "", phone: byId.get(p.userId)?.phone ?? null }));
 }
 
-/** When a week can be settled: it is over, and Kickoff's report for its Sunday has had time to arrive. */
+/** When a week can be settled: it is over, and the bets of its Sunday have had time to settle. */
 export const settleFrom = (weekKey: string) => dayStartMs(addDays(weekKey, 7)) + WEEK_GRACE_MS;
 
 export type Result = Placing & { id: number; week: string; status: "pending" | "paid" | "skipped"; note: string | null; decidedAt: number | null; staff: string | null };
@@ -114,8 +113,8 @@ export async function settleWeek(weekKey: string, actorId: number, now = Date.no
 }
 
 /**
- * Pay one settled place: the prize into the member's wallet as an activity prize (with its turnover), then
- * on into Kickoff. The row moves from pending to paid in the same transaction, so it pays once.
+ * Pay one settled place: the prize into the member's main balance as an activity prize (with its turnover),
+ * playable at once. The row moves from pending to paid in the same transaction, so it pays once.
  */
 export async function payPlace(id: number, actorId: number, now = Date.now()): Promise<{ ok: true; userId: number; prize: number; week: string; rank: number } | { ok: false; error: "gone" | "inactive" }> {
   const paid = await tx(async () => {
@@ -133,8 +132,6 @@ export async function payPlace(id: number, actorId: number, now = Date.now()): P
     if (Number(r.turnover_x) > 0) await run("UPDATE users SET turnover_required = turnover_required + ? WHERE id = ?", prize * Number(r.turnover_x), userId);
     return { ok: true as const, userId, prize, week: r.week_key, rank: Number(r.place) };
   });
-  // Into the game now; if Kickoff does not take it, the sweep tries again later.
-  if (paid.ok) await pushToGame(paid.userId, { reason: "reward", actorId, now }).catch((error) => console.error("[tournament] push failed", error instanceof Error ? error.message : error));
   return paid;
 }
 

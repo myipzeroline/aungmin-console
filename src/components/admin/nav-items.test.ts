@@ -122,7 +122,7 @@ describe("the back-office menu: main menus with their pages", () => {
   test("a closed main menu still shows how many items wait inside it", () => {
     const money = visibleSections(["/deposits", "/withdrawals", "/transactions"]).find((s) => s.key === "money")!;
     expect(sectionBadge(money, { deposits: 3, withdrawals: 1, game: 2 })).toBe(4);
-    const games = visibleSections(["/games", "/lobby"]).find((s) => s.key === "games")!;
+    const games = visibleSections(["/games"]).find((s) => s.key === "games")!;
     expect(sectionBadge(games, { deposits: 3, withdrawals: 1, game: 2 })).toBe(2);
     expect(sectionBadge(games, null)).toBe(0);
   });

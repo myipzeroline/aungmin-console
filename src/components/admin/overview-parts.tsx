@@ -37,7 +37,7 @@ type Job = { key: string; label: string; href: string | null; value: string; sub
 
 /**
  * What waits for staff right now, whatever the period: one cell per job the viewer may do, yellow while
- * something waits, each opening the page where it is done; and the Kickoff agent's credit beside them.
+ * something waits, each opening the page where it is done.
  */
 export function TodoStrip({ d, t }: { d: Overview; t: Dict }) {
   const ov = t.admin.dashboard.overview;

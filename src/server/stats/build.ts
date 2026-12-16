@@ -6,7 +6,7 @@ import type { BuiltSpan, DayStats, UserDay } from "./types";
 
 /**
  * Builds summary documents from MariaDB, grouped by Bangkok day (or hour) so a finished day can be
- * stored and summed later. Game figures are per day only (Kickoff reports days, not hours).
+ * stored and summed later. Game figures are per day only (they are summed per day, not per hour).
  */
 
 const DK = (col: string) => `((${col} + ${BKK_OFFSET_MS}) DIV ${DAY})`;
@@ -130,7 +130,7 @@ export async function buildSpan(from: number, to: number, now = Date.now()): Pro
   return { days: [...days.values()], users: [...users.values()] };
 }
 
-/** Days to rebuild because Kickoff's figures for them were read again since `sinceMs`. */
+/** Days to rebuild because their game figures were summed again (and changed) since `sinceMs`. */
 export async function changedDays(sinceMs: number): Promise<number[]> {
   const rows = await q<{ day_key: string }>("SELECT DISTINCT day_key FROM game_daily_stats WHERE synced_at >= ?", sinceMs);
   return rows.map((r) => dayOfKey(r.day_key));

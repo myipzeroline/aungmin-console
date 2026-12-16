@@ -121,7 +121,7 @@ export async function updateMember(
 export type CloseResult = { ok: true } | { ok: false; error: "notFound" | "already" } | { ok: false; blockers: CloseBlocker[] };
 
 /** "Delete" in the back office: the account closes, every record stays, and the phone and bank account stay reserved. */
-export async function closeMember(userId: number, reason: string, actor: Actor, gameCredit: number | null, now = Date.now()): Promise<CloseResult> {
+export async function closeMember(userId: number, reason: string, actor: Actor, now = Date.now()): Promise<CloseResult> {
   return tx(async (): Promise<CloseResult> => {
     // The wallet row lock also waits out any withdrawal being placed right now.
     const u = await q1<{ status: string; balance: number; cashback_balance: number; affiliate_balance: number }>(
@@ -131,7 +131,7 @@ export async function closeMember(userId: number, reason: string, actor: Actor, 
     if (!u) return { ok: false, error: "notFound" };
     if (u.status === "closed") return { ok: false, error: "already" };
     const open = await q1<{ b: number; d: number; w: number }>(
-      `SELECT (SELECT COUNT(*) FROM game_transfers WHERE user_id = ? AND status IN ('pending','unknown')) AS b,
+      `SELECT (SELECT COUNT(*) FROM game_txns WHERE user_id = ? AND status IN ('OPEN','WAITING') AND debited > 0) AS b,
               (SELECT COUNT(*) FROM deposits WHERE user_id = ? AND status IN ('awaiting','pending')) AS d,
               (SELECT COUNT(*) FROM withdrawals WHERE user_id = ? AND status = 'pending') AS w`,
       userId,
@@ -142,8 +142,7 @@ export async function closeMember(userId: number, reason: string, actor: Actor, 
       balance: Number(u.balance),
       cashback: Number(u.cashback_balance),
       affiliate: Number(u.affiliate_balance),
-      gameCredit,
-      openTransfers: Number(open?.b ?? 0),
+      openBets: Number(open?.b ?? 0),
       openDeposits: Number(open?.d ?? 0),
       pendingWithdrawals: Number(open?.w ?? 0),
     });

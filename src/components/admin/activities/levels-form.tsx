@@ -13,7 +13,7 @@ const pct = (bp: number) => String(bp / 100);
 const toBp = (v: string) => Math.round((Number(v.replace(/[^\d.]/g, "")) || 0) * 100);
 
 /**
- * VIP levels: tiers by lifetime Kickoff wagers, each with its weekly cashback rate, daily withdrawal
+ * VIP levels: tiers by lifetime game wagers, each with its weekly cashback rate, daily withdrawal
  * limit and a bonus paid once on reaching it. The member site shows the same tiers.
  */
 export function LevelsForm({ initial }: { initial: LevelSettings }) {

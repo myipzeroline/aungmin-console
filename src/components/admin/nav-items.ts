@@ -27,7 +27,6 @@ type ItemKey =
   | "line"
   | "chats"
   | "games"
-  | "lobby"
   | "members"
   | "blocklist"
   | "deposits"
@@ -68,7 +67,7 @@ export type Item = {
 };
 /** A main menu: its icon, and the pages under it (just one: the main menu is that page's link). */
 export type Section = { key: SectionKey; icon: LucideIcon; items: Item[] };
-/** What waits: deposits to check (with money in from LINE to review), withdrawals to pay, Kickoff transfers to look at. */
+/** What waits: deposits to check (with money in from LINE to review), withdrawals to pay, game money not fully taken back. */
 export type Badges = { deposits: number; withdrawals: number; game: number };
 
 /**
@@ -128,8 +127,8 @@ export const NAV: Section[] = [
     key: "games",
     icon: Gamepad2,
     items: [
+      // The game providers (AMB SuperAPI): switches, tabs, logos, the catalog, and what the games took and paid
       { href: "/games", key: "games", need: "games.manage", badge: "game" },
-      { href: "/lobby", key: "lobby", need: "content.manage" },
     ],
   },
   {

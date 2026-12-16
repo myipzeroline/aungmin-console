@@ -7,14 +7,13 @@ import type { Dict } from "@/i18n/dictionaries";
 import { fmt, formatStamp } from "@/i18n/format";
 import type { Lookup } from "@/server/data/lookup";
 
-const TRANSFER_TONE: Record<string, BadgeTone> = { pending: "warning", unknown: "warning", done: "success", failed: "danger", returned: "outline" };
 const DEPOSIT_TONE: Record<string, BadgeTone> = { awaiting: "brand", pending: "warning", approved: "success", rejected: "danger", expired: "neutral" };
 const WITHDRAWAL_TONE: Record<string, BadgeTone> = { pending: "warning", approved: "success", rejected: "danger" };
 
 /** The lookup's search box and what the reference stands for (see lookupReference). */
 export function LookupView({ found, t }: { found: Lookup; t: Dict }) {
   const lk = t.admin.ops.lookup;
-  const nothing = found.transfers.length + found.deposits.length + found.withdrawals.length + found.ledger.length === 0;
+  const nothing = found.gameMoves.length + found.deposits.length + found.withdrawals.length + found.ledger.length === 0;
   return (
     <div className="flex flex-col gap-6">
       <form method="get" role="search" className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-4">
@@ -33,41 +32,38 @@ export function LookupView({ found, t }: { found: Lookup; t: Dict }) {
         <Card className="px-4 py-10 text-center text-sm text-ink-2">{fmt(lk.none, { q: found.query })}</Card>
       )}
 
-      {found.transfers.map((x) => (
-        <Record key={`t${x.id}`} title={lk.transfer} badge={<Badge tone={TRANSFER_TONE[x.status] ?? "outline"}>{t.admin.content.games.status[x.status as keyof Dict["admin"]["content"]["games"]["status"]] ?? x.status}</Badge>}>
+      {found.gameMoves.map((x) => (
+        <Record
+          key={`g${x.id}`}
+          title={lk.gameMove}
+          badge={<Badge tone={x.shortfall > 0 ? "danger" : x.amount >= 0 ? "success" : "neutral"}>{(t.admin.content.games.actions as Record<string, string>)[x.action] ?? x.action}</Badge>}
+        >
           <Fact label={lk.reference} wide>
-            <span className="font-mono text-xs break-all">{x.order_id}</span>
+            <span className="font-mono text-xs break-all">{x.txn_id}</span>
           </Fact>
           <Fact label={lk.member}>
             <Who found={found} id={x.user_id} name={x.name} phone={x.phone} />
           </Fact>
           <Fact label={lk.amount}>
-            <Money satang={Math.abs(x.amount)} />
+            <Money satang={x.amount} sign />
           </Fact>
-          <Fact label={lk.direction}>{x.amount >= 0 ? lk.intoGame : lk.outOfGame}</Fact>
-          <Fact label={lk.reason}>{t.admin.content.games.reasons[x.reason as keyof Dict["admin"]["content"]["games"]["reasons"]] ?? x.reason}</Fact>
-          <Fact label={lk.gameUser}>
-            <span className="font-mono text-xs">{x.username}</span>
+          <Fact label={lk.after}>
+            <Money satang={x.balance_after} />
           </Fact>
-          {x.ref && (
+          <Fact label={lk.product}>
+            <span className="font-mono text-xs">{x.product_id}</span>
+          </Fact>
+          {x.shortfall > 0 && (
+            <Fact label={lk.shortfall}>
+              <Money satang={x.shortfall} className="text-danger" />
+            </Fact>
+          )}
+          {x.request_id && (
             <Fact label={lk.source}>
-              {x.ref.toUpperCase() === found.query.toUpperCase() ? (
-                <span className="font-mono text-xs">{x.ref}</span>
-              ) : (
-                <Link href={`/lookup?q=${encodeURIComponent(x.ref)}`} className="font-mono text-xs text-brand hover:underline">
-                  {x.ref}
-                </Link>
-              )}
+              <span className="font-mono text-xs break-all">{x.request_id}</span>
             </Fact>
           )}
           <Fact label={lk.created}>{formatStamp(x.created_at)}</Fact>
-          <Fact label={lk.finished}>{x.finished_at ? formatStamp(x.finished_at) : "-"}</Fact>
-          {(x.message || x.code !== null) && (
-            <Fact label={lk.answer}>
-              {[x.code !== null ? `#${x.code}` : null, x.message].filter(Boolean).join(" · ")}
-            </Fact>
-          )}
-          {x.staff && <Fact label={lk.staff}>{x.staff}</Fact>}
         </Record>
       ))}
 

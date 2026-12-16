@@ -6,13 +6,13 @@ import { q, q1, run, tx } from "@/server/db";
 /**
  * Request numbers (migration 27): every deposit, withdrawal, wheel spin and reward redemption carries a
  * UUIDv7 in `ref`, given when the row is made (here, and on the member site), and every line written for
- * it (the statement, Kickoff transfers, bank and point moves) is named by it. Rows the code from before
+ * it (the statement, bank and point moves) is named by it. Rows the code from before
  * wrote have none; they are numbered here, and the lines written under their old names (DP000123) renamed.
  */
 
 const TABLE: Record<RequestKind, string> = { DP: "deposits", WD: "withdrawals", WH: "wheel_spins", RD: "member_redemptions" };
 /** Where a request's number (or its old name) is written besides its own row. Each has an index on ref. */
-const MOVES = ["transactions", "game_transfers", "bank_account_moves", "point_moves"] as const;
+const MOVES = ["transactions", "bank_account_moves", "point_moves"] as const;
 
 /**
  * A request's number, given now if it has none, with every line still under its old name renamed to it.

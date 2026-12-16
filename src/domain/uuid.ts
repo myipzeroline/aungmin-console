@@ -1,6 +1,6 @@
 /**
  * UUID version 7 (RFC 9562) for the references this system makes (request numbers, payment-gateway
- * requests, payouts, Kickoff credit orders): the first 48 bits are the Unix time in milliseconds, so
+ * requests, payouts): the first 48 bits are the Unix time in milliseconds, so
  * references sort by when they were made and show it; the other 74 are random. Pure: the time and random bytes may be passed.
  * The member site keeps the same function (src/lib/uuid.ts).
  */
@@ -18,7 +18,7 @@ export function uuidv7(now = Date.now(), random: Uint8Array = crypto.getRandomVa
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** The same UUID in 32 letters and digits, for systems that take nothing else (Kickoff's order ids). */
+/** The same UUID in 32 letters and digits, for systems that take nothing else (compact order ids). */
 export const compactUuid = (id: string) => id.replace(/-/g, "");
 
 const COMPACT = /^[0-9a-f]{32}$/;

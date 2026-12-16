@@ -153,7 +153,7 @@ describe("every money movement, for the audit report", () => {
     expect(w.bank?.sql).toContain("m.note LIKE ?");
   });
 
-  test("a UUID is looked for with and without hyphens (Kickoff orders are kept without, request numbers with)", () => {
+  test("a UUID is looked for with and without hyphens (compact ids are kept without, request numbers with)", () => {
     const w = allWhere(parseMoneyList({ q: "01a2797b-47f7-7638-81ac-1095a01a6d6e" }, ["all", "wallet", "game", "bank", "points"] as const, "all", now));
     expect(w.game?.params).toEqual(expect.arrayContaining(["%01a2797b-47f7-7638-81ac-1095a01a6d6e%", "%01a2797b47f7763881ac1095a01a6d6e%"]));
   });

@@ -2,7 +2,7 @@ import "server-only";
 import { io } from "next/cache";
 import { maskPhone } from "@/domain/banks";
 import { bucketsOf, resolveRange, type DateRange } from "@/domain/periods";
-import { q } from "@/server/db";
+import { q, tolerateMissingTable } from "@/server/db";
 import { staffSignInCounts } from "@/server/logs";
 import { sumGame, sumTx, AFFILIATE_TYPES, CASHBACK_TYPES, rewardsEarned } from "@/server/stats/derive";
 import { rangeStats, type RangeStats } from "@/server/stats/store";
@@ -12,10 +12,10 @@ import type { Dict } from "@/i18n/dictionaries";
 import { fmt, formatDayMonth, formatNumber } from "@/i18n/format";
 import { serverI18n } from "@/i18n/server";
 import { requireEmployee } from "@/server/session";
-import { redact } from "@/domain/redact";
 import { requestRef } from "@/domain/reference";
 import { REPORT_EXTRA, type ReportId } from "@/domain/reports";
-import { kickoffHidden } from "@/server/kickoff";
+import { ambPrefix } from "@/server/amb";
+import { ambUsername, productName } from "@/domain/game-products";
 import { addDays, dayStartMs } from "@/core/rules/time";
 import { tournamentWeek } from "@/domain/activities";
 import { activityBuckets, NONE } from "@/server/stats/activities";
@@ -101,9 +101,7 @@ async function players(s: RangeStats, viewer: Employee, R: ReportsDict): Promise
   const c = R.players.cols;
   const top = await s.users({ bettorsOnly: true, sortBy: "bets", limit: 200 });
   const people = await usersById(top.map((x) => x.u));
-  const accounts = top.length
-    ? new Map((await q<{ user_id: number; username: string }>("SELECT user_id, username FROM game_accounts WHERE user_id IN (?)", top.map((x) => x.u))).map((a) => [a.user_id, a.username]))
-    : new Map<number, string>();
+  const prefix = ambPrefix();
   const full = can(viewer, "members.contact");
   return {
     columns: [
@@ -120,7 +118,7 @@ async function players(s: RangeStats, viewer: Employee, R: ReportsDict): Promise
       return {
         name: p?.name ?? "-",
         phone: full ? (p?.phone ?? null) : maskPhone(p?.phone ?? null),
-        gameUser: accounts.get(x.u) ?? "",
+        gameUser: ambUsername(prefix, x.u),
         turnover: x.bets,
         net: -x.houseWin,
         deposits: x.dep,
@@ -131,55 +129,78 @@ async function players(s: RangeStats, viewer: Employee, R: ReportsDict): Promise
   };
 }
 
-/** Every Kickoff credit transfer in the range: into the game (+) and out of it (-), with how it ended. */
-async function transfers(r: DateRange, viewer: Employee, R: ReportsDict): Promise<ReportTable> {
-  const c = R.transfers.cols;
-  const rows = await q<{ created_at: number; order_id: string; username: string; amount: number; reason: string; status: string; message: string | null; game_balance: number | null; name: string; phone: string | null; staff: string | null }>(
-    `SELECT t.created_at, t.order_id, t.username, t.amount, t.reason, t.status, t.message, t.game_balance, u.name, u.phone, s.name AS staff
-     FROM game_transfers t JOIN users u ON u.id = t.user_id LEFT JOIN employees s ON s.id = t.actor_id
-     WHERE t.created_at >= ? AND t.created_at < ? ORDER BY t.id DESC LIMIT ${MAX_ROWS + 1}`,
-    r.startMs,
-    r.endMs,
+/** Every game transaction (AMB) placed in the range: the stake taken, what was paid, and the member's result. */
+async function bets(r: DateRange, viewer: Employee, R: ReportsDict): Promise<ReportTable> {
+  const c = R.bets.cols;
+  const rows = await tolerateMissingTable(
+    () =>
+      q<{
+        user_id: number;
+        created_at: number;
+        txn_id: string;
+        product_id: string;
+        game_code: string | null;
+        kind: string;
+        status: string;
+        debited: number;
+        credited: number;
+        name: string;
+        phone: string | null;
+        product: string | null;
+        game: string | null;
+      }>(
+        `SELECT t.user_id, t.created_at, t.txn_id, t.product_id, t.game_code, t.kind, t.status, t.debited, t.credited, u.name, u.phone,
+                p.name AS product, c.name AS game
+         FROM game_txns t JOIN users u ON u.id = t.user_id
+         LEFT JOIN game_products p ON p.product_id = t.product_id
+         LEFT JOIN game_catalog c ON c.product_id = t.product_id AND c.code = t.game_code
+         WHERE t.created_at >= ? AND t.created_at < ? ORDER BY t.id DESC LIMIT ${MAX_ROWS + 1}`,
+        r.startMs,
+        r.endMs,
+      ),
+    [],
   );
   const full = can(viewer, "members.contact");
-  const hidden = kickoffHidden();
-  const STATUS: Record<string, string> = R.transfers.status;
-  const REASON: Record<string, string> = R.transfers.reasons;
+  const prefix = ambPrefix();
+  const STATUS: Record<string, string> = R.bets.status;
+  const KIND: Record<string, string> = R.bets.kinds;
   return {
     columns: [
       { key: "at", label: c.at, kind: "datetime" },
-      { key: "orderId", label: c.orderId, kind: "text" },
+      { key: "txnId", label: c.txnId, kind: "text" },
       { key: "name", label: c.name, kind: "text" },
       { key: "phone", label: c.phone, kind: "text" },
       { key: "gameUser", label: c.gameUser, kind: "text" },
-      { key: "reason", label: c.reason, kind: "text" },
-      { key: "into", label: c.into, kind: "baht", total: true },
-      { key: "out", label: c.out, kind: "baht", total: true },
+      { key: "product", label: c.product, kind: "text" },
+      { key: "game", label: c.game, kind: "text" },
+      { key: "kind", label: c.kind, kind: "text" },
       { key: "status", label: c.status, kind: "text" },
-      { key: "after", label: c.after, kind: "baht" },
-      { key: "staff", label: c.staff, kind: "text" },
-      { key: "message", label: c.message, kind: "text" },
+      { key: "bet", label: c.bet, kind: "baht", total: true },
+      { key: "payout", label: c.payout, kind: "baht", total: true },
+      { key: "net", label: c.net, kind: "baht", total: true },
     ],
     rows: rows.slice(0, MAX_ROWS).map((x) => {
-      const amount = Number(x.amount);
-      const counted = x.status === "done";
+      // Refunded and voided stakes went back: they cost nothing.
+      const back = x.status === "REFUND" || x.status === "REJECT" || x.status === "VOID";
+      const bet = back ? 0 : Number(x.debited);
+      const payout = back ? 0 : Number(x.credited);
       return {
-        at: x.created_at,
-        orderId: x.order_id,
+        at: Number(x.created_at),
+        txnId: x.txn_id,
         name: x.name,
         phone: full ? x.phone : maskPhone(x.phone),
-        gameUser: x.username,
-        reason: REASON[x.reason] ?? x.reason,
-        into: counted && amount > 0 ? amount : 0,
-        out: counted && amount < 0 ? -amount : 0,
+        gameUser: ambUsername(prefix, Number(x.user_id)),
+        product: x.product ?? productName(x.product_id),
+        game: x.game ?? x.game_code ?? "",
+        kind: KIND[x.kind] ?? x.kind,
         status: STATUS[x.status] ?? x.status,
-        after: x.game_balance === null ? null : Number(x.game_balance),
-        staff: x.staff ?? "",
-        message: x.status === "done" ? "" : (redact(x.message, hidden) ?? ""),
+        bet,
+        payout,
+        net: payout - bet,
       };
     }),
     truncated: rows.length > MAX_ROWS,
-    note: R.transfers.note,
+    note: R.bets.note,
   };
 }
 
@@ -558,8 +579,8 @@ export async function getReport(id: ReportId, input: { period?: string; from?: s
         return daily(range, await stats(), R);
       case "players":
         return players(await stats(), viewer, R);
-      case "transfers":
-        return transfers(range, viewer, R);
+      case "bets":
+        return bets(range, viewer, R);
       case "registrations":
         return registrations(range, await stats(), R);
       case "finance":

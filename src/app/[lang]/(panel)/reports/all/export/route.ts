@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { gameOut, moveLabel } from "@/components/admin/moves-table";
+import { moveLabel } from "@/components/admin/moves-table";
 import { serverI18n } from "@/i18n/server";
 import { toCsv } from "@/server/csv";
 import { getAllMoves } from "@/server/data/money";
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   const rows = d.rows.map((r) => {
     const label = moveLabel(r, t);
     const points = r.source === "points";
-    const signed = r.source === "game" && gameOut(r.kind) ? -r.amount : r.amount;
+    const signed = r.amount;
     return {
       at: r.at,
       part: label.part,

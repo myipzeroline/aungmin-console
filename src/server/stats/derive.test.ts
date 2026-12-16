@@ -91,7 +91,7 @@ describe("rollup plan", () => {
     expect(planRollup({ now: dayStartOf(today) + 20 * MINUTE, changed: [], missing: [], budget: 4 })).toEqual([today]);
   });
 
-  test("days whose Kickoff figures were read again are rebuilt", () => {
+  test("days whose game figures were summed again are rebuilt", () => {
     expect(planRollup({ now: NOW, changed: [today - 16, today - 3, today], missing: [], budget: 4 })).toEqual([today, today - 16, today - 3]);
   });
 

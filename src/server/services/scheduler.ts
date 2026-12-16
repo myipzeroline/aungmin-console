@@ -2,11 +2,9 @@ import "server-only";
 import { payWeeklyCashback } from "./weekly-cashback";
 import { hostname } from "node:os";
 import { outsideTx, q1, run, tolerateMissingColumn, tolerateMissingTable, withLock } from "@/server/db";
-import { kickoffReady } from "@/server/kickoff";
-import { catalogEmpty, syncGames, syncProviders } from "./kickoff-catalog";
 import { pruneEmployeeSessions } from "./employee-auth";
 import { expireDeposits } from "./finance";
-import { reconcileTransfers, sweepToGame } from "./game-wallet";
+import { syncIfDue } from "./game-sync";
 import { payReferralCommission, SYNC_EVERY, syncGameStats } from "./game-stats";
 import { promoteMembers } from "./levels";
 import { pruneRateLimits } from "./ratelimit";
@@ -20,10 +18,11 @@ import { pushWaiting, sendBroadcastTick, sendPushTick } from "./push";
 
 /**
  * Background work: expire deposits, credit deposits paid through a payment gateway or matched from the banks'
- * LINE notifications (and tell the staff's Telegram), settle Kickoff transfers whose answer was lost, push money waiting
- * in website wallets into the game, copy Kickoff's catalog and daily figures, pay referral commission and weekly
- * cashback, seal the audit log, and clean up old rows. Every app instance runs the timer, but MariaDB
- * named locks let only one of them do each kind of work at a time.
+ * LINE notifications (and tell the staff's Telegram), copy AMB SuperAPI's game catalog (daily), sum the games'
+ * transactions into daily figures, pay referral commission and weekly cashback, seal the audit log, and clean
+ * up old rows. Every app instance runs the timer, but MariaDB named locks let only one of them do each kind of
+ * work at a time. The lock names are server-wide (not per database): they start with genz-console so a site
+ * sharing the MariaDB server never waits on these.
  */
 type State = {
   timer?: ReturnType<typeof setInterval>;
@@ -33,8 +32,6 @@ type State = {
   lastStats?: number;
   lastVerify?: number;
   lastGameStats?: number;
-  lastProviders?: number;
-  lastGames?: number;
   ticking: boolean;
   gaming: boolean;
   paying?: boolean;
@@ -42,19 +39,19 @@ type State = {
   telegramming?: boolean;
   pushing?: boolean;
 };
-const state = ((globalThis as unknown as { __pussymobiScheduler?: State }).__pussymobiScheduler ??= {
+const state = ((globalThis as unknown as { __genzScheduler?: State }).__genzScheduler ??= {
   lastTick: 0,
   lastPrune: 0,
   ticking: false,
   gaming: false,
 });
 
-export const LOCK_NAME = "vittc-console:scheduler";
-const GAME_LOCK = "vittc-console:game";
-const PAY_LOCK = "vittc-console:payments";
-const BANK_LOCK = "vittc-console:bank-notices";
-const TELEGRAM_LOCK = "vittc-console:telegram";
-const PUSH_LOCK = "vittc-console:push";
+export const LOCK_NAME = "genz-console:scheduler";
+const GAME_LOCK = "genz-console:game";
+const PAY_LOCK = "genz-console:payments";
+const BANK_LOCK = "genz-console:bank-notices";
+const TELEGRAM_LOCK = "genz-console:telegram";
+const PUSH_LOCK = "genz-console:push";
 /** Set SCHEDULER=off to run this instance without background work. */
 export const schedulerEnabled = () => process.env.SCHEDULER !== "off";
 
@@ -113,8 +110,8 @@ export async function tick(now = Date.now()) {
   } finally {
     state.ticking = false;
   }
-  // Kickoff and payment-gateway calls can be slow: each runs under its own lock so they never hold up the jobs above.
-  void gameTick(now).catch((error) => console.error("[scheduler] kickoff", error));
+  // The game catalog and payment-gateway calls can be slow: each runs under its own lock so they never hold up the jobs above.
+  void gameTick(now).catch((error) => console.error("[scheduler] games", error));
   void paymentTick(now).catch((error) => console.error("[scheduler] payments", error));
   // Catch up on bank messages of the last two days (a LINE connection that was down), and Telegram.
   void bankTick(now).catch((error) => console.error("[scheduler] bank notices", error));
@@ -209,35 +206,19 @@ export async function paymentTick(now = Date.now()) {
   }
 }
 
-/** Kickoff's provider list (maintenance comes and goes) and its game lists. */
-const PROVIDERS_EVERY = 10 * 60_000;
-const GAMES_EVERY = 6 * 60 * 60_000;
-
-/** Transfers waiting for an answer, money waiting to go into the game, the catalog and the daily figures. */
+/**
+ * The game catalog from AMB SuperAPI (once a day, and straight away on a new install), then the daily
+ * figures summed from the games' transactions, and the VIP levels fresh wagers may lift members to.
+ */
 export async function gameTick(now = Date.now()) {
-  if (state.gaming || !kickoffReady()) return;
+  if (state.gaming) return;
   state.gaming = true;
   try {
     await withLock(GAME_LOCK, async () => {
-      await job("kickoff reconcile", () => reconcileTransfers(now));
-      await job("kickoff sweep", () => sweepToGame(now));
-      if (now - (state.lastProviders ?? 0) >= PROVIDERS_EVERY) {
-        state.lastProviders = now;
-        await job("kickoff providers", () => tolerateMissingTable(() => syncProviders(now), 0));
-      }
-      // A new install copies the games straight away; otherwise every GAMES_EVERY from this process's start.
-      if (state.lastGames === undefined) state.lastGames = (await tolerateMissingTable(catalogEmpty, true)) ? 0 : now;
-      if (now - state.lastGames >= GAMES_EVERY) {
-        // Tried again with the next provider sync unless this copies something.
-        state.lastGames = now - GAMES_EVERY + PROVIDERS_EVERY;
-        await job("kickoff games", async () => {
-          const r = await tolerateMissingTable(() => syncGames(now), null);
-          if (r && r.games > 0) state.lastGames = now;
-        });
-      }
+      await job("game catalog", () => syncIfDue(now));
       if (now - (state.lastGameStats ?? 0) >= SYNC_EVERY) {
         state.lastGameStats = now;
-        await job("kickoff daily figures", () => syncGameStats(now));
+        await job("game daily figures", () => syncGameStats(now));
         // Fresh wagers can lift members to a new VIP level (and pay its bonus).
         await job("VIP levels", () => promoteMembers(now));
       }

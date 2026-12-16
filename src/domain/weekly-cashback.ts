@@ -1,11 +1,11 @@
 /**
- * Cashback is the member's net loss in Kickoff over a week (Monday to Sunday). Pure helpers; the
+ * Cashback is the member's net loss in the games over a week (Monday to Sunday). Pure helpers; the
  * paying is `services/weekly-cashback`.
  */
 import { addDays, bkkParts, dayKey, dayStartMs, HOUR } from "@/core/rules/time";
 
 /**
- * A week is paid this long after it ends: Kickoff's report for the last day (and the sync that copies
+ * A week is paid this long after it ends: the bets of the last day settle (and the sum that copies
  * it, every few minutes) must be final first.
  */
 export const WEEK_GRACE_MS = 6 * HOUR;

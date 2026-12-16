@@ -14,7 +14,7 @@ export type SqlValue = string | number | bigint | boolean | null | Date | Buffer
 export type SqlParam = SqlValue | readonly SqlValue[];
 
 type Store = { pool?: Pool; url?: string };
-const store = ((globalThis as unknown as { __chokprathanDb?: Store }).__chokprathanDb ??= {});
+const store = ((globalThis as unknown as { __genzDb?: Store }).__genzDb ??= {});
 /** The connection the current async call chain is pinned to, and whether a transaction is open on it. */
 const context = new AsyncLocalStorage<{ conn: PoolConnection; inTx: boolean; hooks?: (() => void)[] }>();
 

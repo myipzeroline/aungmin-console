@@ -2,9 +2,7 @@ import "server-only";
 import { q, q1, run } from "@/server/db";
 import { gatewayById, type Gateway } from "@/server/payments/gateways";
 import { providerOf, type Payin } from "@/server/payments/providers";
-import { kickoffReady } from "@/server/kickoff";
 import { approveDeposit } from "./finance";
-import { pushToGame } from "./game-wallet";
 
 /**
  * Deposits paid through a payment gateway. The member site creates the payin and stores each signed
@@ -68,13 +66,8 @@ async function apply(d: GatewayDeposit, payin: Payin, now: number): Promise<stri
   let result: string = step;
   if (step === "credit") {
     const r = await approveDeposit(d.id, null, now, null, { gateway: true });
+    // The main balance is what the games play with (AMB seamless wallet): credited is playable.
     result = r.ok ? "credited" : `not credited: ${r.error}`;
-    // Straight on into the Kickoff game, so the member can play at once; anything left the sweep retries.
-    if (r.ok && kickoffReady()) {
-      await pushToGame(d.user_id, { reason: "deposit", ref: r.ref, now }).catch((error) =>
-        console.error(`[payments] deposit ${d.id}: push into the game failed`, error instanceof Error ? error.message : error),
-      );
-    }
   } else if (step === "close") {
     await close(d.id, `ชำระไม่สำเร็จ (${payin.status})`);
     result = "closed";

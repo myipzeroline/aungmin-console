@@ -382,7 +382,7 @@ export const manual: Manual = {
           id: "theme",
           href: "/theme",
           title: "Colour theme",
-          what: "Choose the member site's colours. The site changes within about a minute; the back office always keeps its own colours.",
+          what: "Choose the member site's colours. The site changes within about a minute; the back office takes the theme's colours too.",
         },
         {
           id: "telegram",

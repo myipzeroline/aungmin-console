@@ -76,7 +76,7 @@ function SitePreview({ id, label }: { id: ThemeId; label: string }) {
   );
 }
 
-/** The member site's themes, each shown as it would look; choosing one changes the member site, not the back office. */
+/** The member site's themes, each shown as it would look; choosing one changes the member site and tints the back office. */
 export function ThemePicker({ current }: { current: ThemeId }) {
   const { t: d } = useI18n();
   const sh = d.admin.shell;

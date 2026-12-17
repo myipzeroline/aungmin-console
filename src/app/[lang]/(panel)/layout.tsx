@@ -110,7 +110,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]">) 
       <ConfirmProvider>
         <SessionWatch />
         <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
-          <aside className="sticky top-0 hidden h-dvh flex-col bg-ink text-white lg:flex">
+          <aside className="sticky top-0 hidden h-dvh flex-col bg-side text-white lg:flex">
             <Link href="/" className="flex h-16 shrink-0 items-center gap-2.5 px-5">
               <BrandMark />
               <span className="font-semibold whitespace-nowrap">{sh.title}</span>

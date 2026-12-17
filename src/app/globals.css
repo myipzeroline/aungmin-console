@@ -19,6 +19,8 @@
   --color-brand-soft-ink: oklch(0.42 0.17 282);
   --color-brand-deep: oklch(0.3 0.12 284);
   --color-on-deep-2: oklch(0.82 0.05 285);
+  /* The side menu and the sign-in page. */
+  --color-side: oklch(0.255 0.093 292);
 
   --color-gold: oklch(0.84 0.13 84);
   --color-gold-ink: oklch(0.38 0.08 70);
@@ -205,8 +207,8 @@
 }
 
 /*
- * The back office keeps one look (violet). The colour theme chosen on its ธีมสี page applies to the
- * member site only. Decorative art and slides here follow --art-h.
+ * The colour theme chosen on the ธีมสี page also tints the back office: the root layout sets these colours
+ * and --art-h over the values here (domain/themes adminThemeVars). Decorative art and slides follow --art-h.
  */
 @layer base {
   :root {
@@ -291,7 +293,7 @@
     max-height: 100dvh;
     padding: 0;
     border: 0;
-    background: var(--color-ink);
+    background: var(--color-side);
     color: white;
     /* Dark scrollbar, to match the panel. */
     color-scheme: dark;

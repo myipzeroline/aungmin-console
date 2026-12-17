@@ -164,3 +164,40 @@ export function themeColors(id: ThemeId) {
     goldInk: gold(0.25, 0.05, 55),
   };
 }
+
+/**
+ * The back office's own colours under a theme, as CSS variables over globals.css. It stays a light working
+ * screen: each colour keeps a fixed lightness, so lettering reads under every theme, and takes only its hue
+ * and strength from the theme. Status and chart colours never change.
+ */
+export function adminThemeVars(id: ThemeId): Record<string, string> {
+  const t = THEMES.find((x) => x.id === id) ?? THEMES[0];
+  // A near-black or grey ground has no hue worth showing on a button: the actions' hue stands in.
+  const coloured = t.velvet.c >= 0.6;
+  const hue = coloured ? t.velvet.h : t.accent.h;
+  const strength = coloured ? 1 : Math.min(1, Math.max(0.35, t.accent.c));
+  const tint = Math.min(1, t.velvet.c);
+  const grey = (l: number, c: number) => `oklch(${l} ${n(c * tint)} ${t.velvet.h})`;
+  const brand = (l: number, c: number) => `oklch(${l} ${n(c * strength)} ${hue})`;
+  return {
+    "--color-canvas": grey(0.975, 0.004),
+    "--color-panel": grey(0.955, 0.008),
+    "--color-line": grey(0.915, 0.01),
+    "--color-line-strong": grey(0.84, 0.014),
+    "--color-stripe": grey(0.984, 0.003),
+    "--color-row-hover": grey(0.966, 0.01),
+    "--color-ink": grey(0.22, 0.03),
+    "--color-ink-2": grey(0.44, 0.025),
+    "--color-ink-3": grey(0.53, 0.02),
+    "--color-on-deep-2": grey(0.82, 0.05),
+    /** the side menu and the sign-in page: the theme's own ground */
+    "--color-side": `oklch(${n(0.23 + t.velvet.l)} ${n(Math.min(0.11, 0.06 * t.velvet.c))} ${t.velvet.h})`,
+    "--color-brand": brand(0.46, 0.19),
+    "--color-brand-hover": brand(0.41, 0.18),
+    "--color-brand-press": brand(0.37, 0.16),
+    "--color-brand-soft": brand(0.955, 0.022),
+    "--color-brand-soft-ink": brand(0.42, 0.17),
+    "--color-brand-deep": brand(0.3, 0.12),
+    "--art-h": String(hue),
+  };
+}

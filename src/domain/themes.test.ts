@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_THEME, isThemeId, THEME_GROUPS, THEMES, themeColors } from "./themes";
+import { adminThemeVars, DEFAULT_THEME, isThemeId, THEME_GROUPS, THEMES, themeColors } from "./themes";
 
 describe("the member site's colour themes", () => {
   test("The site's own looks come first (galaxy from the logo, the default, then midnight and silk), then the casino colours, then sport, casino, slots and Thai", () => {
@@ -97,5 +97,31 @@ describe("the member site's colour themes", () => {
     const pink = themeColors("pink");
     expect(pink.ctaTop).toBe(pink.ruby500);
     expect(pink.ctaInk).toBe("oklch(0.96 0.012 80)");
+  });
+});
+
+describe("the back office's colours under a theme", () => {
+  const hue = (css: string) => Number(css.split(" ")[2].replace(")", ""));
+  const lightness = (css: string) => Number(css.slice(6).split(" ")[0]);
+
+  test("a coloured theme gives its ground's hue to the side menu, the buttons and the greys", () => {
+    const v = adminThemeVars("emerald");
+    for (const name of ["--color-side", "--color-brand", "--color-canvas", "--color-ink"]) expect(hue(v[name]), name).toBe(165);
+    expect(v["--art-h"]).toBe("165");
+  });
+
+  test("a near-black theme takes its buttons' hue from its actions, not from the black", () => {
+    expect(hue(adminThemeVars("onyx")["--color-brand"])).toBe(18);
+    expect(hue(adminThemeVars("onyx")["--color-side"])).toBe(60);
+    expect(hue(adminThemeVars("royalgold")["--color-brand"])).toBe(74);
+  });
+
+  test("every theme keeps buttons and the side menu dark enough for white lettering, and the page light", () => {
+    for (const { id } of THEMES) {
+      const v = adminThemeVars(id);
+      expect(lightness(v["--color-brand"]), id).toBe(0.46);
+      expect(lightness(v["--color-side"]), id).toBeLessThanOrEqual(0.31);
+      expect(lightness(v["--color-canvas"]), id).toBe(0.975);
+    }
   });
 });

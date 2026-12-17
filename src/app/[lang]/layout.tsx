@@ -5,10 +5,12 @@ import { lang as rootLang } from "next/root-params";
 import { ArtDefs } from "@/components/art/defs";
 import { ToastProvider } from "@/components/ui/toast";
 import { applyAdminBranding } from "@/domain/branding";
+import { adminThemeVars } from "@/domain/themes";
 import { I18nProvider } from "@/i18n/client";
 import { LOCALES, LOCALE_META, isLocale, type Locale } from "@/i18n/config";
 import { loadDict } from "@/i18n/dictionaries";
 import { getBranding } from "@/server/branding";
+import { getThemeId } from "@/server/theme";
 import "../globals.css";
 
 const plex = IBM_Plex_Sans_Thai({
@@ -65,13 +67,13 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   const lang = await rootLang();
   if (!isLocale(lang)) notFound();
-  // The theme chosen on the ธีมสี page colours the member site; the back office keeps its own look.
-  const [dict, branding] = await Promise.all([loadDict(lang), getBranding()]);
+  // The theme chosen on the ธีมสี page colours the member site and, in its own light form, the back office.
+  const [dict, branding, theme] = await Promise.all([loadDict(lang), getBranding(), getThemeId()]);
   const t = applyAdminBranding(dict, branding, lang);
   // Client Components get the shared namespaces; the back-office pages and the sign-in page add their own.
   const clientDict = { common: t.common, ledger: t.ledger, site: t.site };
   return (
-    <html lang={LOCALE_META[lang].htmlLang} className={`${plex.variable} ${SCRIPT_FONT[lang] ?? ""} antialiased`}>
+    <html lang={LOCALE_META[lang].htmlLang} className={`${plex.variable} ${SCRIPT_FONT[lang] ?? ""} antialiased`} style={adminThemeVars(theme)}>
       <body className="bg-canvas text-ink">
         <ArtDefs />
         <I18nProvider lang={lang} t={clientDict}>

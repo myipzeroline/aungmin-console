@@ -7,7 +7,7 @@ import { getI18n } from "@/i18n/rsc";
 export default async function LoginLayout({ children }: LayoutProps<"/[lang]/login">) {
   const { t } = await getI18n();
   return (
-    <div className="flex min-h-dvh flex-col bg-ink text-white">
+    <div className="flex min-h-dvh flex-col bg-side text-white">
       <div className="flex h-16 items-center justify-end px-5">
         <LanguageSwitcher tone="dark" />
       </div>

@@ -856,7 +856,7 @@ export const content: typeof th = {
   },
   theme: {
     title: "Site colour theme",
-    description: "Choose the member site's colours. Every theme keeps text just as readable; the gold of money and rewards, the pictures and the status colours stay the same in all of them. The site follows within about a minute. The back office always keeps its own colours.",
+    description: "Choose the member site's colours. Every theme keeps text just as readable; the gold of money and rewards, the pictures and the status colours stay the same in all of them. The site follows within about a minute. The back office takes the theme's colours too.",
   },
   branding: {
     title: "Name, logo and meta",

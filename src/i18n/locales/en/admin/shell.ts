@@ -215,7 +215,7 @@ export const shell: typeof th = {
     permsRemoved: "Permissions removed",
     inUse: "In use",
     changeTheme: "Change the member site's colour theme?",
-    changeThemeNote: "Members see the new colours within about a minute. The back office keeps its own colours. You can switch back at any time.",
+    changeThemeNote: "Members see the new colours within about a minute. The back office takes the theme's colours too. You can switch back at any time.",
     pointsAdd: "Add points for this member?",
     pointsDeduct: "Deduct this member's points?",
     points: "Points",

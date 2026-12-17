@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import QRCode from "qrcode";
-import { BRAND } from "@/config/brand";
 import { isAvatar } from "@/domain/avatar";
 import { fmt } from "@/i18n/format";
 import { errorsT } from "@/i18n/server";
@@ -19,6 +18,7 @@ import {
   verifyPassword,
 } from "@/server/services/employee-auth";
 import { limitLocal, limitShared, retryText } from "@/server/services/ratelimit";
+import { staffBrandName } from "@/server/services/branding";
 import { saveAvatar } from "@/server/services/profile";
 import { getSetting } from "@/server/services/settings";
 import { getEmployee, needsTotpSetup } from "@/server/session";
@@ -55,7 +55,7 @@ export async function startTotpSetupAction(): Promise<ActionResult<{ secret: str
   const viewer = await getEmployee();
   if (!viewer) return { ok: false, error: e.generic.staffOnly };
   const secret = newTotpSecret();
-  const uri = otpauthUri(secret, viewer.username, BRAND.nameLatin);
+  const uri = otpauthUri(secret, viewer.username, await staffBrandName("en"));
   const qr = await QRCode.toDataURL(uri, { errorCorrectionLevel: "M", margin: 1, width: 220 });
   return { ok: true, data: { secret, qr } };
 }

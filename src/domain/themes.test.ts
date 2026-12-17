@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_THEME, isThemeId, THEME_GROUPS, THEMES, themeColors } from "./themes";
 
 describe("the member site's colour themes", () => {
-  test("Genz789's own looks come first (galaxy from the logo, the default, then midnight and silk), then the casino colours, then sport, casino, slots and Thai", () => {
+  test("The site's own looks come first (galaxy from the logo, the default, then midnight and silk), then the casino colours, then sport, casino, slots and Thai", () => {
     expect(THEMES.map((t) => t.id)).toEqual([
       "galaxy", "midnight", "silk",
       "ruby", "royal", "emerald", "sapphire", "onyx",

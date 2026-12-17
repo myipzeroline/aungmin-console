@@ -1,5 +1,7 @@
 import "server-only";
-import { cleanBranding, type Branding } from "@/domain/branding";
+import { BRAND } from "@/config/brand";
+import { adminBrandName, cleanBranding, type Branding } from "@/domain/branding";
+import type { Locale } from "@/i18n/config";
 import { json, q1, run, tx } from "@/server/db";
 
 const SELECT = "SELECT `value` FROM settings WHERE `key` = 'branding'";
@@ -8,6 +10,11 @@ const parse = (row: { value: string } | undefined) => cleanBranding(json.parse<u
 /** The stored branding, read now. Pages shown to visitors use the cached `getBranding()`. */
 export async function readBranding(): Promise<Branding> {
   return parse(await q1<{ value: string }>(SELECT));
+}
+
+/** The name staff set on the branding page (the back office's own, else the site's), for messages that leave the screens. */
+export async function staffBrandName(lang: Locale): Promise<string> {
+  return adminBrandName(await readBranding(), lang) ?? BRAND.name;
 }
 
 /** Change some fields. The row is locked, so saving text and saving an image never undo each other. */

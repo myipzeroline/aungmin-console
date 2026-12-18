@@ -45,7 +45,7 @@ export const line = {
   historyDeleted: "ລຶບປະຫວັດແລ້ວ",
   unknownPerson: "ບໍ່ພົບຄົນນີ້ໃນລາຍຊື່",
   chats: {
-    title: "ແຊັດລູກຄ້າ",
+    title: "ຂໍ້ຄວາມຈາກ LINE",
     description: "ຂໍ້ຄວາມທີ່ບັນທຶກຈາກຄົນທີ່ເລືອກໄວ້",
     search: "ຄົ້ນຫາຊື່",
     searchButton: "ຄົ້ນຫາ",

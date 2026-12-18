@@ -8,7 +8,7 @@ export const shell = {
   viewSite: "ดูหน้าเว็บ",
   logout: "ออกจากระบบ",
   staff: "พนักงาน",
-  sections: { dashboard: "แดชบอร์ด", money: "ฝาก-ถอน", members: "สมาชิก", chats: "แชทลูกค้า", reports: "รายงาน", games: "เกม", marketing: "โปรโมชั่นและกิจกรรม", banking: "ธนาคารและชำระเงิน", system: "ตั้งค่าระบบ", team: "พนักงาน", manual: "คู่มือการใช้งาน" },
+  sections: { dashboard: "แดชบอร์ด", money: "ฝาก-ถอน", members: "สมาชิก", reports: "รายงาน", games: "เกม", marketing: "โปรโมชั่นและกิจกรรม", banking: "ธนาคารและชำระเงิน", system: "ตั้งค่าระบบ", team: "พนักงาน", manual: "คู่มือการใช้งาน" },
   items: {
     dashboardOverview: "ภาพรวม",
     dashboardBank: "บัญชีธนาคาร",
@@ -32,7 +32,7 @@ export const shell = {
     theme: "ธีมสี",
     branding: "ชื่อเว็บและโลโก้",
     line: "เชื่อมต่อ LINE",
-    chats: "แชทลูกค้า",
+    chats: "ข้อความจาก LINE",
     settings: "ตั้งค่าเว็บ",
     staff: "พนักงานและสิทธิ์",
     audit: "บันทึกการทำงาน",

@@ -9,7 +9,7 @@ export const shell: typeof th = {
   viewSite: "មើលគេហទំព័រ",
   logout: "ចាកចេញ",
   staff: "បុគ្គលិក",
-  sections: { dashboard: "ផ្ទាំងគ្រប់គ្រង", money: "ដាក់-ដកប្រាក់", members: "សមាជិក", chats: "ការជជែកអតិថិជន", reports: "របាយការណ៍", games: "ហ្គេម", marketing: "ប្រូម៉ូសិន និងសកម្មភាព", banking: "ធនាគារ និងការទូទាត់", system: "ការកំណត់ប្រព័ន្ធ", team: "បុគ្គលិក", manual: "សៀវភៅណែនាំ" },
+  sections: { dashboard: "ផ្ទាំងគ្រប់គ្រង", money: "ដាក់-ដកប្រាក់", members: "សមាជិក", reports: "របាយការណ៍", games: "ហ្គេម", marketing: "ប្រូម៉ូសិន និងសកម្មភាព", banking: "ធនាគារ និងការទូទាត់", system: "ការកំណត់ប្រព័ន្ធ", team: "បុគ្គលិក", manual: "សៀវភៅណែនាំ" },
   items: {
     dashboardOverview: "ទិដ្ឋភាពទូទៅ",
     dashboardBank: "គណនីធនាគារ",
@@ -33,7 +33,7 @@ export const shell: typeof th = {
     theme: "ស្បែកពណ៌",
     branding: "ឈ្មោះ ឡូហ្គោ និង meta",
     line: "ភ្ជាប់ LINE",
-    chats: "ការជជែកអតិថិជន",
+    chats: "សារពី LINE",
     settings: "ការកំណត់គេហទំព័រ",
     staff: "បុគ្គលិក និងសិទ្ធិ",
     audit: "កំណត់ត្រាសកម្មភាព",

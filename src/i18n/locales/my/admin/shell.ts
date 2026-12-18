@@ -9,7 +9,7 @@ export const shell: typeof th = {
   viewSite: "ဝဘ်ဆိုက် ကြည့်မည်",
   logout: "ထွက်မည်",
   staff: "ဝန်ထမ်း",
-  sections: { dashboard: "ဒက်ရှ်ဘုတ်", money: "ငွေသွင်း-ထုတ်", members: "အဖွဲ့ဝင်", chats: "ဖောက်သည်ချက်တင်များ", reports: "အစီရင်ခံစာ", games: "ဂိမ်း", marketing: "ပရိုမိုးရှင်းနှင့် လှုပ်ရှားမှုများ", banking: "ဘဏ်နှင့် ငွေပေးချေမှု", system: "စနစ် ဆက်တင်", team: "ဝန်ထမ်း", manual: "အသုံးပြုနည်းလမ်းညွှန်" },
+  sections: { dashboard: "ဒက်ရှ်ဘုတ်", money: "ငွေသွင်း-ထုတ်", members: "အဖွဲ့ဝင်", reports: "အစီရင်ခံစာ", games: "ဂိမ်း", marketing: "ပရိုမိုးရှင်းနှင့် လှုပ်ရှားမှုများ", banking: "ဘဏ်နှင့် ငွေပေးချေမှု", system: "စနစ် ဆက်တင်", team: "ဝန်ထမ်း", manual: "အသုံးပြုနည်းလမ်းညွှန်" },
   items: {
     dashboardOverview: "ခြုံငုံသုံးသပ်ချက်",
     dashboardBank: "ဘဏ်အကောင့်",
@@ -33,7 +33,7 @@ export const shell: typeof th = {
     theme: "အရောင်အပြင်အဆင်",
     branding: "အမည်၊ လိုဂိုနှင့် meta",
     line: "LINE ချိတ်ဆက်ရန်",
-    chats: "ဖောက်သည်ချက်တင်များ",
+    chats: "LINE မှ မက်ဆေ့ချ်များ",
     settings: "ဝဘ်ဆိုက် ဆက်တင်",
     staff: "ဝန်ထမ်းနှင့် ခွင့်ပြုချက်",
     audit: "လုပ်ဆောင်မှု မှတ်တမ်း",

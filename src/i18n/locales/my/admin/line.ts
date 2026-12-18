@@ -45,7 +45,7 @@ export const line = {
   historyDeleted: "မှတ်တမ်း ဖျက်ပြီး",
   unknownPerson: "ဤသူ စာရင်းတွင် မရှိပါ",
   chats: {
-    title: "ဖောက်သည်ချက်တင်များ",
+    title: "LINE မှ မက်ဆေ့ချ်များ",
     description: "ရွေးထားသူများထံမှ သိမ်းထားသော မက်ဆေ့ချ်များ",
     search: "အမည် ရှာရန်",
     searchButton: "ရှာရန်",

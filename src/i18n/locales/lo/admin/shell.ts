@@ -9,7 +9,7 @@ export const shell: typeof th = {
   viewSite: "ເບິ່ງໜ້າເວັບ",
   logout: "ອອກຈາກລະບົບ",
   staff: "ພະນັກງານ",
-  sections: { dashboard: "ແດຊບອດ", money: "ຝາກ-ຖອນ", members: "ສະມາຊິກ", chats: "ແຊັດລູກຄ້າ", reports: "ລາຍງານ", games: "ເກມ", marketing: "ໂປຣໂມຊັນ ແລະ ກິດຈະກຳ", banking: "ທະນາຄານ ແລະ ການຊຳລະເງິນ", system: "ຕັ້ງຄ່າລະບົບ", team: "ພະນັກງານ", manual: "ຄູ່ມືການນຳໃຊ້" },
+  sections: { dashboard: "ແດຊບອດ", money: "ຝາກ-ຖອນ", members: "ສະມາຊິກ", reports: "ລາຍງານ", games: "ເກມ", marketing: "ໂປຣໂມຊັນ ແລະ ກິດຈະກຳ", banking: "ທະນາຄານ ແລະ ການຊຳລະເງິນ", system: "ຕັ້ງຄ່າລະບົບ", team: "ພະນັກງານ", manual: "ຄູ່ມືການນຳໃຊ້" },
   items: {
     dashboardOverview: "ພາບລວມ",
     dashboardBank: "ບັນຊີທະນາຄານ",
@@ -33,7 +33,7 @@ export const shell: typeof th = {
     theme: "ທີມສີ",
     branding: "ຊື່ ໂລໂກ້ ແລະ meta",
     line: "ເຊື່ອມຕໍ່ LINE",
-    chats: "ແຊັດລູກຄ້າ",
+    chats: "ຂໍ້ຄວາມຈາກ LINE",
     settings: "ຕັ້ງຄ່າເວັບ",
     staff: "ພະນັກງານ ແລະ ສິດ",
     audit: "ບັນທຶກການເຮັດວຽກ",

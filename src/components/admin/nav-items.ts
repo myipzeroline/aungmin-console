@@ -7,7 +7,6 @@ import {
   Gift,
   Landmark,
   LayoutDashboard,
-  MessageSquareText,
   Settings,
   UserCog,
   Users,
@@ -50,7 +49,7 @@ type ItemKey =
   | "staff"
   | "audit"
   | "manual";
-export type SectionKey = "dashboard" | "money" | "members" | "chats" | "reports" | "games" | "marketing" | "banking" | "system" | "team" | "manual";
+export type SectionKey = "dashboard" | "money" | "members" | "reports" | "games" | "marketing" | "banking" | "system" | "team" | "manual";
 /**
  * `also`: other permissions that each open the item on their own; `plus`: permissions it needs on top of
  * `need`. `report`: a report page, labelled with the report's title (admin.reports.list).
@@ -110,7 +109,6 @@ export const NAV: Section[] = [
       { href: "/referrals", key: "referrals", need: "members.view" },
     ],
   },
-  { key: "chats", icon: MessageSquareText, items: [{ href: "/chats", key: "chats", need: "chats.view" }] },
   {
     key: "reports",
     icon: BarChart3,
@@ -162,6 +160,8 @@ export const NAV: Section[] = [
       { href: "/branding", key: "branding", need: "settings.manage" },
       { href: "/theme", key: "theme", need: "theme.manage" },
       { href: "/telegram", key: "telegram", need: "settings.manage" },
+      // What the chosen LINE contacts sent; the page below picks the contacts
+      { href: "/chats", key: "chats", need: "chats.view" },
       { href: "/line", key: "line", need: "staff.manage", ownerOnly: true },
     ],
   },

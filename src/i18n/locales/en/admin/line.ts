@@ -45,7 +45,7 @@ export const line = {
   historyDeleted: "History deleted",
   unknownPerson: "That person is not in the list",
   chats: {
-    title: "Customer chats",
+    title: "LINE messages",
     description: "Messages recorded from the chosen people.",
     search: "Search names",
     searchButton: "Search",

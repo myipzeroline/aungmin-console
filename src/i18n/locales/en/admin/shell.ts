@@ -9,7 +9,7 @@ export const shell: typeof th = {
   viewSite: "View site",
   logout: "Log out",
   staff: "Staff",
-  sections: { dashboard: "Dashboard", money: "Deposits & withdrawals", members: "Members", chats: "Customer chats", reports: "Reports", games: "Games", marketing: "Promotions & activities", banking: "Banks & payments", system: "Settings", team: "Staff", manual: "User guide" },
+  sections: { dashboard: "Dashboard", money: "Deposits & withdrawals", members: "Members", reports: "Reports", games: "Games", marketing: "Promotions & activities", banking: "Banks & payments", system: "Settings", team: "Staff", manual: "User guide" },
   items: {
     dashboardOverview: "Overview",
     dashboardBank: "Bank accounts",
@@ -33,7 +33,7 @@ export const shell: typeof th = {
     theme: "Colour theme",
     branding: "Name, logo and meta",
     line: "Connect LINE",
-    chats: "Customer chats",
+    chats: "LINE messages",
     settings: "Site settings",
     staff: "Staff & permissions",
     audit: "Activity log",

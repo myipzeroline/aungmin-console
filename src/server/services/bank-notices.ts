@@ -272,7 +272,8 @@ async function matchOne(noticeId: number, now: number): Promise<{ credited: bool
     if (!n || n.status !== "new" || n.bank_account_id === null || n.amount === null) return null;
     const amount = Number(n.amount);
     const receivedAt = Number(n.received_at);
-    const account = await q1<{ bank_code: string; account_name: string }>("SELECT bank_code, account_name FROM bank_accounts WHERE id = ?", n.bank_account_id);
+    // (All columns: auto_credit is not there before migration 29.)
+    const account = await q1<{ bank_code: string; account_name: string; auto_credit?: number }>("SELECT * FROM bank_accounts WHERE id = ?", n.bank_account_id);
     // Every deposit of this account near the amount and time, locked until this notice is settled.
     const rows = await q<DepositRow>(
       `SELECT id, user_id, amount, status, created_at, expires_at, match_slot, notice_id, ref FROM deposits
@@ -291,6 +292,10 @@ async function matchOne(noticeId: number, now: number): Promise<{ credited: bool
 
     if (decision.action === "credit" && member && senderMatches(from, { bankCode: member.bank_code, bankAccount: member.bank_account }) === false) {
       decision = { action: "review", reason: "sender_mismatch", depositId: decision.depositId };
+    }
+    // Automatic credit switched off for this account: the match is only suggested, staff approve it.
+    if (decision.action === "credit" && Number(account?.auto_credit ?? 1) === 0) {
+      decision = { action: "review", reason: "auto_off", depositId: decision.depositId };
     }
 
     if (decision.action === "credit" && deposit) {

@@ -239,6 +239,8 @@ export const errors: typeof th = {
     bankDuplicate: "មានគណនីនេះក្នុងបញ្ជីរួចហើយ",
     bankSaved: "បានរក្សាទុកគណនីធនាគារ",
     bankArchived: "បានលុបគណនី (ប្រវត្តិនៅរក្សាទុក)",
+    bankAutoOn: "បានបើកការបញ្ចូលស្វ័យប្រវត្តិ",
+    bankAutoOff: "បានបិទការបញ្ចូលស្វ័យប្រវត្តិ",
     bankArchiveBalance: "លុបមិនបាន៖ សមតុល្យត្រូវតែ 0 ជាមុន",
     bankArchiveOpen: "លុបមិនបាន៖ នៅមានការដាក់ប្រាក់កំពុងរង់ចាំចូលគណនីនេះ",
     bankAdjusted: "បានកែសម្រួលសមតុល្យ {amount}",

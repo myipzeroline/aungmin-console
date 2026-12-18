@@ -328,6 +328,7 @@ export const manual: Manual = {
             "Compare the balances with the banking apps regularly.",
             "If a balance needs correcting (a bank fee, or moving money to the withdrawal account), press “Adjust” and always give a reason.",
             "To match deposits automatically from LINE: edit an SCB or KBank deposit account and choose the bank's LINE account saved on Connect LINE.",
+            "The “Automatic credit” switch under an account bound to LINE: turn it off when staff should check before credit is added. Notices are still read and wait on the LINE money-in page.",
           ],
         },
         {

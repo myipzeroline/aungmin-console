@@ -239,6 +239,8 @@ export const errors: typeof th = {
     bankDuplicate: "ມີບັນຊີນີ້ໃນລາຍການແລ້ວ",
     bankSaved: "ບັນທຶກບັນຊີທະນາຄານແລ້ວ",
     bankArchived: "ລຶບບັນຊີແລ້ວ (ປະຫວັດຍັງເກັບໄວ້ຄົບ)",
+    bankAutoOn: "ເປີດເຕີມອັດຕະໂນມັດແລ້ວ",
+    bankAutoOff: "ປິດເຕີມອັດຕະໂນມັດແລ້ວ",
     bankArchiveBalance: "ລຶບບໍ່ໄດ້: ຍອດຄົງເຫຼືອຕ້ອງເປັນ 0 ກ່ອນ",
     bankArchiveOpen: "ລຶບບໍ່ໄດ້: ຍັງມີລາຍການຝາກທີ່ລໍຖ້າໂອນເຂົ້າບັນຊີນີ້",
     bankAdjusted: "ປັບຍອດ {amount} ແລ້ວ",

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { AddBankAccount, BankAccountTools } from "@/components/admin/bank-accounts";
+import { AddBankAccount, BankAccountTools, BankAutoSwitch } from "@/components/admin/bank-accounts";
 import { BankLogo } from "@/components/admin/bank-logo";
 import { Badge, Card, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
 import { fmt, formatStamp } from "@/i18n/format";
 import { bankName, bankShort } from "@/i18n/labels";
 import { getI18n, titled } from "@/i18n/rsc";
+import { isNoticeSource } from "@/domain/bank-notices";
 import { getBanksPage } from "@/server/data/admin";
 
 export const generateMetadata = () => titled((t) => t.admin.content.banks.title);
@@ -59,7 +60,7 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
                       {a.note && <p className="mt-1 text-xs text-ink-3">{a.note}</p>}
                       {a.notify && a.archivedAt === null && (
                         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
-                          <Badge tone="success">{b.lineBadge}</Badge>
+                          <Badge tone={a.autoCredit ? "success" : "neutral"}>{a.autoCredit ? b.lineBadge : b.autoOffBadge}</Badge>
                           {data.line.names[a.notify.mid] ?? a.notify.mid}
                           <span>
                             ·{" "}
@@ -74,9 +75,20 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
                       <Money satang={a.balance} className={`text-lg font-semibold ${a.balance < 0 ? "text-danger" : ""}`} />
                     </div>
                   </div>
+                  {a.kind === "deposit" && a.archivedAt === null && data.line.ready && data.can.manage && (
+                    <BankAutoSwitch
+                      id={a.id}
+                      label={`${bankShort(a.bankCode, t)} ${a.accountNo} · ${a.accountName}`}
+                      on={!!a.notify && a.autoCredit}
+                      blocked={a.notify ? undefined : isNoticeSource(a.bankCode) ? b.autoNeedsLine : b.lineUnsupported}
+                    />
+                  )}
                   {a.balance < 0 && <p className="text-xs text-danger">{b.negative}</p>}
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <Link href={`/banks?account=${a.id}#history`} className="text-sm font-medium text-brand hover:underline">
+                    <Link
+                      href={`/banks?account=${a.id}#history`}
+                      className="inline-flex h-9 items-center rounded-control border border-line-strong bg-surface px-3 text-sm font-semibold text-brand hover:underline"
+                    >
                       {b.viewHistory}
                     </Link>
                   </div>
@@ -111,6 +123,21 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
           <SectionTitle id="banks-history">
             {fmt(b.history, { account: `${bankShort(data.current.bankCode, t)} ${data.current.accountNo}` })}
           </SectionTitle>
+          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {(
+              [
+                [b.balance, data.current.balance, ""],
+                [b.colIn, data.moves.reduce((s, m) => s + Math.max(0, Number(m.amount)), 0), "text-success"],
+                [b.colOut, data.moves.reduce((s, m) => s + Math.max(0, -Number(m.amount)), 0), "text-danger"],
+              ] as const
+            ).map(([label, satang, tone]) => (
+              <Card key={label} className="px-4 py-3">
+                <p className="text-xs text-ink-3">{label}</p>
+                <Money satang={satang} className={`text-lg font-semibold ${tone}`} />
+              </Card>
+            ))}
+          </div>
+          <p className="mb-2 text-xs text-ink-3">{b.statementHint}</p>
           <Card className="overflow-x-auto">
             {data.moves.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-ink-3">{b.noMoves}</p>
@@ -121,7 +148,8 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
                     <th className="px-4 py-2 font-medium">{b.colTime}</th>
                     <th className="px-4 py-2 font-medium">{b.colKind}</th>
                     <th className="px-4 py-2 font-medium">{b.colRef}</th>
-                    <th className="px-4 py-2 text-right font-medium">{b.colAmount}</th>
+                    <th className="px-4 py-2 text-right font-medium">{b.colIn}</th>
+                    <th className="px-4 py-2 text-right font-medium">{b.colOut}</th>
                     <th className="px-4 py-2 text-right font-medium">{b.colBalance}</th>
                     <th className="px-4 py-2 font-medium">{b.colStaff}</th>
                     <th className="px-4 py-2 font-medium">{b.colNote}</th>
@@ -134,7 +162,10 @@ async function BanksBody({ searchParams }: Pick<PageProps<"/[lang]/banks">, "sea
                       <td className="px-4 py-2 whitespace-nowrap">{b.kinds[m.kind]}</td>
                       <td className="tnum px-4 py-2 text-ink-2">{m.ref ?? "-"}</td>
                       <td className="px-4 py-2 text-right">
-                        <Money satang={Number(m.amount)} sign className={Number(m.amount) > 0 ? "font-semibold text-success" : "font-semibold"} />
+                        {Number(m.amount) > 0 ? <Money satang={Number(m.amount)} className="font-semibold text-success" /> : "-"}
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        {Number(m.amount) < 0 ? <Money satang={-Number(m.amount)} className="font-semibold text-danger" /> : "-"}
                       </td>
                       <td className="px-4 py-2 text-right">
                         <Money satang={Number(m.balance_after)} className={Number(m.balance_after) < 0 ? "text-danger" : ""} />

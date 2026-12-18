@@ -367,6 +367,7 @@ export const people: typeof th = {
       "bank.adjust": "កែសម្រួលសមតុល្យគណនីធនាគាររបស់គេហទំព័រ",
       "banklist.update": "បានកែបញ្ជីធនាគារ",
       "bank.notify": "បានភ្ជាប់/ផ្តាច់ LINE សម្រាប់គណនីធនាគារ",
+      "bank.auto": "បានបើក/បិទការបញ្ចូលស្វ័យប្រវត្តិនៃគណនីធនាគារ",
       "banknotice.link": "បានភ្ជាប់ប្រាក់ចូលជាមួយការដាក់ប្រាក់",
       "banknotice.dismiss": "បានបិទប្រាក់ចូល",
       "telegram.update": "បានកែការកំណត់ Telegram",

@@ -65,6 +65,7 @@ export const REVIEW_REASONS: Record<ReviewReason, string> = {
   before_deposit: "เงินเข้าก่อนสร้างรายการฝาก",
   ambiguous: "มีรายการฝากยอดเดียวกันมากกว่าหนึ่งรายการ",
   sender_mismatch: "บัญชีผู้โอนไม่ตรงกับบัญชีที่สมาชิกผูกไว้",
+  auto_off: "ปิดเติมอัตโนมัติอยู่ รอพนักงานตรวจ",
 };
 
 export function reviewText(d: {

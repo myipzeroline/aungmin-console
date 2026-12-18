@@ -238,6 +238,8 @@ export const errors = {
     bankDuplicate: "มีบัญชีนี้ในรายการแล้ว",
     bankSaved: "บันทึกบัญชีธนาคารแล้ว",
     bankArchived: "ลบบัญชีแล้ว (ประวัติยังเก็บไว้ครบ)",
+    bankAutoOn: "เปิดเติมอัตโนมัติแล้ว",
+    bankAutoOff: "ปิดเติมอัตโนมัติแล้ว",
     bankArchiveBalance: "ลบไม่ได้: ยอดคงเหลือต้องเป็น 0 ก่อน",
     bankArchiveOpen: "ลบไม่ได้: ยังมีรายการฝากที่รอโอนเข้าบัญชีนี้",
     bankAdjusted: "ปรับยอด {amount} แล้ว",

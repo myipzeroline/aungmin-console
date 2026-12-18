@@ -30,7 +30,7 @@ import { revokeAllMemberSessions } from "@/server/services/member-sessions";
 import { deleteBanner, moveBanner, saveBanner, setBannerImage } from "@/server/services/banners";
 import { POPUP_SLIDES_MAX, SLIDE_ID, cleanSlideFields } from "@/domain/login-popup";
 import { deleteSlide, moveSlide, saveSlide, setPopupEnabled, setSlideOn, type PopupError, type SlideImage } from "@/server/services/login-popup";
-import { adjustBankAccount, archiveBankAccount, saveBankAccount, type BankAccountInput, type BankError } from "@/server/services/banks";
+import { adjustBankAccount, archiveBankAccount, saveBankAccount, setBankAutoCredit, type BankAccountInput, type BankError } from "@/server/services/banks";
 import { approveDeposit, approveWithdrawal, pendingCounts, rejectDeposit, rejectWithdrawal } from "@/server/services/finance";
 import { closeMember, reopenMember, touchMember, updateMember, type MemberEdit, type MemberEditError } from "@/server/services/members";
 import { limitLocal } from "@/server/services/ratelimit";
@@ -287,6 +287,14 @@ export async function saveBankAccountAction(id: number | null, input: BankAccoun
       : { source: typeof notify?.source === "string" ? notify.source : null, mid: typeof notify?.mid === "string" ? notify.mid : null };
   const r = await saveBankAccount(id, input, { id: g.viewer.id, ip: g.ip }, Date.now(), binding);
   return r.ok ? done(g.e.admin.bankSaved) : { ok: false, error: bankMessage(g.e, r.error) };
+}
+
+export async function setBankAutoCreditAction(id: number, on: boolean): Promise<ActionResult> {
+  const g = await gate("banks.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(id)) return { ok: false, error: g.e.admin.bankNotFound };
+  const r = await setBankAutoCredit(id, on === true, { id: g.viewer.id, ip: g.ip });
+  return r.ok ? done(on === true ? g.e.admin.bankAutoOn : g.e.admin.bankAutoOff) : { ok: false, error: bankMessage(g.e, r.error) };
 }
 
 /* ---------- bank notices (deposits matched from the banks' LINE notifications) ---------- */

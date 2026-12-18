@@ -809,6 +809,14 @@ export const MIGRATIONS: Migration[] = [
       "DELETE FROM settings WHERE `key` = 'kickoffCatalog'",
     ],
   },
+  {
+    version: 29,
+    name: "switch automatic credit off per bank account",
+    statements: [
+      // 0: LINE notices are still read, but money waits for staff instead of being credited by itself.
+      "ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS auto_credit TINYINT NOT NULL DEFAULT 1",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */

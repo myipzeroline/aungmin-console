@@ -35,7 +35,7 @@ async function GamesBody() {
       <section aria-label={ga.connection} className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-4 py-3">
         <div className="mr-auto text-sm">
           <p className={data.connection.ready ? "font-medium" : "font-medium text-warning"}>
-            {data.connection.ready ? fmt(ga.apiReady, { host: data.connection.host ?? "-" }) : ga.apiMissing}
+            {data.connection.ready ? ga.apiReady : ga.apiMissing}
           </p>
           <p className="text-ink-3">
             {fmt(ga.identity, { prefix: data.connection.prefix, currency: data.connection.currency })} ·{" "}

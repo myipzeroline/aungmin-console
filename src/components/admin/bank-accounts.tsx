@@ -12,7 +12,7 @@ import { useI18n } from "@/i18n/client";
 import { bankName, bankShort } from "@/i18n/labels";
 import { changedRows, money, toSatang } from "@/domain/confirm";
 import type { AnyActionResult } from "@/lib/action";
-import { adjustBankAccountAction, archiveBankAccountAction, saveBankAccountAction } from "@/server/actions/admin";
+import { adjustBankAccountAction, archiveBankAccountAction, saveBankAccountAction, setBankAutoCreditAction } from "@/server/actions/admin";
 
 const box = "h-10 rounded-control border border-line-strong bg-surface px-3";
 
@@ -214,6 +214,44 @@ export function AddBankAccount({ line }: { line?: LineBinding }) {
     <Button size="sm" onClick={() => setOpen(true)} className="self-start">
       {b.add}
     </Button>
+  );
+}
+
+/** Turns automatic credit from LINE notices on or off for one deposit account. `blocked` says why it cannot work yet. */
+export function BankAutoSwitch({ id, label, on, blocked }: { id: number; label: string; on: boolean; blocked?: string }) {
+  const { t } = useI18n();
+  const b = t.admin.content.banks;
+  const k = t.admin.shell.confirm;
+  const ask = useConfirm();
+  const { pending, run } = useRun();
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-control border border-line px-3 py-2">
+      <span className="text-sm">
+        <span className="font-medium">{b.autoLabel}</span>
+        <span className={`ml-2 ${on ? "text-success" : "text-ink-3"}`}>{on ? t.common.on : t.common.off}</span>
+        {blocked && <span className="block text-xs text-ink-3">{blocked}</span>}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={`${b.autoLabel} ${label}`}
+        aria-busy={pending || undefined}
+        disabled={pending || !!blocked}
+        onClick={async () => {
+          const details: [string, string][] = [[k.account, label]];
+          const answer = await ask(
+            on
+              ? { title: k.autoOff, tone: "danger", details, note: k.autoOffNote, confirmLabel: b.turnOff }
+              : { title: k.autoOn, details, note: k.autoOnNote, confirmLabel: b.turnOn },
+          );
+          if (answer.ok) run(() => setBankAutoCreditAction(id, !on));
+        }}
+        className={`inline-flex h-8 w-14 shrink-0 items-center rounded-full px-1 transition-colors disabled:opacity-50 ${on ? "justify-end bg-success" : "justify-start bg-ink-3"}`}
+      >
+        <span className="size-6 rounded-full bg-white shadow-card" />
+      </button>
+    </div>
   );
 }
 

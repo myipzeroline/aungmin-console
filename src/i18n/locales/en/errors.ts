@@ -239,6 +239,8 @@ export const errors: typeof th = {
     bankDuplicate: "This account is already listed",
     bankSaved: "Bank account saved",
     bankArchived: "Account deleted (its history is kept)",
+    bankAutoOn: "Automatic credit is on",
+    bankAutoOff: "Automatic credit is off",
     bankArchiveBalance: "Cannot delete: bring the balance to 0 first",
     bankArchiveOpen: "Cannot delete: deposits are still on their way to this account",
     bankAdjusted: "Balance adjusted by {amount}",

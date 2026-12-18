@@ -367,6 +367,7 @@ export const people: typeof th = {
       "bank.adjust": "ဝဘ်ဆိုက် ဘဏ်လက်ကျန် ညှိခဲ့",
       "banklist.update": "ဘဏ်စာရင်း ပြင်ခဲ့",
       "bank.notify": "ဘဏ်အကောင့်အတွက် LINE ချိတ်/ဖြုတ်ခဲ့",
+      "bank.auto": "ဘဏ်အကောင့်၏ အလိုအလျောက် ငွေဖြည့်ကို ဖွင့်/ပိတ်ခဲ့",
       "banknotice.link": "ဘဏ်ငွေကို ငွေသွင်းနှင့် တွဲခဲ့",
       "banknotice.dismiss": "ငွေဝင်ကို ပိတ်ခဲ့",
       "telegram.update": "Telegram ဆက်တင် ပြင်ခဲ့",

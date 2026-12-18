@@ -192,7 +192,8 @@ export type ReviewReason =
   | "late_payment"
   | "before_deposit"
   | "ambiguous"
-  | "sender_mismatch";
+  | "sender_mismatch"
+  | "auto_off";
 
 /** A deposit of the notice's account, near its amount and time. */
 export type DepositCandidate = {

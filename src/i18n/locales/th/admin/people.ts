@@ -365,6 +365,7 @@ export const people = {
       "bank.adjust": "ปรับยอดบัญชีธนาคารเว็บ",
       "banklist.update": "แก้รายชื่อธนาคาร",
       "bank.notify": "ผูก/ยกเลิกผูก LINE กับบัญชีธนาคาร",
+      "bank.auto": "เปิด/ปิดเติมอัตโนมัติของบัญชีธนาคาร",
       "banknotice.link": "ผูกเงินเข้ากับรายการฝาก",
       "banknotice.dismiss": "ปิดรายการเงินเข้า",
       "telegram.update": "แก้การตั้งค่า Telegram",

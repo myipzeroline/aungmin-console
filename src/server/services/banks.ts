@@ -24,6 +24,8 @@ export interface BankAccount {
   archivedAt: number | null;
   /** the bank's LINE account whose notifications credit deposits to this account (migration 19) */
   notify: { source: string; mid: string; since: number | null } | null;
+  /** off: the bank's notices are still read, but staff approve the deposits (migration 29) */
+  autoCredit: boolean;
 }
 
 type Row = {
@@ -40,6 +42,7 @@ type Row = {
   notify_source?: string | null;
   notify_mid?: string | null;
   notify_since?: number | null;
+  auto_credit?: number;
 };
 
 const toAccount = (r: Row): BankAccount => ({
@@ -54,6 +57,7 @@ const toAccount = (r: Row): BankAccount => ({
   note: r.note,
   archivedAt: r.archived_at === null ? null : Number(r.archived_at),
   notify: r.notify_source && r.notify_mid ? { source: r.notify_source, mid: r.notify_mid, since: r.notify_since == null ? null : Number(r.notify_since) } : null,
+  autoCredit: Number(r.auto_credit ?? 1) === 1,
 });
 
 export async function listBankAccounts({ kind, includeArchived = false }: { kind?: BankAccountKind; includeArchived?: boolean } = {}): Promise<BankAccount[]> {
@@ -215,6 +219,19 @@ async function saveBinding(id: number, v: BankAccountInput, notify: NotifyInput 
     );
     await audit(actor.id, "bank.notify", `bank:${id}`, { before, after }, now, actor.ip);
   }, undefined);
+}
+
+/** Turn automatic credit from LINE notices on or off. The binding and the reading of messages stay as they are. */
+export async function setBankAutoCredit(id: number, on: boolean, actor: { id: number; ip: string | null }, now = Date.now()): Promise<{ ok: true } | { ok: false; error: BankError }> {
+  return tx(async () => {
+    const row = await q1<Row>("SELECT * FROM bank_accounts WHERE id = ? AND archived_at IS NULL FOR UPDATE", id);
+    if (!row) return { ok: false as const, error: "notFound" as const };
+    const before = toAccount(row).autoCredit;
+    if (before === on) return { ok: true as const };
+    await run("UPDATE bank_accounts SET auto_credit = ?, updated_at = ? WHERE id = ?", on ? 1 : 0, now, id);
+    await audit(actor.id, "bank.auto", `bank:${id}`, { before: { autoCredit: before }, after: { autoCredit: on }, account: `${row.bank_code} ${row.account_no}` }, now, actor.ip);
+    return { ok: true as const };
+  });
 }
 
 /** "Delete": hidden from use, history kept. Only at zero balance with no deposit still heading to it. */

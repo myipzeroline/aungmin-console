@@ -26,7 +26,7 @@ export const reports: typeof th = {
     staff: { title: "Staff activity", description: "How many actions each staff member took, and their login history" },
     bets: {
       title: "Game bets",
-      description: "Every transaction from the game providers (AMB SuperAPI): bets, results, and what was taken from or paid into members' main balances",
+      description: "Every transaction from the game providers: bets, results, and what was taken from or paid into members' main balances",
     },
     activities: {
       title: "Point activities",

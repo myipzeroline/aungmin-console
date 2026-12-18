@@ -254,10 +254,12 @@ export const manual: Manual = {
             "Press “Sync games” to copy the providers and games from AMB (the system also does it daily).",
             "Tick providers and press “Turn on selected” or “Turn off selected”, or use each provider's switch, and choose the tab members see it in.",
             "Add logos and icons one by one, or press “Upload several logos” and name each file after the provider's code, such as PGSOFT.png.",
+            "Press a provider's “Bet limit” cell to set its limit: live casinos take a limit group from AMB's list; the sports products AMB supports (such as Sbobet, Saba Sport and Ufabet+) take amounts in baht. Leave it empty for the provider's default.",
           ],
           careful: [
             "Copy the callback URL into the AMB Back Office of the agent in use. If it is wrong, members can open games but can't bet.",
             "A provider turned off disappears for members, but rounds already in play still settle as usual.",
+            "A bet limit applies the next time a member opens a game; a game already open keeps its limit. An amount outside what the provider accepts stops members opening that provider's games, so open one of its games after every change.",
           ],
         },
       ],

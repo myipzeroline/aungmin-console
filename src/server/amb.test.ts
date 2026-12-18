@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ambAllowUnsigned, ambCallbackUrl, ambGames, ambHidden, ambLogin, ambPrefix, ambProducts, ambReady, ambStatus } from "./amb";
+import { ambAllowUnsigned, ambBetLimits, ambCallbackUrl, ambGames, ambHidden, ambLogin, ambPrefix, ambProducts, ambReady, ambStatus } from "./amb";
 
 const KEY = "secret-key-123";
 const fetch = vi.fn();
@@ -105,7 +105,54 @@ describe("AMB client", () => {
     const input = { username: "gz000001", productId: "PGSOFT", gameCode: "g", isMobileLogin: false, sessionToken: "t", language: "th" };
     fetch.mockResolvedValueOnce(ok({ url: "https://game.test/x" })).mockResolvedValueOnce(ok({ url: "http://game.test/x" }));
     expect(await ambLogin(input)).toBe("https://game.test/x");
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ username: "gz000001", currency: "THB", betLimit: [] });
+    const body = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(body).toMatchObject({ username: "gz000001", currency: "THB", betLimit: [] });
+    expect(body).not.toHaveProperty("limit");
     await expect(ambLogin(input)).rejects.toThrow("no game URL");
+  });
+
+  test("opens a game with the provider's bet limit: a live casino's group, a sports product's amounts", async () => {
+    const input = { username: "gz000001", gameCode: "g", isMobileLogin: true, sessionToken: "t", language: "th" };
+    fetch.mockImplementation(async () => ok({ url: "https://game.test/x" }));
+    await ambLogin({ ...input, productId: "SAGAME", limit: 3, betLimit: [] });
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ productId: "SAGAME", limit: 3, betLimit: [] });
+    const row = { min_bet: 30, max_bet: 10000 };
+    await ambLogin({ ...input, productId: "UFABET", betLimit: [row] });
+    const body = JSON.parse(fetch.mock.calls[1][1].body);
+    expect(body).toMatchObject({ productId: "UFABET", betLimit: [row] });
+    expect(body).not.toHaveProperty("limit");
+  });
+
+  test("reads a live casino's limit groups in the documented shape, lowest first", async () => {
+    fetch.mockResolvedValueOnce(
+      ok([
+        {
+          productId: "PRETTY",
+          BetLimit: [
+            { limit: 2, Min: 50, Max: 5000 },
+            { limit: 1, Min: 5, Max: 2000 },
+            { limit: 0, Min: 1, Max: 1 },
+            { limit: "x", Min: 1, Max: 1 },
+            { limit: 1, Min: 5, Max: 2000 },
+          ],
+        },
+        { productId: "OTHER", BetLimit: [{ limit: 9, Min: 1, Max: 2 }] },
+      ]),
+    );
+    expect(await ambBetLimits("PRETTY")).toEqual([
+      { limit: 1, min: 5, max: 2000 },
+      { limit: 2, min: 50, max: 5000 },
+    ]);
+    expect(fetch.mock.calls[0][0]).toBe("https://amb.test/seamless/betLimitsV2?productId=PRETTY");
+  });
+
+  test("also reads the OpenAPI file's shape, and a group without amounts", async () => {
+    fetch.mockResolvedValueOnce(ok({ limits: [{ id: 3, name: "VIP", minBet: 0.5, maxBet: 1000 }, { id: 4 }] }));
+    expect(await ambBetLimits("SAGAME")).toEqual([
+      { limit: 3, min: 0.5, max: 1000 },
+      { limit: 4, min: null, max: null },
+    ]);
+    fetch.mockResolvedValueOnce(ok(null));
+    expect(await ambBetLimits("SAGAME")).toEqual([]);
   });
 });

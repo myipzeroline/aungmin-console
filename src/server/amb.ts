@@ -147,7 +147,11 @@ export async function ambGames(productId: string): Promise<AmbGame[]> {
   return list.filter((g): g is AmbGame => !!g && typeof (g as AmbGame).code === "string" && (g as AmbGame).code.length > 0 && (g as AmbGame).code.length <= 120);
 }
 
-/** A game URL for a member (the aggregator makes the player on their first login). */
+/**
+ * A game URL for a member (the aggregator makes the player on their first login). `limit` is a live
+ * casino's limit group (ambBetLimits) and `betLimit` a sports product's custom limit rows; without them
+ * the provider's own limits apply.
+ */
 export async function ambLogin(input: {
   username: string;
   productId: string;
@@ -156,9 +160,47 @@ export async function ambLogin(input: {
   sessionToken: string;
   language: string;
   callbackUrl?: string;
+  limit?: number;
+  betLimit?: Record<string, number | null>[];
 }): Promise<string> {
-  const data = await call<{ url?: unknown }>("POST", "/seamless/logIn", { ...input, currency: env().currency, betLimit: [] });
+  const data = await call<{ url?: unknown }>("POST", "/seamless/logIn", { ...input, currency: env().currency, betLimit: input.betLimit ?? [] });
   const url = typeof data?.url === "string" ? data.url : "";
   if (!/^https:\/\//.test(url)) throw new AmbError("AMB login returned no game URL");
   return url;
+}
+
+/** One of a live casino's limit groups: what to send as logIn's `limit`, and its smallest and largest bet. */
+export interface AmbBetLimit {
+  limit: number;
+  min: number | null;
+  max: number | null;
+}
+
+const record = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+const amount = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+
+/**
+ * A live casino's limit groups, lowest first (live casinos only). The guide shows
+ * data[].BetLimit[] = { limit, Min, Max } per product; the OpenAPI file data.limits[] = { id, minBet,
+ * maxBet }: both are read.
+ */
+export async function ambBetLimits(productId: string): Promise<AmbBetLimit[]> {
+  const data = await call<unknown>("GET", `/seamless/betLimitsV2?productId=${encodeURIComponent(productId)}`);
+  const rows: unknown[] = Array.isArray(data)
+    ? data.flatMap((entry) => {
+        const e = record(entry);
+        if (!e || (e.productId !== undefined && e.productId !== productId)) return [];
+        return Array.isArray(e.BetLimit) ? e.BetLimit : "limit" in e ? [e] : [];
+      })
+    : Array.isArray(record(data)?.limits)
+      ? (record(data)!.limits as unknown[])
+      : [];
+  const groups = new Map<number, AmbBetLimit>();
+  for (const row of rows) {
+    const r = record(row);
+    const limit = r?.limit ?? r?.id;
+    if (!r || typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 9999 || groups.has(limit)) continue;
+    groups.set(limit, { limit, min: amount(r.Min ?? r.min ?? r.minBet), max: amount(r.Max ?? r.max ?? r.maxBet) });
+  }
+  return [...groups.values()].sort((a, b) => a.limit - b.limit);
 }

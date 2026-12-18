@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useConfirm } from "@/components/admin/confirm";
+import { GameBetLimitCell } from "@/components/admin/game-bet-limit";
 import { GameLogoBulk } from "@/components/admin/game-logo-bulk";
 import { GameCategorySelect, GameImageCell, GameSwitch } from "@/components/admin/games-admin";
 import { Table, Td, Th } from "@/components/admin/ui";
@@ -72,7 +73,14 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
     });
   };
 
-  const statusName: Record<StatusFilter, string> = { on: ga.on, off: ga.off, nologo: ga.statusNoLogo, noicon: ga.statusNoIcon, unavailable: ga.notOffered };
+  const statusName: Record<StatusFilter, string> = {
+    on: ga.on,
+    off: ga.off,
+    nologo: ga.statusNoLogo,
+    noicon: ga.statusNoIcon,
+    limited: ga.statusLimited,
+    unavailable: ga.notOffered,
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -126,7 +134,7 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
         </Button>
       </div>
 
-      <Table minWidth={980}>
+      <Table minWidth={1120}>
         <thead>
           <tr>
             <Th align="center">
@@ -148,6 +156,7 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
             <Th>{ga.iconCol}</Th>
             <Th>{ga.productCol}</Th>
             <Th>{ga.group}</Th>
+            <Th>{ga.betLimitCol}</Th>
             <Th align="right">{ga.gamesCol}</Th>
             <Th>{ga.state}</Th>
           </tr>
@@ -177,6 +186,9 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
               </Td>
               <Td className="whitespace-nowrap">
                 <GameCategorySelect product={p} />
+              </Td>
+              <Td className="whitespace-nowrap">
+                <GameBetLimitCell product={p} />
               </Td>
               <Td align="right" className="tnum">
                 {p.games.toLocaleString("en-US")}

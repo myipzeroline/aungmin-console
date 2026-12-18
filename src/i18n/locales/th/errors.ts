@@ -401,6 +401,13 @@ export const errors = {
     iconSaved: "บันทึกไอคอนแล้ว {width}×{height} พิกเซล {kb} KB",
     iconRemoved: "ลบไอคอนแล้ว",
     iconNotReady: "ยังใส่ไอคอนไม่ได้: อัปเดตฐานข้อมูลก่อน",
+    betLimitSaved: "บันทึกลิมิตเดิมพันของ {name} แล้ว มีผลเมื่อสมาชิกเปิดเกมครั้งถัดไป",
+    betLimitCleared: "{name} กลับไปใช้ลิมิตเริ่มต้นของค่ายแล้ว",
+    betLimitUnchanged: "ลิมิตเหมือนเดิม ไม่มีอะไรเปลี่ยน",
+    betLimitUnsupported: "ค่ายนี้ตั้งลิมิตเดิมพันผ่าน AMB ไม่ได้",
+    betLimitNotReady: "ยังตั้งลิมิตไม่ได้: อัปเดตฐานข้อมูลก่อน (npm run db -- migrate)",
+    betLimitListFailed: "โหลดกลุ่มลิมิตจาก AMB ไม่สำเร็จ ใส่เลขกลุ่มเองได้",
+    betLimitIpRefused: "AMB ไม่รับ IP ของเซิร์ฟเวอร์นี้ ({ip}) ให้เพิ่ม IP นี้ในรายการ IP ของ agent ที่ AMB Back Office",
   },
   tournament: {
     early: "สรุปผลได้หลังจบสัปดาห์ 6 ชั่วโมง เพื่อให้ผลเดิมพันของวันสุดท้ายเข้าครบก่อน",

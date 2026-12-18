@@ -44,8 +44,17 @@ import { invalidate } from "@/server/cache";
 import { employeeFor, getEmployee, needsTotpSetup } from "@/server/session";
 import { isCategory, isProductId } from "@/domain/game-products";
 import { MAX_BULK_PRODUCTS } from "@/domain/game-admin";
-import { ambReady } from "@/server/amb";
-import { findGamePicture, setProductCategory, setProductsEnabled, writeGamePicture, type GamePicture } from "@/server/services/game-products";
+import { BET_FIELDS, hasBetLimit, sameBetLimit, type BetLimitInput } from "@/domain/bet-limits";
+import { betLimitProblemText } from "@/i18n/labels";
+import { AmbError, ambBetLimits, ambReady, type AmbBetLimit } from "@/server/amb";
+import {
+  findGamePicture,
+  saveProductBetLimit,
+  setProductCategory,
+  setProductsEnabled,
+  writeGamePicture,
+  type GamePicture,
+} from "@/server/services/game-products";
 import { runSync } from "@/server/services/game-sync";
 import type { GatewayInput } from "@/domain/payment-gateways";
 import { moveBank, switchBank, type BankListError } from "@/server/services/bank-list";
@@ -995,6 +1004,54 @@ export async function setGameCategoryAction(productId: string, category: string)
   if (chosen) return done(fmt(g.e.games.categorySaved, { category: names[chosen] }));
   const row = await q1<{ grp: string }>("SELECT grp FROM game_products WHERE product_id = ?", productId);
   return done(fmt(g.e.games.categoryDefault, { category: row && isCategory(row.grp) ? names[row.grp] : "-" }));
+}
+
+const betLimitSchema = z.object({
+  group: z.string().max(12).optional(),
+  fields: z.partialRecord(z.enum(BET_FIELDS), z.string().max(20)).optional(),
+});
+
+/**
+ * The bet limit a provider's games open with (AMB logIn): a live casino's limit group, or a sports
+ * product's amounts; all empty goes back to the provider's own limits. Applies from a member's next game.
+ */
+export async function setGameBetLimitAction(productId: string, input: BetLimitInput): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isProductId(productId)) return { ok: false, error: g.e.games.notFound };
+  const parsed = betLimitSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: g.e.generic.invalid };
+  const r = await saveProductBetLimit(productId, parsed.data);
+  if (!r.ok) {
+    if (r.error === "notFound") return { ok: false, error: g.e.games.notFound };
+    if (r.error === "unsupported") return { ok: false, error: g.e.games.betLimitUnsupported };
+    if (r.error === "notReady") return { ok: false, error: g.e.games.betLimitNotReady };
+    // The form checks the same rules first, so this is a request the form did not send.
+    const error = betLimitProblemText((await serverI18n()).t.admin.content.games, productId, r);
+    const at = r.error === "group" ? "group" : r.field;
+    return { ok: false, error, fieldErrors: at ? { [at]: error } : undefined };
+  }
+  if (sameBetLimit(r.before, r.after)) return done(g.e.games.betLimitUnchanged);
+  invalidate("games:");
+  await audit(g.viewer.id, "games.betLimit", `product:${productId}`, { before: r.before, after: r.after }, Date.now(), g.ip);
+  return done(fmt(hasBetLimit(r.after) ? g.e.games.betLimitSaved : g.e.games.betLimitCleared, { name: r.name }));
+}
+
+/** The limit groups AMB lists for a live casino, for staff to choose from. */
+export async function gameBetLimitGroupsAction(productId: string): Promise<ActionResult<AmbBetLimit[]>> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isProductId(productId)) return { ok: false, error: g.e.games.notFound };
+  if (!ambReady()) return { ok: false, error: g.e.games.betLimitListFailed };
+  if (!limitLocal(`games-bet-limits:${g.viewer.id}`, 20, 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
+  try {
+    return { ok: true, data: await ambBetLimits(productId) };
+  } catch (error) {
+    // AMB answers only from the addresses on the agent's list: say which one to add.
+    if (error instanceof AmbError && error.refusedIp) return { ok: false, error: fmt(g.e.games.betLimitIpRefused, { ip: error.refusedIp }) };
+    console.error("[games] bet limit groups failed:", productId, error instanceof Error ? error.message : error);
+    return { ok: false, error: g.e.games.betLimitListFailed };
+  }
 }
 
 type Passed = Exclude<Awaited<ReturnType<typeof gate>>, { refusal: unknown }>;

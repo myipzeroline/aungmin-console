@@ -49,32 +49,32 @@ export const manual: Manual = {
       "Open the Overview (the home page): look at “Jobs to do now”.",
       "Deposits & withdrawals › Deposits, the “To check” tab: check and approve the deposits waiting, and match money in from LINE the system couldn't match by itself to the right deposit, or close it with a reason. The number on the menu is how many are waiting.",
       "Deposits & withdrawals › Withdrawals, the “To pay” tab: pay or refuse every withdrawal waiting.",
-      "Games › Games, slots, casino, sports: look at game amounts not fully taken back (the number on the Games menu) and follow up with the member.",
+      "Game providers: look at game amounts not fully taken back (the number on the Game providers menu) and follow up with the member.",
       "Settings › LINE messages: read what customers have sent, then reply in the LINE app.",
-      "Before handing over your shift: compare the balances under Bank accounts with the banking apps. If they don't match, tell your supervisor.",
+      "Before handing over your shift: compare the balances under Site bank accounts with the banking apps. If they don't match, tell your supervisor.",
     ],
   },
 
   groups: [
     {
       id: "dashboard",
-      title: "Dashboard",
+      title: "Overview",
       pages: [
         {
           id: "dash-overview",
           href: "/",
-          title: "Overview (where you land after signing in)",
-          what: "Everything important on one page: the jobs to do now (deposits to check, withdrawals to pay, bank notices to review, game amounts not fully taken back, tournament prizes to pay), deposits, withdrawals and profit, the money in the site's bank accounts, summaries of the payment gateways, point activities and the tournament, and the latest deposits, withdrawals and staff top-ups. Everyone sees only the parts their permissions allow; if you can't see the dashboard, signing in opens the first menu page you can use instead.",
+          title: "Full overview (where you land after signing in)",
+          what: "Everything important on one page: the jobs to do now (deposits to check, withdrawals to pay, bank notices to review, game amounts not fully taken back, tournament prizes to pay), deposits, withdrawals and profit, the money in the site's bank accounts, summaries of the payment gateways, point activities and the tournament, and the latest deposits, withdrawals and staff top-ups. Everyone sees only the parts their permissions allow; if you can't see the overview, signing in opens the first menu page you can use instead.",
           steps: [
             "Start your shift at “Jobs to do now”: a yellow box has work waiting. Press it to go and do it on that page.",
             "Choose a period at the top to see another day's figures. The figures update by themselves every minute.",
-            "Use the link at the end of each part to open its dashboard in full.",
+            "Use the link at the end of each part to open its summary in full.",
           ],
         },
         {
           id: "dash-bank",
           href: "/dashboard/bank",
-          title: "Bank accounts",
+          title: "Bank accounts summary",
           what: "Money in and out on every channel over the period you choose: deposits, withdrawals, the net, the share of credit that went in automatically, jobs waiting, the deposit and withdrawal chart, deposit channels, LINE matching, game results, the cost of rewards, and the members who play the most.",
           steps: [
             "Choose a period at the top (Today, Yesterday, 7 days, 30 days, This month, Last month), or pick your own dates and press “Show this range”.",
@@ -85,19 +85,19 @@ export const manual: Manual = {
         {
           id: "dash-gateway",
           href: "/dashboard/gateway",
-          title: "Payment gateway",
+          title: "Payment gateway summary",
           what: "QR deposits and the withdrawals paid through a payment gateway: how many requests, how many were paid, fees, a chart, and a breakdown by provider.",
         },
         {
           id: "dash-activities",
           href: "/dashboard/activities",
-          title: "Point activities",
+          title: "Point activities summary",
           what: "What members did with the lucky wheel, daily check-in, daily missions, the point shop and VIP levels: points given and spent, prize credit paid out, daily charts, and the latest wins.",
         },
         {
           id: "dash-tournament",
           href: "/dashboard/tournament",
-          title: "Tournament",
+          title: "Tournament summary",
           what: "This week's wager standings as they happen, settling finished weeks, and paying the prizes.",
           steps: [
             "When the week is over (from Monday 06:00), check last week's standings and press “Settle”. The places and their prizes are recorded, waiting to be paid.",
@@ -128,7 +128,7 @@ export const manual: Manual = {
           ],
           careful: [
             "Never approve a deposit from a slip alone: always see the money arrive in the banking app first.",
-            "Approved money lands in the member's main balance at once and can be played straight away (AMB seamless): nothing is moved into a game separately.",
+            "Approved money lands in the member's main balance at once and can be played straight away: nothing is moved into a game separately.",
             "A member with a red “Blocked” badge matches the blocklist: make sure before you do anything.",
             "A deposit that was already approved is only matched to money in later: it is never credited twice.",
           ],
@@ -153,7 +153,7 @@ export const manual: Manual = {
         {
           id: "transactions",
           href: "/transactions",
-          title: "Transactions",
+          title: "Member wallet movements",
           what: "Money in and out of every member's wallets, newest first. Filter by date, kind of entry or wallet, or search by entry number, phone or name. Press a reference to see that entry in full.",
         },
       ],
@@ -166,13 +166,13 @@ export const manual: Manual = {
           id: "members-list",
           href: "/members",
           title: "All members",
-          what: "Find members and see their details: the main balance (played with), turnover still required, points, money history, points history, game play, and the AMB game username.",
+          what: "Find members and see their details: the main balance (played with), turnover still required, points, money history, points history, game play, and the game username.",
           steps: [
             "Search by phone, name or username, then press the name to open the member.",
             "“Adjust”: choose credit or points, add or deduct, then enter the amount and a reason (at least 3 characters).",
             "“Edit details”: change the name, phone or bank account. A reason is always required.",
             "“Set password”: set a new site password for a member who forgot theirs.",
-            "The games part: see the AMB game username, bets waiting for a result, and the latest games. Members have no separate game account or password: AMB makes the player on their first game.",
+            "The games part: see the game username, bets waiting for a result, and the latest games. Members have no separate game account or password: the game system makes the player on their first game.",
             "“Manage account”: suspend or reactivate, block, or close the account.",
           ],
           careful: [
@@ -204,7 +204,7 @@ export const manual: Manual = {
           id: "all-transactions",
           href: "/reports/all",
           title: "All transactions",
-          what: "Every money movement in the system in one place: members' wallets, game transactions from AMB (bets, payouts, refunds), the site's bank accounts, and points, newest first, with the balance after each, its reference and the staff member who did it. Use it to check what happened.",
+          what: "Every money movement in the system in one place: members' wallets, game transactions (bets, payouts, refunds), the site's bank accounts, and points, newest first, with the balance after each, its reference and the staff member who did it. Use it to check what happened.",
           steps: [
             "Choose the period, then a tab for the kind (All, Member wallets, Game credit, Site bank accounts, Points).",
             "Search by member name or phone, reference, note or amount (an amount is found coming in or going out).",
@@ -236,16 +236,16 @@ export const manual: Manual = {
         {
           id: "games-amb",
           href: "/games",
-          title: "Games, slots, casino, sports",
-          what: "Game providers from AMB SuperAPI on its seamless wallet: members play with their main balance directly, and every bet and payout arrives through a signed callback. The page shows the connection, the callback URL to set in the AMB Back Office, every provider, bets by category, play per day, and amounts not fully taken back.",
+          title: "Game providers",
+          what: "Every game provider on the site: members play with their main balance directly, and every bet and payout arrives through a signed callback. The page shows the connection, the callback URL to set in the game system's back office, every provider, bets by category, play per day, and amounts not fully taken back.",
           steps: [
-            "Press “Sync games” to copy the providers and games from AMB (the system also does it daily).",
+            "Press “Sync games” to copy the providers and games from the game system (the system also does it daily).",
             "Tick providers and press “Turn on selected” or “Turn off selected”, or use each provider's switch, and choose the tab members see it in.",
             "Add logos and icons one by one, or press “Upload several logos” and name each file after the provider's code, such as PGSOFT.png.",
-            "Press a provider's “Bet limit” cell to set its limit: live casinos take a limit group from AMB's list; the sports products AMB supports (such as Sbobet, Saba Sport and Ufabet+) take amounts in baht. Leave it empty for the provider's default.",
+            "Press a provider's “Bet limit” cell to set its limit: live casinos take one of the provider's limit groups; the sports products that support it (such as Sbobet, Saba Sport and Ufabet+) take amounts in baht. Leave it empty for the provider's default.",
           ],
           careful: [
-            "Copy the callback URL into the AMB Back Office of the agent in use. If it is wrong, members can open games but can't bet.",
+            "Copy the callback URL into the game system's back office (the agent in use). If it is wrong, members can open games but can't bet.",
             "A provider turned off disappears for members, but rounds already in play still settle as usual.",
             "A bet limit applies the next time a member opens a game; a game already open keeps its limit. An amount outside what the provider accepts stops members opening that provider's games, so open one of its games after every change.",
           ],
@@ -273,7 +273,7 @@ export const manual: Manual = {
           id: "activities",
           href: "/activities",
           title: "Point activities",
-          what: "Settings for the lucky wheel, daily check-in, the point shop, daily missions and VIP levels. Each activity has its own on/off switch and save button. The figures are on Dashboard › Point activities.",
+          what: "Settings for the lucky wheel, daily check-in, the point shop, daily missions and VIP levels. Each activity has its own on/off switch and save button. The figures are on Overview › Point activities summary.",
           careful: [
             "Every save asks you to confirm, and is recorded in the Activity log.",
             "Credit won from activities must meet its turnover before it can be withdrawn.",
@@ -283,7 +283,7 @@ export const manual: Manual = {
           id: "tournament-settings",
           href: "/tournament",
           title: "Tournament",
-          what: "Set the prize for each place, the minimum weekly wagers to place, and the turnover on prizes. Settling and paying prizes is done on Dashboard › Tournament.",
+          what: "Set the prize for each place, the minimum weekly wagers to place, and the turnover on prizes. Settling and paying prizes is done on Overview › Tournament summary.",
         },
         { id: "banners", href: "/banners", title: "Home banners", what: "The slides at the top of the member site's home page, in the order of this list." },
         {
@@ -295,7 +295,7 @@ export const manual: Manual = {
         {
           id: "push",
           href: "/push",
-          title: "Phone notifications",
+          title: "Notify members",
           what: "Messages that pop up on the phones of members who turned notifications on. The system sends them when money comes in, a withdrawal is paid, or a request is turned down, and the team can send news to everyone or only to members who haven't deposited in a while.",
           steps: [
             "Write the Thai heading and message (other languages are optional), choose the page a tap opens, and who it goes to.",
@@ -312,7 +312,7 @@ export const manual: Manual = {
         {
           id: "banks",
           href: "/banks",
-          title: "Bank accounts",
+          title: "Site bank accounts",
           what: "The site's accounts for receiving deposits and paying withdrawals. When a member starts a deposit they get the first deposit account in the list that is in use, within its hours, open to their group, and not yet at today's cap; the “Which account members get now” box shows which account each group gets. Balances move by themselves when a deposit is approved and when a withdrawal is recorded as paid.",
           steps: [
             "Compare the balances with the banking apps regularly.",
@@ -328,7 +328,7 @@ export const manual: Manual = {
         {
           id: "bank-list",
           href: "/bank-list",
-          title: "Bank list",
+          title: "Banks members can pick",
           what: "The banks members can choose when they add their account, and their order on the site. Members who already added an account keep using it even if that bank is turned off.",
         },
         {
@@ -455,11 +455,11 @@ export const manual: Manual = {
       },
       {
         q: "A member can't open a game",
-        a: "Look at Games › Games, slots, casino, sports: the provider must be on and the connection must say the API is connected. A suspended or blocked member is not let into games.",
+        a: "Look at Game providers: the provider must be on and the connection must say the API is connected. A suspended or blocked member is not let into games.",
       },
       {
         q: "Playing doesn't change the balance, or bets are refused",
-        a: "The balance changes when AMB calls back the member site. Check that the AMB Back Office has the callback URL the games page shows, and the same agent's signature key. Don't adjust the member's balance yourself.",
+        a: "The balance changes when the game system calls back the member site. Check that the game system's back office has the callback URL the Game providers page shows, and the same agent's signature key. Don't adjust the member's balance yourself.",
       },
       {
         q: "A member forgot their password",

@@ -2,7 +2,7 @@ import type { ops as th } from "../../th/admin/ops";
 
 export const ops: typeof th = {
   ledger: {
-    title: "Transactions",
+    title: "Member wallet movements",
     description: "Every member's wallet movements, newest first.",
     from: "From",
     to: "To",
@@ -143,7 +143,7 @@ export const ops: typeof th = {
     all: {
       title: "All transactions",
       description:
-        "Every money movement in the system: members' wallets, game transactions (AMB), the site's bank accounts and points, newest first and searchable, for checking.",
+        "Every money movement in the system: members' wallets, game transactions, the site's bank accounts and points, newest first and searchable, for checking.",
       search: "Search a member name or phone, reference, note or amount",
       kinds: {
         all: "All",
@@ -177,13 +177,13 @@ export const ops: typeof th = {
   },
   lookup: {
     title: "Look up a reference",
-    description: "Paste a reference from a statement, a game transaction or a payment gateway to see whose it is, how much, and where it stands.",
+    description: "Paste a reference from a member's wallet, a game transaction or a payment gateway to see whose it is, how much, and where it stands.",
     label: "Reference",
     placeholder: "e.g. 0193c2a1-5b7e-7f3a-9c1d-2e4f6a8b0c1d",
     search: "Search",
-    hint: "Deposit and withdrawal numbers, AMB game transaction ids and payment gateway references. With or without hyphens; type the whole reference.",
+    hint: "Deposit and withdrawal numbers, game transaction ids and payment gateway references. With or without hyphens; type the whole reference.",
     none: "Nothing uses the reference “{q}”. Check it was copied in full.",
-    gameMove: "Game transaction (AMB)",
+    gameMove: "Game transaction",
     product: "Provider",
     action: "Action",
     after: "Balance after",
@@ -208,7 +208,7 @@ export const ops: typeof th = {
     withdrawalStatus: { pending: "To check", approved: "Paid", rejected: "Rejected" },
     paidBy: "Paid by",
     byStaff: "Staff transfer",
-    ledger: "Statement lines with this reference",
+    ledger: "Wallet movements with this reference",
   },
   referrals: {
     title: "Referrals",

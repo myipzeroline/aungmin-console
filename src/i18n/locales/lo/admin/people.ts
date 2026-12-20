@@ -368,6 +368,8 @@ export const people: typeof th = {
       "banklist.update": "ແກ້ລາຍຊື່ທະນາຄານ",
       "bank.notify": "ຜູກ/ຍົກເລີກຜູກ LINE ກັບບັນຊີທະນາຄານ",
       "bank.auto": "ເປີດ/ປິດເຕີມອັດຕະໂນມັດຂອງບັນຊີທະນາຄານ",
+      "bank.move": "ເລື່ອນລຳດັບບັນຊີທະນາຄານຂອງເວັບ",
+      "bank.rules": "ຕັ້ງຄ່າກຸ່ມສະມາຊິກ ຫຼື ການສະຫຼັບບັນຊີເມື່ອຄົບວົງເງິນ",
       "banknotice.link": "ຜູກເງິນເຂົ້າກັບລາຍການຝາກ",
       "banknotice.dismiss": "ປິດລາຍການເງິນເຂົ້າ",
       "telegram.update": "ແກ້ການຕັ້ງຄ່າ Telegram",

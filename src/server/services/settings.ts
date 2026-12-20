@@ -1,6 +1,7 @@
 import "server-only";
 import { DEFAULT_ACTIVITIES } from "@/domain/activities";
 import { DEFAULT_BANK_LIST } from "@/domain/banks";
+import { DEFAULT_DEPOSIT_RULES } from "@/domain/deposit-accounts";
 import { DEFAULT_LOGIN_POPUP } from "@/domain/login-popup";
 import { DEFAULT_POINT_RULE } from "@/domain/points";
 import { DEFAULT_THEME, type ThemeId } from "@/domain/themes";
@@ -19,6 +20,8 @@ const DEFAULTS = {
   install: { mode: null as "production" | "staging" | null, at: 0 },
   /** banks members may pick when linking their account, and their order (bank list page) */
   banks: DEFAULT_BANK_LIST,
+  /** how members are sorted into groups for the deposit accounts, and the daily-cap switch (bank accounts page) */
+  depositRules: DEFAULT_DEPOSIT_RULES,
   /** the home page's scrolling ticker (ticker page) */
   ticker: DEFAULT_TICKER,
   /** the announcements members see in a popup when they sign in (popup page) */

@@ -4,6 +4,7 @@ import type { ActivitySettings } from "@/domain/activities";
 import { activityProblem, readActivity, type ActivityKind } from "@/domain/activity-input";
 import { isBlockKind } from "@/domain/blocklist";
 import { BANKS } from "@/domain/banks";
+import { readDepositRules } from "@/domain/deposit-accounts";
 import { addBlock, blockMember, removeBlock, type BlockError, removeBlocks } from "@/server/services/blocklist";
 import type { Dict } from "@/i18n/dictionaries";
 import { fmt } from "@/i18n/format";
@@ -30,7 +31,17 @@ import { revokeAllMemberSessions } from "@/server/services/member-sessions";
 import { deleteBanner, moveBanner, saveBanner, setBannerImage } from "@/server/services/banners";
 import { POPUP_SLIDES_MAX, SLIDE_ID, cleanSlideFields } from "@/domain/login-popup";
 import { deleteSlide, moveSlide, saveSlide, setPopupEnabled, setSlideOn, type PopupError, type SlideImage } from "@/server/services/login-popup";
-import { adjustBankAccount, archiveBankAccount, saveBankAccount, setBankAutoCredit, type BankAccountInput, type BankError } from "@/server/services/banks";
+import {
+  adjustBankAccount,
+  archiveBankAccount,
+  moveBankAccount,
+  saveBankAccount,
+  saveDepositRules,
+  setBankAutoCredit,
+  type BankAccountInput,
+  type BankError,
+  type DepositRulesError,
+} from "@/server/services/banks";
 import { approveDeposit, approveWithdrawal, pendingCounts, rejectDeposit, rejectWithdrawal } from "@/server/services/finance";
 import { closeMember, reopenMember, touchMember, updateMember, type MemberEdit, type MemberEditError } from "@/server/services/members";
 import { limitLocal } from "@/server/services/ratelimit";
@@ -279,6 +290,10 @@ const bankMessage = (e: Dict["errors"], error: BankError) =>
     amount: e.admin.bankAmount,
     notifySource: e.admin.bankNotifySource,
     notifyMid: e.admin.bankNotifyMid,
+    groups: e.admin.bankGroups,
+    hours: e.admin.bankHours,
+    cap: e.admin.bankCap,
+    notReady: e.admin.bankRulesNotReady,
   })[error];
 
 /**
@@ -296,6 +311,47 @@ export async function saveBankAccountAction(id: number | null, input: BankAccoun
       : { source: typeof notify?.source === "string" ? notify.source : null, mid: typeof notify?.mid === "string" ? notify.mid : null };
   const r = await saveBankAccount(id, input, { id: g.viewer.id, ip: g.ip }, Date.now(), binding);
   return r.ok ? done(g.e.admin.bankSaved) : { ok: false, error: bankMessage(g.e, r.error) };
+}
+
+/** One place up (-1) or down (1) in its list: deposit accounts are tried in this order when a member deposits. */
+export async function moveBankAccountAction(id: number, dir: -1 | 1): Promise<ActionResult> {
+  const g = await gate("banks.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(id)) return { ok: false, error: g.e.admin.bankNotFound };
+  const r = await moveBankAccount(id, dir === -1 ? -1 : 1, { id: g.viewer.id, ip: g.ip });
+  return r.ok ? done(g.e.admin.bankMoved) : { ok: false, error: bankMessage(g.e, r.error) };
+}
+
+const depositRulesMessage = (e: Dict["errors"], error: DepositRulesError) =>
+  ({
+    capOn: e.generic.invalid,
+    newDays: e.admin.depositRulesNewDays,
+    vipLevel: e.admin.depositRulesVipLevel,
+    regularCount: e.admin.depositRulesRegularCount,
+    regularDays: e.admin.depositRulesRegularDays,
+  })[error];
+
+/** How members are sorted into groups for the deposit accounts, and the daily-cap switch. */
+export async function saveDepositRulesAction(input: { capOn: boolean; newDays: number; vipLevel: number; regularCount: number; regularDays: number }): Promise<ActionResult> {
+  const g = await gate("banks.manage");
+  if ("refusal" in g) return g.refusal;
+  const { activities } = await getSettings();
+  const r = await saveDepositRules(input ?? {}, activities.levels.tiers.length, { id: g.viewer.id, ip: g.ip });
+  if (!r.ok) return { ok: false, error: depositRulesMessage(g.e, r.error) };
+  return done(r.changed ? g.e.admin.depositRulesSaved : g.e.admin.depositRulesUnchanged);
+}
+
+/** The daily-cap switch on its own: on, an account stops being given once its deposits today reach its cap. */
+export async function setDepositCapAction(on: boolean): Promise<ActionResult> {
+  const g = await gate("banks.manage");
+  if ("refusal" in g) return g.refusal;
+  const { activities, depositRules } = await getSettings();
+  const tiers = activities.levels.tiers.length;
+  const current = readDepositRules(depositRules);
+  // A VIP level the levels page no longer has would refuse the save: the highest there is instead.
+  const r = await saveDepositRules({ ...current, vipLevel: Math.min(current.vipLevel, Math.max(0, tiers - 1)), capOn: on === true }, tiers, { id: g.viewer.id, ip: g.ip });
+  if (!r.ok) return { ok: false, error: depositRulesMessage(g.e, r.error) };
+  return done(on === true ? g.e.admin.depositCapOn : g.e.admin.depositCapOff);
 }
 
 export async function setBankAutoCreditAction(id: number, on: boolean): Promise<ActionResult> {

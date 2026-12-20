@@ -369,6 +369,8 @@ export const people: typeof th = {
       "banklist.update": "Edited the bank list",
       "bank.notify": "Bound or unbound LINE for a bank account",
       "bank.auto": "Turned automatic credit on or off for a bank account",
+      "bank.move": "Moved a website bank account in the list",
+      "bank.rules": "Changed the member groups or switching at the daily cap",
       "banknotice.link": "Matched bank money to a deposit",
       "banknotice.dismiss": "Closed a bank notice",
       "telegram.update": "Edited the Telegram settings",

@@ -313,12 +313,16 @@ export const manual: Manual = {
           id: "banks",
           href: "/banks",
           title: "Bank accounts",
-          what: "The site's accounts for receiving deposits and paying withdrawals. The first active deposit account is the one members see when they deposit. Balances move by themselves when a deposit is approved and when a withdrawal is recorded as paid.",
+          what: "The site's accounts for receiving deposits and paying withdrawals. When a member starts a deposit they get the first deposit account in the list that is in use, within its hours, open to their group, and not yet at today's cap; the “Which account members get now” box shows which account each group gets. Balances move by themselves when a deposit is approved and when a withdrawal is recorded as paid.",
           steps: [
             "Compare the balances with the banking apps regularly.",
             "If a balance needs correcting (a bank fee, or moving money to the withdrawal account), press “Adjust” and always give a reason.",
             "To match deposits automatically from LINE: edit an SCB or KBank deposit account and choose the bank's LINE account saved on Connect LINE.",
             "The “Automatic credit” switch under an account bound to LINE: turn it off when staff should check before credit is added. Notices are still read and wait on the LINE money-in page.",
+            "Put accounts in order with the arrows on each card: accounts are tried in this order.",
+            "Press “Edit” on a deposit account to set who sees it: the groups (new members, VIP, regular depositors, everyone else), the hours it is shown, and a daily cap on deposits. Once today's deposits reach the cap, the account stops being shown until midnight and the next one takes over.",
+            "“Member groups” sets who is in which group; the “Switch accounts at the daily cap” switch turns switching on or off for every account.",
+            "A group marked in red has no account: its members can't deposit by bank transfer until you open an account to it, or widen an account's hours or cap.",
           ],
         },
         {

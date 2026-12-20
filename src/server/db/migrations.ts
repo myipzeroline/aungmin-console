@@ -829,6 +829,28 @@ export const MIGRATIONS: Migration[] = [
       "ALTER TABLE game_products ADD COLUMN IF NOT EXISTS bet_limit_custom VARCHAR(500) NULL",
     ],
   },
+  {
+    // Migration 29 again. The bet-limits branch numbered its migration 29 before the merge renumbered it 30, so
+    // a database migrated from that branch recorded 29 as "game bet limits" and never got this column; the
+    // automatic-credit switch then failed on it. A database that has the column is left as it is.
+    version: 31,
+    name: "automatic credit column, for databases that skipped 29",
+    statements: ["ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS auto_credit TINYINT NOT NULL DEFAULT 1"],
+  },
+  {
+    // Which deposit account a member is given (domain/deposit-accounts.ts): the member groups it is shown to
+    // (comma list; NULL: everyone), the Bangkok hours it is shown (minutes after midnight; NULL: all day),
+    // and the most its deposits may add up to in a day (satang; NULL: no cap). All NULL: as before. The
+    // member site reads them with SELECT *, so it keeps working before they exist.
+    version: 32,
+    name: "deposit account rules",
+    statements: [
+      "ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS show_groups VARCHAR(40) NULL",
+      "ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS show_from SMALLINT NULL",
+      "ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS show_until SMALLINT NULL",
+      "ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS daily_cap BIGINT NULL",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */

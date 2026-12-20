@@ -19,7 +19,8 @@ import { getSetting, getSettings } from "@/server/services/settings";
 import { listRoles, listStaff, listStaffNames } from "@/server/services/employees";
 import { recentStaffSignIns } from "@/server/logs";
 import { auditIntegrity } from "@/server/services/audit";
-import { bankMoves, listBankAccounts } from "@/server/services/banks";
+import { bankMoves, depositsToday, listBankAccounts, rulesReady } from "@/server/services/banks";
+import { readDepositRules } from "@/domain/deposit-accounts";
 import { getEmployee, loginUrl, needsTotpSetup, requireEmployee } from "@/server/session";
 import { redirect } from "next/navigation";
 import { ambUsername, CATEGORIES, isCategory, type Category } from "@/domain/game-products";
@@ -448,11 +449,21 @@ export async function getBanksPage(selected?: number) {
     // Only the owner binds: only they see the LINE contacts kept.
     ready && viewer.isOwner ? listContacts().then((list) => list.filter((c) => c.recorded).map((c) => ({ mid: c.mid, name: c.name }))) : Promise.resolve([]),
   ]);
+  // Who is given which deposit account (domain/deposit-accounts.ts): the group settings, the VIP levels they
+  // name, and what each account has taken today against its cap.
+  const [settings, rulesOn, today] = await Promise.all([getSettings(), rulesReady(), depositsToday()]);
   return {
     accounts,
     current,
     moves: current ? await bankMoves(current.id, 200) : [],
     can: { manage: can(viewer, "banks.manage"), adjust: can(viewer, "banks.adjust") },
+    deposits: {
+      ready: rulesOn,
+      rules: readDepositRules(settings.depositRules),
+      levels: { on: settings.activities.levels.enabled, tiers: settings.activities.levels.tiers.map((t) => t.name) },
+      used: Object.fromEntries(today) as Record<number, number>,
+      now: Date.now(),
+    },
     line: {
       ready,
       canBind: viewer.isOwner,

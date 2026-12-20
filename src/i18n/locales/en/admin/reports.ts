@@ -209,6 +209,6 @@ export const reports: typeof th = {
       staff: "Staff",
       note: "Note",
     },
-    note: "Settled weeks only; weeks not settled yet are on the tournament dashboard",
+    note: "Settled weeks only; weeks not settled yet are on the tournament summary",
   },
 };

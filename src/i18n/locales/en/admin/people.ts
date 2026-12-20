@@ -366,7 +366,7 @@ export const people: typeof th = {
       "bank.update": "Edited website bank account",
       "bank.archive": "Deleted website bank account",
       "bank.adjust": "Adjusted website bank balance",
-      "banklist.update": "Edited the bank list",
+      "banklist.update": "Edited the banks members can pick",
       "bank.notify": "Bound or unbound LINE for a bank account",
       "bank.auto": "Turned automatic credit on or off for a bank account",
       "bank.move": "Moved a website bank account in the list",

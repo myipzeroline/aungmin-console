@@ -21,6 +21,7 @@ import { can } from "@/server/services/employee-auth";
 import { getEmployee, needsTotpSetup } from "@/server/session";
 import { memberSiteUrl } from "@/server/member-site";
 import { StaffAlerts } from "@/components/admin/staff-alerts";
+import { STUCK_AFTER } from "@/server/services/transfer-stats";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -67,7 +68,7 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
     // Pussy888 / 918Kiss moves the game has not confirmed for 10 minutes: the checks could not settle them.
     wantGame
       ? tolerateMissingTable(
-          () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM transfer_moves WHERE status IN ('pending','unknown') AND created_at < ?", Date.now() - 10 * 60_000),
+          () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM transfer_moves WHERE status IN ('pending','unknown') AND created_at < ?", Date.now() - STUCK_AFTER),
           null,
         )
       : null,

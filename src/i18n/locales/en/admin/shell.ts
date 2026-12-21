@@ -41,6 +41,8 @@ export const shell: typeof th = {
     dashboardTournament: "Tournament summary",
     reports: "Reports",
     allTransactions: "All transactions",
+    pussy888Report: "Pussy888 report",
+    kiss918Report: "918Kiss report",
     transactions: "Member wallet movements",
     referrals: "Referrals",
     games: "On-site game providers",

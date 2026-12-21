@@ -82,11 +82,15 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(visibleSections(allowedHrefs(only("dashboard.view"), false))[0].items.map((i) => i.href)).toEqual(["/", "/dashboard/bank"]);
   });
 
-  test("reports: every money movement first, then every report as its own page, in the reports' order, named by its title", () => {
+  test("reports: every money movement first, a report for each of Pussy888 and 918Kiss, then every report as its own page, in the reports' order, named by its title", () => {
     const reports = NAV.find((s) => s.key === "reports")!;
     expect(reports.items[0]).toMatchObject({ href: "/reports/all", key: "allTransactions", need: "reports.view" });
-    expect(reports.items.slice(1).map((i) => i.href)).toEqual(REPORTS.map((id) => `/reports/${id}`));
-    expect(reports.items.slice(1).map((i) => i.report)).toEqual([...REPORTS]);
+    expect(reports.items.slice(1, 3).map((i) => [i.href, i.key, i.need])).toEqual([
+      ["/reports/pussy888", "pussy888Report", "reports.view"],
+      ["/reports/918kiss", "kiss918Report", "reports.view"],
+    ]);
+    expect(reports.items.slice(3).map((i) => i.href)).toEqual(REPORTS.map((id) => `/reports/${id}`));
+    expect(reports.items.slice(3).map((i) => i.report)).toEqual([...REPORTS]);
     expect(sectionOf("/reports/staff")).toBe("reports");
   });
 

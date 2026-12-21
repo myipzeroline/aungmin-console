@@ -10,10 +10,14 @@ import {
   LatestAdjustments,
   LatestDeposits,
   LatestWithdrawals,
+  MoreLink,
   PartHead,
   TodoStrip,
   TournamentCard,
 } from "@/components/admin/overview-parts";
+import { TransferLogo } from "@/components/admin/transfer-games";
+import { cn } from "@/lib/cn";
+import { TRANSFER_REPORT_SLUG } from "@/domain/transfer-games";
 import { ServerTimeSync } from "@/components/ui/clock";
 import { formatBaht } from "@/core/rules/money";
 import type { Locale } from "@/i18n/config";
@@ -87,6 +91,22 @@ export function OverviewView({ d, t, lang }: { d: Overview; t: Dict; lang: Local
         </section>
       )}
 
+      {d.transfer && d.transfer.products.length > 0 && (
+        <section aria-labelledby="ov-transfer" className="flex flex-col gap-4">
+          <PartHead
+            id="ov-transfer"
+            title={ov.transferTitle}
+            href={d.can.games ? "/transfer-games" : `/reports/${TRANSFER_REPORT_SLUG[d.transfer.products[0].id]}`}
+            link={ov.transferLink}
+          />
+          <div className={d.transfer.products.length > 1 ? "grid grid-cols-1 gap-5 lg:grid-cols-2" : "grid grid-cols-1 gap-5"}>
+            {d.transfer.products.map((p) => (
+              <TransferGameCard key={p.id} p={p} t={t} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {cards > 0 && (
         <div className={CARD_GRID[cards]}>
           {d.accounts && <BalancesCard d={d} t={t} />}
@@ -152,3 +172,49 @@ function moneyKpis(d: Overview, t: Dict): Kpi[] {
     },
   ];
 }
+
+type TransferGame = NonNullable<Overview["transfer"]>["products"][number];
+
+/**
+ * One of Pussy888 and 918Kiss, on its own: its agent's credit (what members' moves in come out of), red
+ * below the line staff set, and the money members moved in and out of it over the period, with a link to
+ * its report.
+ */
+function TransferGameCard({ p, t }: { p: TransferGame; t: Dict }) {
+  const ov = t.admin.dashboard.overview;
+  const credits = p.agent?.ok ? fmt(ov.transferCredits, { n: (p.agent.credits / 100).toLocaleString("en-US", { minimumFractionDigits: 2 }) }) : null;
+  const tiles: { key: string; label: string; value: string; sub?: string | null; danger?: boolean }[] = [
+    {
+      key: "agent",
+      label: ov.transferAgent,
+      value: p.agent?.ok ? baht(p.agent.balance) : ov.transferUnknown,
+      sub: p.agent?.ok ? [credits, p.low ? fmt(ov.transferLow, { amount: baht(p.line) }) : null].filter(Boolean).join(" · ") : ov.transferUnknownHint,
+      danger: p.low || !p.agent?.ok,
+    },
+    { key: "in", label: ov.transferIn, value: baht(p.into), sub: fmt(ov.transferMoves, { n: formatNumber(p.moves), m: formatNumber(p.members) }) },
+    { key: "out", label: ov.transferOut, value: baht(p.out) },
+    { key: "net", label: ov.transferNet, value: signed(p.net), sub: ov.transferNetHint },
+  ];
+  return (
+    <article aria-labelledby={`ov-transfer-${p.id}`} className="overflow-hidden rounded-card border border-line bg-surface shadow-card">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <h3 id={`ov-transfer-${p.id}`} className="flex items-center gap-2.5 font-semibold text-ink">
+          <TransferLogo product={p.id} className="h-7" />
+          {p.name}
+        </h3>
+        <MoreLink href={`/reports/${TRANSFER_REPORT_SLUG[p.id]}`}>{ov.transferReport}</MoreLink>
+      </div>
+      {/* Joined like the figure strips: hairline dividers that hold in any wrap. */}
+      <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+        {tiles.map((x) => (
+          <div key={x.key} className="flex min-w-0 flex-col gap-1 bg-surface p-4">
+            <dt className="text-sm text-ink-2">{x.label}</dt>
+            <dd className={cn("text-xl leading-tight font-semibold tracking-tight", x.danger ? "text-danger" : "text-ink")}>{x.value}</dd>
+            {x.sub && <dd className={cn("text-xs", x.danger ? "text-danger" : "text-ink-3")}>{x.sub}</dd>}
+          </div>
+        ))}
+      </dl>
+    </article>
+  );
+}
+

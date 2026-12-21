@@ -17,14 +17,17 @@ test("download links: http(s) addresses only, a bare host gets https", () => {
 
 test("the stored setting is read product by product; anything missing is the default, an emptied link stays empty", () => {
   expect(readTransferGames(undefined)).toEqual(DEFAULT_TRANSFER_GAMES);
-  expect(readTransferGames({ kiss918: { shown: false, android: "https://a.test/x", ios: "" } })).toEqual({
+  expect(readTransferGames({ kiss918: { shown: false, android: "https://a.test/x", ios: "", lowCredit: 500_00 } })).toEqual({
     pussy888: DEFAULT_TRANSFER_GAMES.pussy888,
-    kiss918: { shown: false, android: "https://a.test/x", ios: "" },
+    kiss918: { shown: false, android: "https://a.test/x", ios: "", lowCredit: 500_00 },
   });
   expect(readTransferGames({ pussy888: { android: "javascript:x" } }).pussy888.android).toBe("");
   // A switch that is not a true/false (an older setting, a bad save) leaves the game shown.
   expect(readTransferGames({ pussy888: { shown: "no" }, kiss918: null }).pussy888.shown).toBe(true);
   expect(readTransferGames({ kiss918: null }).kiss918).toEqual(DEFAULT_TRANSFER_GAMES.kiss918);
+  // The low-credit line: whole satang from 0 (no alerts) to the ceiling; anything else is the default.
+  expect(readTransferGames({ pussy888: { lowCredit: 0 } }).pussy888.lowCredit).toBe(0);
+  for (const bad of [-1, 1.5, "100", 10_000_000_01]) expect(readTransferGames({ pussy888: { lowCredit: bad } }).pussy888.lowCredit).toBe(10_000_00);
 });
 
 test("amounts move in whole baht from ฿10 (one credit at 10 baht a credit)", () => {

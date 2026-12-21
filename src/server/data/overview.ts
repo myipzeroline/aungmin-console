@@ -17,6 +17,7 @@ import { activityBuckets, type ActivityBucket } from "@/server/stats/activities"
 import { depositChannels, gatewayPayouts, gatewayRequests, moneyFlow, noticesToReview } from "@/server/stats/flow";
 import { rangeStats, type RangeStats } from "@/server/stats/store";
 import { change, gameTotals, jobsStalled, liabilities, moneyTotals, queues } from "@/server/stats/summary";
+import { transferDashboard } from "@/server/data/transfer-games";
 import { requireEmployee } from "@/server/session";
 import { contactView } from "./admin";
 
@@ -156,12 +157,14 @@ export async function getOverview(input: { period?: string; from?: string; to?: 
     banks: has("banks.view"),
     activities: has("promotions.manage") || has("reports.view"),
     adjustments: has("reports.view") || has("audit.view"),
+    // Pussy888 / 918Kiss: the agents' credit decides whether members can move money in
+    transfer: has("games.manage") || has("finance.view"),
   };
   const none = Promise.resolve(null);
   const stats: Promise<[RangeStats, RangeStats] | null> = show.money ? Promise.all([rangeStats(range, now), rangeStats(previousRange(range), now)]) : none;
   const queue: Promise<Awaited<ReturnType<typeof queues>> | null> = show.finance || show.game ? queues() : none;
   // Everything is asked at once: none of it waits on the rest.
-  const [queued, notices, stalled, totals, flow, channels, accounts, owed, gateway, activities, tournament, deposits, withdrawals, adjustments] =
+  const [queued, notices, stalled, totals, flow, channels, accounts, owed, gateway, activities, tournament, deposits, withdrawals, adjustments, transfer] =
     await Promise.all([
       queue,
       show.finance ? noticesToReview() : none,
@@ -181,6 +184,7 @@ export async function getOverview(input: { period?: string; from?: string; to?: 
       show.finance ? latestDeposits() : none,
       show.finance ? latestWithdrawals() : none,
       show.adjustments ? latestAdjustments() : none,
+      show.transfer ? transferDashboard(range, now) : none,
     ]);
 
   const view = contactView(viewer);
@@ -197,6 +201,8 @@ export async function getOverview(input: { period?: string; from?: string; to?: 
       withdrawals: show.finance ? queued.withdrawals : null,
       notices: notices && notices.n,
       transfers: show.game ? queued.openTransfers : null,
+      /** Pussy888 / 918Kiss moves the game has not confirmed for 10 minutes (null: neither game set up) */
+      transferStuck: show.game ? (transfer?.stuck ?? null) : null,
     },
     money: money && {
       deposits: money[0].deposits,
@@ -252,6 +258,8 @@ export async function getOverview(input: { period?: string; from?: string; to?: 
     adjustments:
       adjustments &&
       adjustments.map((a) => ({ id: Number(a.id), ...who(a), amount: Number(a.amount), note: a.note ?? "", at: Number(a.created_at), staff: a.staff })),
+    /** Pussy888 / 918Kiss: the agents' credit, and the money members moved in and out over the period */
+    transfer,
     /** pages the parts may link to */
     can: {
       members: has("members.view"),

@@ -95,6 +95,24 @@ export function staffText(d: { action: "link" | "dismiss"; staff: string; amount
   ].join("\n");
 }
 
+/** An agent of Pussy888 or 918Kiss below the line staff set: members' moves in come out of its credit. */
+export function agentLowText(d: { game: string; balance: number; credits: string; line: number }): string {
+  return [
+    `🪫 <b>เครดิตเอเย่นต์ ${e(d.game)} เหลือน้อย</b>`,
+    `เหลือ <b>${money(d.balance)}</b> (${e(d.credits)} เครดิต) ต่ำกว่าที่ตั้งไว้ ${money(d.line)}`,
+    `เติมเครดิตที่หลังบ้านของ ${e(d.game)} ก่อนสมาชิกโยกเงินเข้าเกมส์ไม่ได้`,
+  ].join("\n");
+}
+
+/** A move of money to or from Pussy888 or 918Kiss that the game has not confirmed. */
+export function transferStuckText(d: { game: string; orderId: string; amount: number; phone: string | null; at: number }): string {
+  return [
+    `⏳ <b>โยกเงิน ${e(d.game)} รอผลจากเกมส์</b> ${ref(d.orderId)}`,
+    `${d.amount > 0 ? "เข้าเกมส์" : "ออกจากเกมส์"} <b>${money(Math.abs(d.amount))}</b> สมาชิก ${e(maskPhone(d.phone))} · เมื่อ ${when(d.at)}`,
+    "ค้นเลขรายการในหลังบ้านของเกมส์ แล้วกดผลที่หลังบ้าน › ค่ายเกมส์ › Pussy888 / 918Kiss",
+  ].join("\n");
+}
+
 /** Waits between tries of one message: 5 s, doubling, at most ten minutes. */
 export function retryDelay(attempts: number): number {
   return Math.min(10 * 60_000, 5_000 * 2 ** Math.max(0, attempts - 1));

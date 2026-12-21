@@ -461,6 +461,7 @@ export const errors: typeof th = {
     shownOn: "{game} is now shown on the website",
     shownOff: "{game} is hidden from the website. Members with credit left in it can still move it out.",
     saved: "{game} settings saved. The website updates right away.",
+    lowCredit: "The alert level must be whole baht, from 0 to ฿{max}",
   },
   tournament: {
     early: "A week can be settled 6 hours after it ends, once its last day's bets have settled",

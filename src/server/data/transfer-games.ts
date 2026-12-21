@@ -10,11 +10,12 @@ import { gameSecretReady } from "@/server/game-secret";
 import { can } from "@/server/services/employee-auth";
 import { getSettings } from "@/server/services/settings";
 import { PENDING_GRACE, type MoveReason, type TransferAccountRow, type TransferMoveRow } from "@/server/services/transfer-games";
-import { lastTransferSync, type ProductSync } from "@/server/services/transfer-stats";
+import { lastTransferSync, STUCK_AFTER, type ProductSync } from "@/server/services/transfer-stats";
 import { requireEmployee } from "@/server/session";
+import { agentCredit, type AgentState } from "@/server/services/transfer-agents";
+import { parseMoneyList } from "@/domain/money-lists";
 import {
   bahtPerCredit,
-  getAgent,
   getUser,
   PRODUCT_NAME,
   reportsReady,
@@ -88,8 +89,6 @@ function shapeMove(m: MoveJoin, now: number, phone: (p: string | null) => string
 /** Before the back office's migration 33 the tables are not there: the screens say so instead of failing. */
 const tablesReady = () => tolerateMissingTable(async () => (await q1("SELECT 1 AS x FROM transfer_moves LIMIT 1"), true), false);
 
-export type AgentState = { ok: true; balance: number; credits: number } | { ok: false };
-
 export interface AdminTransferProduct {
   id: TransferProduct;
   name: string;
@@ -101,39 +100,29 @@ export interface AdminTransferProduct {
   rate: number;
   /** the agent's own credit (what members' moves in come out of), read live; null when not configured */
   agent: AgentState | null;
+  /** below the line staff set (the page, the dashboard and Telegram warn) */
+  low: boolean;
   accounts: { total: number; disabled: number };
   /** money moved today, satang */
   today: { into: number; out: number };
-  /** what staff set: shown on the member site, and the app's download links */
+  /** what staff set: shown on the member site, the app's download links, the low-credit line */
   setting: TransferGameSetting;
   /** the last reading of the game's reports */
   sync: ProductSync | null;
 }
 
-/** The Pussy888 / 918Kiss page. */
+const isLow = (agent: AgentState | null, line: number) => agent?.ok === true && line > 0 && agent.balance < line;
+
+/** The Pussy888 / 918Kiss page: each game's state and settings, and the moves that need staff. */
 export async function getAdminTransferGames() {
   const viewer = await requireEmployee("games.manage");
   await io();
   const now = Date.now();
-  const [settings, ready] = await Promise.all([getSettings(), tablesReady()]);
+  const [settings, ready, agents] = await Promise.all([getSettings(), tablesReady(), Promise.all(TRANSFER_PRODUCTS.map((p) => agentCredit(p, 5_000)))]);
   const setting = readTransferGames(settings.transferGames);
-  const agents = await Promise.all(
-    TRANSFER_PRODUCTS.map((p) =>
-      transferReady(p)
-        ? getAgent(p).then(
-            (a): AgentState => ({ ok: true, balance: a.balance, credits: a.credits }),
-            (error: unknown): AgentState => (
-              console.error(`[transfer] ${PRODUCT_NAME[p]} agent:`, error instanceof Error ? error.message : error),
-              { ok: false }
-            ),
-          )
-        : Promise.resolve(null),
-    ),
-  );
-  const empty = { accounts: [], today: [], open: [], recent: [], daily: [], sync: null };
   const data = ready
     ? await (async () => {
-        const [accounts, today, open, recent, daily, sync] = await Promise.all([
+        const [accounts, today, open, sync] = await Promise.all([
           q<{ product: TransferProduct; n: number; disabled: number | null }>(
             "SELECT product, COUNT(*) AS n, SUM(status = 'disabled') AS disabled FROM transfer_accounts GROUP BY product",
           ),
@@ -146,20 +135,11 @@ export async function getAdminTransferGames() {
             `SELECT m.*, u.name, u.phone, COALESCE(s.username, s.name) AS staff FROM transfer_moves m JOIN users u ON u.id = m.user_id
              LEFT JOIN employees s ON s.id = m.actor_id WHERE m.status IN ('pending','unknown') ORDER BY m.id LIMIT 100`,
           ),
-          q<MoveJoin>(
-            `SELECT m.*, u.name, u.phone, COALESCE(s.username, s.name) AS staff FROM transfer_moves m JOIN users u ON u.id = m.user_id
-             LEFT JOIN employees s ON s.id = m.actor_id ORDER BY m.id DESC LIMIT 50`,
-          ),
-          q<{ day_key: string; product: TransferProduct; players: number; bets: number | null; house: number | null }>(
-            `SELECT day_key, product, COUNT(*) AS players, SUM(bets) AS bets, SUM(house_win) AS house FROM transfer_game_days
-             WHERE day_key >= ? AND bets > 0 GROUP BY day_key, product ORDER BY day_key DESC, product`,
-            addDays(dayKey(now), -13),
-          ),
           lastTransferSync(),
         ]);
-        return { accounts, today, open, recent, daily, sync };
+        return { accounts, today, open, sync };
       })()
-    : empty;
+    : { accounts: [], today: [], open: [], sync: null };
   const view = contactView(viewer);
   const products: AdminTransferProduct[] = TRANSFER_PRODUCTS.map((id, i) => {
     const acc = data.accounts.find((a) => a.product === id);
@@ -171,6 +151,7 @@ export async function getAdminTransferGames() {
       reports: reportsReady(id),
       rate: bahtPerCredit(id),
       agent: agents[i],
+      low: isLow(agents[i], setting[id].lowCredit),
       accounts: { total: Number(acc?.n ?? 0), disabled: Number(acc?.disabled ?? 0) },
       today: { into: Number(moved?.into ?? 0), out: Number(moved?.out ?? 0) },
       setting: setting[id],
@@ -186,17 +167,141 @@ export async function getAdminTransferGames() {
     /** when the reports were last read */
     syncedAt: data.sync?.at ?? null,
     open: data.open.map((m) => shapeMove(m, now, view.phone)),
-    recent: data.recent.map((m) => shapeMove(m, now, view.phone)),
-    daily: data.daily.map((d) => ({
-      day: d.day_key,
-      product: d.product,
-      players: Number(d.players),
-      bets: Number(d.bets ?? 0),
-      houseWin: Number(d.house ?? 0),
-    })),
-    can: { adjust: can(viewer, "members.adjust") },
   };
 }
+
+/**
+ * Pussy888 and 918Kiss on the dashboard, each game on its own: its agent's credit against its line, and the
+ * money members moved in and out over the dashboard's period. Plus the moves stuck for a while (both games:
+ * staff settle them on one page). Null when neither game is set up or before migration 33. The caller has
+ * checked who may see it.
+ */
+export async function transferDashboard(range: { startMs: number; endMs: number }, now = Date.now()) {
+  if (!TRANSFER_PRODUCTS.some((p) => transferReady(p)) || !(await tablesReady())) return null;
+  const [settings, agents, moved, stuck] = await Promise.all([
+    getSettings(),
+    Promise.all(TRANSFER_PRODUCTS.map((p) => agentCredit(p))),
+    q<{ product: TransferProduct; into: number | null; out: number | null; n: number; members: number }>(
+      `SELECT product, SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END) AS \`into\`, SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END) AS \`out\`,
+              COUNT(*) AS n, COUNT(DISTINCT user_id) AS members
+       FROM transfer_moves WHERE status = 'done' AND created_at >= ? AND created_at < ? GROUP BY product`,
+      range.startMs,
+      range.endMs,
+    ),
+    q1<{ n: number }>("SELECT COUNT(*) AS n FROM transfer_moves WHERE status IN ('pending','unknown') AND created_at < ?", now - STUCK_AFTER),
+  ]);
+  const setting = readTransferGames(settings.transferGames);
+  return {
+    products: TRANSFER_PRODUCTS.flatMap((id, i) => {
+      if (!transferReady(id)) return [];
+      const m = moved.find((x) => x.product === id);
+      const into = Number(m?.into ?? 0);
+      const out = Number(m?.out ?? 0);
+      return [
+        {
+          id,
+          name: PRODUCT_NAME[id],
+          agent: agents[i],
+          line: setting[id].lowCredit,
+          low: isLow(agents[i], setting[id].lowCredit),
+          into,
+          out,
+          /** moved in less moved out: what the period left in the game */
+          net: into - out,
+          moves: Number(m?.n ?? 0),
+          members: Number(m?.members ?? 0),
+        },
+      ];
+    }),
+    stuck: Number(stuck?.n ?? 0),
+  };
+}
+
+/** A game's report views: every move, one way, or the moves that did not simply go through. */
+export const TRANSFER_REPORT_VIEWS = ["all", "in", "out", "problems"] as const;
+export type TransferReportView = (typeof TRANSFER_REPORT_VIEWS)[number];
+
+const VIEW_SQL: Record<TransferReportView, string> = {
+  all: "",
+  in: " AND m.amount > 0",
+  out: " AND m.amount < 0",
+  problems: " AND m.status <> 'done'",
+};
+
+/**
+ * One game's report (Reports › Pussy888 or 918Kiss), never the two together: its money moves over a period
+ * (a view, a search by phone, name, game username or order number, a page) with the period's totals, and
+ * its play per day from the game's reports. `limit` (the CSV) takes that many moves instead of a page.
+ */
+export async function getTransferGameReport(product: TransferProduct, params: Record<string, string | string[] | undefined>, limit?: number) {
+  const viewer = await requireEmployee(limit ? "reports.export" : "reports.view");
+  await io();
+  const now = Date.now();
+  const filter = parseMoneyList(params, TRANSFER_REPORT_VIEWS, "all", now);
+  const view = contactView(viewer);
+  const base = {
+    product,
+    name: PRODUCT_NAME[product],
+    /** the game's reports can be read (its play per day is there) */
+    reports: reportsReady(product),
+    filter,
+    canExport: can(viewer, "reports.export"),
+  };
+  if (!(await tablesReady()))
+    return {
+      ...base,
+      rows: [] as AdminMove[],
+      older: false,
+      totals: { into: 0, out: 0, net: 0, moves: 0, members: 0 },
+      play: { days: [] as PlayDay[], bets: 0, houseWin: 0 },
+    };
+  const where: (string | number)[] = [product, filter.range.startMs, filter.range.endMs];
+  let sql = "m.product = ? AND m.created_at >= ? AND m.created_at < ?" + VIEW_SQL[filter.view];
+  const term = filter.search;
+  if (term) {
+    const digits = term.replace(/\D/g, "");
+    sql += " AND (m.username = ? OR m.order_id = ? OR u.name LIKE ?" + (digits.length >= 4 ? " OR u.phone LIKE ?" : "") + ")";
+    where.push(term, term.toLowerCase(), `%${term.replace(/[%_\\]/g, (c) => `\\${c}`)}%`, ...(digits.length >= 4 ? [`%${digits}%`] : []));
+  }
+  const take = limit ?? filter.per;
+  const skip = limit ? 0 : (filter.page - 1) * filter.per;
+  const [rows, totals, days] = await Promise.all([
+    q<MoveJoin>(
+      `SELECT m.*, u.name, u.phone, COALESCE(s.username, s.name) AS staff FROM transfer_moves m JOIN users u ON u.id = m.user_id
+       LEFT JOIN employees s ON s.id = m.actor_id WHERE ${sql} ORDER BY m.id DESC LIMIT ${take + 1} OFFSET ${skip}`,
+      ...where,
+    ),
+    q1<{ into: number | null; out: number | null; n: number; members: number }>(
+      `SELECT SUM(CASE WHEN m.status = 'done' AND m.amount > 0 THEN m.amount ELSE 0 END) AS \`into\`,
+              SUM(CASE WHEN m.status = 'done' AND m.amount < 0 THEN -m.amount ELSE 0 END) AS \`out\`,
+              COUNT(*) AS n, COUNT(DISTINCT m.user_id) AS members
+       FROM transfer_moves m JOIN users u ON u.id = m.user_id WHERE ${sql}`,
+      ...where,
+    ),
+    // The play per day follows the period only (a view or search is about moves).
+    limit
+      ? Promise.resolve([])
+      : q<{ day_key: string; players: number; bets: number | null; house: number | null }>(
+          `SELECT day_key, COUNT(*) AS players, SUM(bets) AS bets, SUM(house_win) AS house FROM transfer_game_days
+           WHERE product = ? AND day_key >= ? AND day_key <= ? AND bets > 0 GROUP BY day_key ORDER BY day_key DESC`,
+          product,
+          filter.range.from,
+          filter.range.to,
+        ),
+  ]);
+  const into = Number(totals?.into ?? 0);
+  const out = Number(totals?.out ?? 0);
+  const play = days.map((d) => ({ day: d.day_key, players: Number(d.players), bets: Number(d.bets ?? 0), houseWin: Number(d.house ?? 0) }));
+  return {
+    ...base,
+    rows: rows.slice(0, take).map((m) => shapeMove(m, now, view.phone)),
+    older: rows.length > take,
+    totals: { into, out, net: into - out, moves: Number(totals?.n ?? 0), members: Number(totals?.members ?? 0) },
+    play: { days: play, bets: play.reduce((a, d) => a + d.bets, 0), houseWin: play.reduce((a, d) => a + d.houseWin, 0) },
+  };
+}
+
+export type PlayDay = { day: string; players: number; bets: number; houseWin: number };
 
 export type LiveAccount = { ok: true; balance: number; credits: number; inGame: boolean; active: boolean } | { ok: false; missing: boolean };
 

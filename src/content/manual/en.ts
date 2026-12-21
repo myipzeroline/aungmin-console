@@ -260,6 +260,8 @@ export const manual: Manual = {
             "Turn the game on or off for the website, enter the Android and iPhone download links, then press “Save”. The website updates right away.",
             "Moves to check: the system asks the game again by itself. If one stays stuck, look up its order number in the game's back office and press “Moved” or “Not moved” as it really went, or press “Check with the games now”.",
             "Each member's page has a Pussy888 / 918Kiss box: “Open an account for the member”, “Show password”, “New password”, “Lock account”, or move money for the member with a reason and press “Move money”.",
+            "Set each game's “Alert when the agent credit is below”: the dashboard turns it red and an alert goes to Telegram (when Telegram is set up), as it does for moves the game hasn't confirmed for over 10 minutes",
+            "Each game has its own report of money moves and play per day, under Reports › “Pussy888 report” and “918Kiss report”, with search, filters and download",
           ],
           careful: [
             "Members withdraw from the main wallet only: credit in a game must be moved out first, and a member can't be closed while they still have credit in a game.",

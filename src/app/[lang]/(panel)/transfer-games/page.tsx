@@ -1,17 +1,16 @@
+import { BarChart3 } from "lucide-react";
 import { Suspense } from "react";
 import { TransferCheckButton, TransferGameSettings, TransferLogo, TransferMovesTable } from "@/components/admin/transfer-games";
-import { Table, Td, Th } from "@/components/admin/ui";
+import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
-import { TRANSFER_GAME_NAME } from "@/domain/transfer-games";
+import { formatBaht } from "@/core/rules/money";
 import { fmt, formatDate, formatDateTime } from "@/i18n/format";
 import { getI18n, titled } from "@/i18n/rsc";
 import { cn } from "@/lib/cn";
 import { getAdminTransferGames, type AdminTransferProduct } from "@/server/data/transfer-games";
+import { TRANSFER_REPORT_SLUG } from "@/domain/transfer-games";
 
 export const generateMetadata = () => titled((t) => t.admin.content.transferGames.title);
-
-/** Below this the agent's credit is shown as running out: members' moves in come out of it. */
-const AGENT_LOW = 10_000_00;
 
 export default async function TransferGamesPage() {
   const tg = (await getI18n()).t.admin.content.transferGames;
@@ -51,48 +50,6 @@ async function TransferGamesBody() {
         <p className="mb-3 max-w-prose text-sm text-ink-2">{tg.openHint}</p>
         <TransferMovesTable moves={data.open} showMember settle />
       </section>
-
-      <section aria-labelledby="transfer-recent">
-        <SectionTitle id="transfer-recent">{tg.recent}</SectionTitle>
-        <TransferMovesTable moves={data.recent} showMember />
-      </section>
-
-      <section aria-labelledby="transfer-daily">
-        <SectionTitle id="transfer-daily">{tg.daily}</SectionTitle>
-        <p className="mb-3 text-sm text-ink-2">{tg.dailyHint}</p>
-        {data.daily.length === 0 ? (
-          <p className="rounded-card border border-line bg-surface px-4 py-6 text-center text-sm text-ink-3">{tg.noDaily}</p>
-        ) : (
-          <Table minWidth={640}>
-            <thead>
-              <tr>
-                <Th>{tg.col.day}</Th>
-                <Th>{tg.col.game}</Th>
-                <Th align="right">{tg.col.players}</Th>
-                <Th align="right">{tg.col.bets}</Th>
-                <Th align="right">{tg.col.houseWin}</Th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {data.daily.map((d) => (
-                <tr key={`${d.day}-${d.product}`}>
-                  <Td className="whitespace-nowrap">{formatDate(Date.parse(`${d.day}T12:00:00+07:00`), lang)}</Td>
-                  <Td>{TRANSFER_GAME_NAME[d.product]}</Td>
-                  <Td align="right" className="tnum">
-                    {d.players.toLocaleString("en-US")}
-                  </Td>
-                  <Td align="right" className="tnum">
-                    <Money satang={d.bets} decimals="auto" />
-                  </Td>
-                  <Td align="right" className={cn("font-semibold tnum", d.houseWin < 0 ? "text-danger" : "text-success")}>
-                    <Money satang={d.houseWin} decimals="auto" sign />
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </section>
     </div>
   );
 }
@@ -101,7 +58,7 @@ async function TransferGamesBody() {
 async function ProductCard({ product: p, lang, syncedAt }: { product: AdminTransferProduct; lang: Parameters<typeof formatDate>[1]; syncedAt: number | null }) {
   const { t } = await getI18n();
   const tg = t.admin.content.transferGames;
-  const low = p.agent?.ok === true && p.agent.balance < AGENT_LOW;
+  const low = p.low;
   return (
     <Card className="flex flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -130,7 +87,13 @@ async function ProductCard({ product: p, lang, syncedAt }: { product: AdminTrans
                   <span className="block text-xs text-ink-3 tnum">
                     {fmt(tg.agentCredits, { n: (p.agent.credits / 100).toLocaleString("en-US", { minimumFractionDigits: 2 }) })}
                   </span>
-                  {low && <span className="mt-1 block text-xs font-medium text-warning">{tg.agentLow}</span>}
+                  {low ? (
+                    <span className="mt-1 block text-xs font-medium text-warning">{tg.agentLow}</span>
+                  ) : p.setting.lowCredit > 0 ? (
+                    <span className="mt-1 block text-xs text-ink-3">
+                      {fmt(tg.lowLine, { amount: `฿${formatBaht(p.setting.lowCredit, { decimals: "auto" })}` })}
+                    </span>
+                  ) : null}
                 </dd>
               ) : (
                 <dd className="text-sm text-warning">{fmt(tg.agentUnknown, { game: p.name })}</dd>
@@ -167,6 +130,11 @@ async function ProductCard({ product: p, lang, syncedAt }: { product: AdminTrans
           </ul>
         </>
       )}
+
+      <ButtonLink href={`/reports/${TRANSFER_REPORT_SLUG[p.id]}`} variant="secondary" size="sm" className="self-start">
+        <BarChart3 className="size-4" aria-hidden="true" />
+        {fmt(tg.reportLink, { game: p.name })}
+      </ButtonLink>
 
       <div className="border-t border-line pt-4">
         <h3 className="mb-3 text-sm font-semibold text-ink-2">{tg.settings}</h3>

@@ -13,6 +13,9 @@ export const isTransferGameId = (v: unknown): v is TransferGameId => (TRANSFER_G
 
 export const TRANSFER_GAME_NAME: Readonly<Record<TransferGameId, string>> = { pussy888: "Pussy888", kiss918: "918Kiss" };
 
+/** Each game's report in the back office: /reports/pussy888 and /reports/918kiss, one game each. */
+export const TRANSFER_REPORT_SLUG: Readonly<Record<TransferGameId, string>> = { pussy888: "pussy888", kiss918: "918kiss" };
+
 /** Where members get each game's app: an Android download and the iPhone way in (often a web version). */
 export interface TransferLinks {
   android: string;
@@ -25,14 +28,19 @@ export interface TransferLinks {
  */
 export interface TransferGameSetting extends TransferLinks {
   shown: boolean;
+  /** satang: below this the agent's credit shows as running low and staff are alerted (0: never) */
+  lowCredit: number;
 }
+
+/** The highest low-credit line staff may set: ฿10,000,000. */
+export const LOW_CREDIT_MAX = 10_000_000_00;
 export type TransferGamesSetting = Record<TransferGameId, TransferGameSetting>;
 
 export const DEFAULT_TRANSFER_GAMES: TransferGamesSetting = {
   // pussymobi's: the game's download page, and its web version for iPhones (played in Safari).
-  pussy888: { shown: true, android: "https://download.pussy888.com/", ios: "https://pussy888.mobi/" },
+  pussy888: { shown: true, android: "https://download.pussy888.com/", ios: "https://pussy888.mobi/", lowCredit: 10_000_00 },
   // The owner's: one page for both, that offers each phone its own download.
-  kiss918: { shown: true, android: "https://m.thai918kiss.com/", ios: "https://m.thai918kiss.com/" },
+  kiss918: { shown: true, android: "https://m.thai918kiss.com/", ios: "https://m.thai918kiss.com/", lowCredit: 10_000_00 },
 };
 
 /** The games' logos, as both sites keep them in public/brand. */
@@ -63,7 +71,13 @@ export function readTransferGames(v: unknown): TransferGamesSetting {
   for (const id of TRANSFER_GAME_IDS) {
     const s = stored[id] && typeof stored[id] === "object" ? stored[id] : {};
     const pick = (key: keyof TransferLinks) => (typeof s[key] === "string" ? cleanLink(s[key]) : DEFAULT_TRANSFER_GAMES[id][key]);
-    out[id] = { shown: typeof s.shown === "boolean" ? s.shown : DEFAULT_TRANSFER_GAMES[id].shown, android: pick("android"), ios: pick("ios") };
+    const low = s.lowCredit;
+    out[id] = {
+      shown: typeof s.shown === "boolean" ? s.shown : DEFAULT_TRANSFER_GAMES[id].shown,
+      android: pick("android"),
+      ios: pick("ios"),
+      lowCredit: typeof low === "number" && Number.isSafeInteger(low) && low >= 0 && low <= LOW_CREDIT_MAX ? low : DEFAULT_TRANSFER_GAMES[id].lowCredit,
+    };
   }
   return out;
 }

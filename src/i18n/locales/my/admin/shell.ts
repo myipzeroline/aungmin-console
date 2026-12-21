@@ -41,6 +41,8 @@ export const shell: typeof th = {
     dashboardTournament: "ပြိုင်ပွဲ အနှစ်ချုပ်",
     reports: "အစီရင်ခံစာ",
     allTransactions: "ငွေစာရင်း အားလုံး",
+    pussy888Report: "Pussy888 အစီရင်ခံစာ",
+    kiss918Report: "918Kiss အစီရင်ခံစာ",
     transactions: "အဖွဲ့ဝင် ပိုက်ဆံအိတ် ငွေဝင်ငွေထွက်",
     referrals: "မိတ်ဆက်",
     games: "ဝက်ဘ်ဆိုက်ပေါ်ရှိ ဂိမ်းကုမ္ပဏီများ",

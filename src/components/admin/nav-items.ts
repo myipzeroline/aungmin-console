@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { Permission } from "@/domain/permissions";
 import { REPORT_EXTRA, REPORTS, type ReportId } from "@/domain/reports";
+import { TRANSFER_REPORT_SLUG } from "@/domain/transfer-games";
 
 type ItemKey =
   | "dashboardOverview"
@@ -23,6 +24,8 @@ type ItemKey =
   | "dashboardTournament"
   | "reports"
   | "allTransactions"
+  | "pussy888Report"
+  | "kiss918Report"
   | "line"
   | "chats"
   | "games"
@@ -120,6 +123,9 @@ export const NAV: Section[] = [
     items: [
       // Every money movement in the system, searchable, for checking
       { href: "/reports/all", key: "allTransactions", need: "reports.view" },
+      // Pussy888 and 918Kiss, a report each (never the two together): money moves, totals, play per day, the CSV
+      { href: `/reports/${TRANSFER_REPORT_SLUG.pussy888}`, key: "pussy888Report", need: "reports.view" },
+      { href: `/reports/${TRANSFER_REPORT_SLUG.kiss918}`, key: "kiss918Report", need: "reports.view" },
       ...REPORTS.map((id): Item => {
         const extra = REPORT_EXTRA[id];
         return { href: `/reports/${id}`, key: "reports", report: id, need: "reports.view", ...(extra ? { plus: [extra] } : {}) };

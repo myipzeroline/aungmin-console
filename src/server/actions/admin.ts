@@ -76,7 +76,7 @@ import { sendWithdrawalToGateway } from "@/server/services/payouts";
 import { cleanBroadcast, parseAudience } from "@/domain/push";
 import { audienceSize, cancelBroadcast, createBroadcast, pushConfig } from "@/server/services/push";
 import { archiveGateway, checkGateway, renewGatewayToken, saveGateway, setGatewayLogo, type GatewaySaveError } from "@/server/services/payment-gateways";
-import { cleanLink, isTransferGameId, MIN_MOVE_BAHT, parseMoveBaht, readTransferGames, type TransferGameSetting } from "@/domain/transfer-games";
+import { cleanLink, isTransferGameId, LOW_CREDIT_MAX, MIN_MOVE_BAHT, parseMoveBaht, readTransferGames, type TransferGameSetting } from "@/domain/transfer-games";
 import {
   ensureAccount,
   moveIn,
@@ -1686,19 +1686,22 @@ export async function checkTransferGamesAction(): Promise<ActionResult> {
   }
 }
 
-/** Show a game on the member site or take it off, and where members download its app. */
-export async function saveTransferGameAction(product: string, input: { shown: boolean; android: string; ios: string }): Promise<ActionResult> {
+/** Show a game on the member site or take it off, where members download its app, and the agent's low-credit line (whole baht). */
+export async function saveTransferGameAction(product: string, input: { shown: boolean; android: string; ios: string; lowCredit: number }): Promise<ActionResult> {
   const g = await gate("games.manage");
   if ("refusal" in g) return g.refusal;
   if (!isTransferGameId(product)) return { ok: false, error: g.e.generic.invalid };
   const game = PRODUCT_NAME[product];
   const android = String(input?.android ?? "").trim();
   const ios = String(input?.ios ?? "").trim();
-  const next: TransferGameSetting = { shown: input?.shown === true, android: cleanLink(android), ios: cleanLink(ios) };
+  const lowBaht = Number(input?.lowCredit);
+  if (!Number.isSafeInteger(lowBaht) || lowBaht < 0 || lowBaht * 100 > LOW_CREDIT_MAX)
+    return { ok: false, error: fmt(g.e.transfer.lowCredit, { max: formatBaht(LOW_CREDIT_MAX, { decimals: "auto" }) }), fieldErrors: { lowCredit: g.e.transfer.lowCredit } };
+  const next: TransferGameSetting = { shown: input?.shown === true, android: cleanLink(android), ios: cleanLink(ios), lowCredit: lowBaht * 100 };
   if ((android && !next.android) || (ios && !next.ios)) return { ok: false, error: g.e.transfer.link, fieldErrors: { ...(android && !next.android ? { android: g.e.transfer.link } : {}), ...(ios && !next.ios ? { ios: g.e.transfer.link } : {}) } };
   const all = readTransferGames((await getSettings()).transferGames);
   const before = all[product];
-  if (before.shown === next.shown && before.android === next.android && before.ios === next.ios) return done(g.e.transfer.unchanged);
+  if (before.shown === next.shown && before.android === next.android && before.ios === next.ios && before.lowCredit === next.lowCredit) return done(g.e.transfer.unchanged);
   await setSetting("transferGames", { ...all, [product]: next });
   const diff = changes({ ...before }, { ...next });
   await audit(g.viewer.id, "transfer.settings", `transfer:${product}`, diff, Date.now(), g.ip);

@@ -40,6 +40,8 @@ export const shell = {
     dashboardTournament: "สรุปทัวร์นาเมนต์",
     reports: "รายงาน",
     allTransactions: "ธุรกรรมทั้งหมด",
+    pussy888Report: "รายงาน Pussy888",
+    kiss918Report: "รายงาน 918Kiss",
     transactions: "เงินเข้า-ออกกระเป๋าสมาชิก",
     referrals: "แนะนำเพื่อน",
     games: "ค่ายเกมส์บนเว็บ",

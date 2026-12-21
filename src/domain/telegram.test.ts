@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GIVE_UP_AFTER, creditedText, escapeHtml, isBotToken, isChatId, retryDelay, reviewText, staffText } from "./telegram";
+import { GIVE_UP_AFTER, agentLowText, creditedText, escapeHtml, isBotToken, isChatId, retryDelay, reviewText, staffText, transferStuckText } from "./telegram";
 
 const at = Date.UTC(2026, 11, 1, 6, 42, 31); // 13:42:31 in Bangkok
 
@@ -83,6 +83,21 @@ describe("messages", () => {
     expect(text).toContain("<code>01a2797b-47f7-7638-81ac-1095a01a6d6e</code>");
     expect(text).toContain("ลูกค้าโอนยอดเต็ม");
     expect(staffText({ action: "dismiss", staff: "B", amount: 10_00, deposit: null, reason: "คืนเงินแล้ว" })).toContain("คืนเงินแล้ว");
+  });
+});
+
+describe("Pussy888 and 918Kiss alerts", () => {
+  test("an agent running low says how much is left against the line staff set", () => {
+    const text = agentLowText({ game: "918Kiss", balance: 1_000_00, credits: "100.00", line: 10_000_00 });
+    expect(text).toContain("<b>เครดิตเอเย่นต์ 918Kiss เหลือน้อย</b>");
+    expect(text).toContain("เหลือ <b>฿1,000.00</b> (100.00 เครดิต) ต่ำกว่าที่ตั้งไว้ ฿10,000.00");
+  });
+
+  test("a move the game has not confirmed: which way, how much, whose (masked), and its order number to copy", () => {
+    const text = transferStuckText({ game: "Pussy888", orderId: "01a2<b>", amount: -500_00, phone: "0812345678", at: Date.UTC(2026, 11, 21, 7, 51) });
+    expect(text).toContain("โยกเงิน Pussy888 รอผลจากเกมส์</b> <code>01a2&lt;b&gt;</code>");
+    expect(text).toContain("ออกจากเกมส์ <b>฿500.00</b>");
+    expect(text).not.toContain("0812345678");
   });
 });
 

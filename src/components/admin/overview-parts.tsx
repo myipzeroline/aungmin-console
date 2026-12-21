@@ -63,6 +63,15 @@ export function TodoStrip({ d, t }: { d: Overview; t: Dict }) {
   if (td && td.notices !== null) jobs.push({ key: "notices", label: ov.noticesWaiting, href: "/deposits?view=unmatched", ...count(td.notices) });
   if (td && td.transfers !== null)
     jobs.push({ key: "transfers", label: ov.transfersWaiting, href: "/games", ...count(td.transfers), sub: td.transfers ? ov.transfersHint : undefined });
+  if (td && td.transferStuck !== null && td.transferStuck !== undefined)
+    jobs.push({
+      key: "transferStuck",
+      label: ov.transferStuck,
+      href: "/transfer-games",
+      value: formatNumber(td.transferStuck),
+      state: td.transferStuck > 0 ? "alarm" : "idle",
+      sub: td.transferStuck > 0 ? ov.transferStuckHint : undefined,
+    });
   const tr = d.tournament;
   if (tr && (tr.enabled || tr.pending.n > 0)) {
     jobs.push({

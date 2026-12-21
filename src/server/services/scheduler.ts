@@ -16,7 +16,7 @@ import { matchBankNotices, readBankMessages, releaseHeldAmounts } from "./bank-n
 import { sendTelegramTick } from "./telegram";
 import { pushWaiting, sendBroadcastTick, sendPushTick } from "./push";
 import { reconcileMoves } from "./transfer-games";
-import { syncTransferStats, TRANSFER_SYNC_EVERY } from "./transfer-stats";
+import { syncTransferStats, transferAlerts, TRANSFER_SYNC_EVERY } from "./transfer-stats";
 
 /**
  * Background work: expire deposits, credit deposits paid through a payment gateway or matched from the banks'
@@ -139,6 +139,7 @@ export async function transferTick(now = Date.now()) {
       if (now - (state.lastTransferStats ?? 0) >= TRANSFER_SYNC_EVERY) {
         state.lastTransferStats = now;
         await job("pussy888 / 918kiss bets", () => tolerateMissingTable(() => syncTransferStats(now), {}));
+        await job("pussy888 / 918kiss alerts", () => tolerateMissingTable(() => transferAlerts(now), 0));
       }
     });
   } finally {

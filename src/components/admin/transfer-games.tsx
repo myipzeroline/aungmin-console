@@ -51,7 +51,8 @@ export function TransferGameSettings({ product, name, setting }: { product: Tran
   const [shown, setShown] = useState(setting.shown);
   const [android, setAndroid] = useState(setting.android);
   const [ios, setIos] = useState(setting.ios);
-  const changed = shown !== setting.shown || android.trim() !== setting.android || ios.trim() !== setting.ios;
+  const [low, setLow] = useState(String(Math.round(setting.lowCredit / 100)));
+  const changed = shown !== setting.shown || android.trim() !== setting.android || ios.trim() !== setting.ios || Number(low || 0) * 100 !== setting.lowCredit;
   return (
     <form
       className="flex flex-col gap-3"
@@ -63,7 +64,7 @@ export function TransferGameSettings({ product, name, setting }: { product: Tran
           const answer = await ask({ title: fmt(tg.hideConfirm, { game: name }), tone: "danger", note: tg.showHint, confirmLabel: tg.hide });
           if (!answer.ok) return;
         }
-        run(() => saveTransferGameAction(product, { shown, android, ios }));
+        run(() => saveTransferGameAction(product, { shown, android, ios, lowCredit: Number(low || 0) }));
       }}
     >
       <div className="flex items-center justify-between gap-3">
@@ -108,6 +109,17 @@ export function TransferGameSettings({ product, name, setting }: { product: Tran
         />
       </label>
       <p className="text-xs text-ink-3">{tg.linkHint}</p>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-xs text-ink-3">{tg.lowCredit}</span>
+        <input
+          value={low}
+          onChange={(e) => setLow(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          inputMode="numeric"
+          placeholder="10000"
+          className={`${box} tnum h-11 max-w-48 text-right`}
+        />
+        <span className="text-xs text-ink-3">{tg.lowCreditHint}</span>
+      </label>
       <div className="flex justify-end">
         <Button type="submit" size="sm" loading={pending} disabled={!changed}>
           {tg.save}

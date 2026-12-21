@@ -2,6 +2,11 @@ import "server-only";
 import { addDays, dayKey } from "@/core/rules/time";
 import { q, q1, run } from "@/server/db";
 import { playerDays, playerTotals, PRODUCT_NAME, reportsReady, transferReady, TRANSFER_PRODUCTS, type TransferProduct } from "@/server/transfer-api";
+import { agentLowText, transferStuckText } from "@/domain/telegram";
+import { readTransferGames } from "@/domain/transfer-games";
+import { getSettings } from "./settings";
+import { queueTelegram } from "./telegram";
+import { agentCredit } from "./transfer-agents";
 import { saveTransferDays } from "./transfer-games";
 
 /**
@@ -80,4 +85,42 @@ export async function lastTransferSync(): Promise<{ at: number; products: Partia
   } catch {
     return null;
   }
+}
+
+/** A move the game has not confirmed for this long is reported to staff (Telegram, the dashboard, the menu's count). */
+export const STUCK_AFTER = 10 * 60_000;
+
+/**
+ * Staff's Telegram alerts (the alerts chat, when Telegram is set up): an agent whose credit fell below the
+ * line staff set on the Pussy888 / 918Kiss page (once a day per game while it stays low), and each move the
+ * game has not confirmed for 10 minutes (once per move). Queued with a key, so a repeat is never sent twice.
+ */
+export async function transferAlerts(now = Date.now()): Promise<number> {
+  const setting = readTransferGames((await getSettings()).transferGames);
+  let queued = 0;
+  for (const product of TRANSFER_PRODUCTS) {
+    const line = setting[product].lowCredit;
+    if (!transferReady(product) || line <= 0) continue;
+    const agent = await agentCredit(product, 60_000, now);
+    if (!agent?.ok || agent.balance >= line) continue;
+    const credits = (agent.credits / 100).toLocaleString("en-US", { minimumFractionDigits: 2 });
+    await queueTelegram(
+      "alerts",
+      `agent-low:${product}:${dayKey(now)}`,
+      agentLowText({ game: PRODUCT_NAME[product], balance: agent.balance, credits, line }),
+      now,
+    );
+    queued++;
+  }
+  const stuck = await q<{ id: number; order_id: string; product: TransferProduct; amount: number; created_at: number; phone: string | null }>(
+    `SELECT m.id, m.order_id, m.product, m.amount, m.created_at, u.phone FROM transfer_moves m JOIN users u ON u.id = m.user_id
+     WHERE m.status IN ('pending','unknown') AND m.created_at < ? ORDER BY m.id LIMIT 20`,
+    now - STUCK_AFTER,
+  );
+  for (const m of stuck) {
+    const text = transferStuckText({ game: PRODUCT_NAME[m.product], orderId: m.order_id, amount: Number(m.amount), phone: m.phone, at: Number(m.created_at) });
+    await queueTelegram("alerts", `transfer-stuck:${m.id}`, text, now);
+    queued++;
+  }
+  return queued;
 }

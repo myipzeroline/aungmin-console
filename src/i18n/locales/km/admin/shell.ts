@@ -41,6 +41,8 @@ export const shell: typeof th = {
     dashboardTournament: "សង្ខេបការប្រកួត",
     reports: "របាយការណ៍",
     allTransactions: "ប្រតិបត្តិការទាំងអស់",
+    pussy888Report: "របាយការណ៍ Pussy888",
+    kiss918Report: "របាយការណ៍ 918Kiss",
     transactions: "ចលនាកាបូបសមាជិក",
     referrals: "ណែនាំមិត្ត",
     games: "អ្នកផ្តល់ហ្គេមលើគេហទំព័រ",

@@ -49,8 +49,10 @@ const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
  * PUSSY888_*; 918Kiss reads the names its agent's papers use (918_API_URL, 918KISS_AGENT, …), or
  * KISS918_* for tools that refuse a name starting with a digit. A wrong credit rate would move ten times
  * too much or too little, so anything but a whole number from 1 to 1000 leaves the product off.
- * 918Kiss's API answers on port 9991 (http://api.918kiss.com:9991/); its report host (918_API2_URL) is
- * not guessed: without it, order lookups and reports are unavailable and staff settle unanswered moves.
+ * 918Kiss has one address, http://api.918kiss.com:9991/, for accounts and credit only: its report and
+ * order paths answer "url error" there and no api2 host exists (checked 2026-12-21; the owner confirms
+ * there is none). So it runs without reports: play is not counted and staff settle unanswered moves.
+ * 918_API2_URL stays read, should 918Kiss ever give one.
  */
 export function transferConfig(product: TransferProduct, env: Record<string, string | undefined> = process.env): TransferConfig | null {
   const pick = (...names: string[]) => names.map((n) => env[n]?.trim()).find((v) => !!v) ?? "";

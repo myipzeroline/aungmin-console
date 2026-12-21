@@ -1644,7 +1644,7 @@ export async function transferMoveForMemberAction(input: {
     g.ip,
   );
   if (r.status === "unknown") return done(fmt(g.e.transfer.moveUnknown, { game: to.game }));
-  return done(fmt(input.direction === "in" ? g.e.transfer.movedIn : g.e.transfer.movedOut, { game: to.game, amount: formatBaht(r.amount) }));
+  return done(fmt(input.direction === "in" ? g.e.transfer.movedIn : g.e.transfer.movedOut, { game: to.game, amount: `฿${formatBaht(r.amount)}` }));
 }
 
 /**

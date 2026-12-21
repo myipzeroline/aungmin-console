@@ -67,7 +67,7 @@ export const DEFAULT_SITE: SiteSettings = {
   registrationOpen: true,
   lineId: "@pussykh",
   phone: "02-000-0000",
-  announcement: "ยอดฝากที่อนุมัติแล้วเข้าเครดิตเกมของคุณอัตโนมัติ เลือกเกมแล้วเล่นได้ทันทีบนเว็บ",
+  announcement: "ยอดฝากที่อนุมัติแล้วเข้าเครดิตเกมส์ของคุณอัตโนมัติ เลือกเกมส์แล้วเล่นได้ทันทีบนเว็บ",
   announcementI18n: {
     en: "Approved deposits go straight into your game credit. Pick a game and play right away on the site.",
     lo: "ຍອດຝາກທີ່ອະນຸມັດແລ້ວເຂົ້າເຄຣດິດເກມຂອງທ່ານອັດຕະໂນມັດ ເລືອກເກມແລ້ວຫຼິ້ນໄດ້ທັນທີໃນເວັບ",

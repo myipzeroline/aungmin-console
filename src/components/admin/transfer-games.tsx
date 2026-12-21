@@ -219,7 +219,8 @@ export function TransferMovesTable({ moves, showMember, settle = false }: { move
               {(m.status === "pending" || m.status === "unknown") && m.checks > 0 && (
                 <span className="mt-1 block text-xs text-ink-3">{fmt(tg.checks, { n: m.checks })}</span>
               )}
-              {m.message && (
+              {/* The game's own words matter only when a move did not simply go through ("success" otherwise). */}
+              {m.message && m.status !== "done" && (
                 <span className="mt-1 block max-w-60 truncate text-xs text-ink-3" title={m.message}>
                   {m.message}
                 </span>

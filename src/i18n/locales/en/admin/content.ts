@@ -463,7 +463,7 @@ export const content: typeof th = {
     todayOut: "Moved out today",
     rate: "Rate ฿{rate} = 1 credit in the game",
     reportsOn: "The game's reports can be read: play counts toward turnover, VIP and cashback, and unconfirmed moves settle themselves",
-    reportsOff: "No report address (API2) yet: play doesn't count toward turnover, and unconfirmed moves must be settled on this page",
+    reportsOff: "This game has no reports through its API: play doesn't count toward turnover, VIP or cashback, and unconfirmed moves must be settled on this page",
     synced: "Reports last read {time} · {players} accounts played",
     syncError: "Couldn't read the reports ({time})",
     settings: "On the website",

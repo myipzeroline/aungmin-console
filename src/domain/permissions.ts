@@ -96,8 +96,8 @@ export const DEFAULT_ROLES: { name: string; description: string; permissions: st
     ],
   },
   {
-    name: "ดูแลเกม",
-    description: "ดูแลค่ายเกม AMB: เปิดปิดค่าย หมวด โลโก้ ไอคอน และดูรายการเล่นเกมของสมาชิก",
+    name: "ดูแลเกมส์",
+    description: "ดูแลค่ายเกมส์บนเว็บและ Pussy888 / 918Kiss: เปิดปิดค่าย หมวด โลโก้ ไอคอน บัญชีเกมส์ของสมาชิก และดูรายการเล่นเกมส์",
     permissions: ["dashboard.view", "members.view", "games.manage"],
   },
   {

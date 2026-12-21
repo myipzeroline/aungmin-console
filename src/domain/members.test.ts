@@ -17,3 +17,10 @@ test("game bets still in play, open deposits, and withdrawals block closing", ()
   expect(closeBlockers({ ...clear, openBets: 1 })).toEqual(["bets"]);
   expect(closeBlockers({ ...clear, openBets: 2, openDeposits: 1, pendingWithdrawals: 1 })).toEqual(["bets", "deposits", "withdrawals"]);
 });
+
+test("credit left in Pussy888 or 918Kiss, a game that cannot be asked, or a move still waiting blocks closing", () => {
+  expect(closeBlockers({ ...clear, gameCredit: 0, openMoves: 0 })).toEqual([]);
+  expect(closeBlockers({ ...clear, gameCredit: 10 })).toEqual(["games"]);
+  expect(closeBlockers({ ...clear, gameCredit: null })).toEqual(["games"]);
+  expect(closeBlockers({ ...clear, openMoves: 1 })).toEqual(["moves"]);
+});

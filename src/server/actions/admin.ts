@@ -76,6 +76,20 @@ import { sendWithdrawalToGateway } from "@/server/services/payouts";
 import { cleanBroadcast, parseAudience } from "@/domain/push";
 import { audienceSize, cancelBroadcast, createBroadcast, pushConfig } from "@/server/services/push";
 import { archiveGateway, checkGateway, renewGatewayToken, saveGateway, setGatewayLogo, type GatewaySaveError } from "@/server/services/payment-gateways";
+import { cleanLink, isTransferGameId, MIN_MOVE_BAHT, parseMoveBaht, readTransferGames, type TransferGameSetting } from "@/domain/transfer-games";
+import {
+  ensureAccount,
+  moveIn,
+  moveOut,
+  passwordOf,
+  reconcileMoves,
+  setAccountEnabled,
+  setPassword,
+  settleByHand,
+  type MoveError,
+} from "@/server/services/transfer-games";
+import { syncTransferStats } from "@/server/services/transfer-stats";
+import { PRODUCT_NAME, transferReady, type TransferProduct } from "@/server/transfer-api";
 
 const done = (message: string): ActionResult => {
   refresh();
@@ -1488,5 +1502,207 @@ export async function skipTournamentAction(id: number, reason: string): Promise<
   if (!(await skipPlace(Number(id), g.viewer.id, why))) return { ok: false, error: g.e.tournament.gone };
   await audit(g.viewer.id, "tournament.skip", `result:${Number(id)}`, { reason: why }, Date.now(), g.ip);
   return done(g.e.tournament.skipped);
+}
+
+/* ---------- Pussy888 and 918Kiss (their own wallets) ---------- */
+
+/** Why a move did not happen, for staff. */
+function transferMoveMessage(e: Dict["errors"], error: MoveError, game: string): string {
+  const t = e.transfer;
+  const text: Record<MoveError, string> = {
+    off: t.off,
+    none: t.noAccount,
+    disabled: t.disabled,
+    member: t.memberInactive,
+    amount: t.amount,
+    balance: t.balance,
+    busy: t.busy,
+    open: t.open,
+    inGame: t.inGame,
+    insufficient: t.insufficient,
+    agent: t.agent,
+    api: t.api,
+  };
+  return fmt(text[error], { game, min: MIN_MOVE_BAHT });
+}
+
+/** The member and product an action is for, or why not. */
+async function transferTarget(
+  g: { e: Dict["errors"] },
+  userId: number,
+  product: unknown,
+): Promise<{ userId: number; product: TransferProduct; game: string } | { refusal: { ok: false; error: string } }> {
+  if (!isId(userId)) return { refusal: { ok: false, error: g.e.admin.memberNotFound } };
+  if (!isTransferGameId(product)) return { refusal: { ok: false, error: g.e.generic.invalid } };
+  const game = PRODUCT_NAME[product];
+  if (!transferReady(product)) return { refusal: { ok: false, error: fmt(g.e.transfer.off, { game }) } };
+  const member = await q1<{ role: string }>("SELECT role FROM users WHERE id = ?", userId);
+  if (member?.role !== "member") return { refusal: { ok: false, error: g.e.admin.memberNotFound } };
+  return { userId, product, game };
+}
+
+/** Open the member's account on Pussy888 or 918Kiss (as the member's own button does). */
+export async function openTransferAccountAction(userId: number, product: string): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  const to = await transferTarget(g, userId, product);
+  if ("refusal" in to) return to.refusal;
+  const r = await ensureAccount(to.userId, to.product);
+  if (!r.ok) {
+    if (r.error === "member") return { ok: false, error: g.e.transfer.memberInactive };
+    if (r.error === "busy") return { ok: false, error: g.e.transfer.busy };
+    if (r.error === "off") return { ok: false, error: fmt(g.e.transfer.off, { game: to.game }) };
+    console.error(`[transfer] staff open ${to.product} for ${to.userId}:`, r.message ?? r.error);
+    return { ok: false, error: fmt(g.e.transfer.openFailed, { game: to.game }) };
+  }
+  if (!r.created) return { ok: false, error: fmt(g.e.transfer.alreadyOpen, { game: to.game }) };
+  await audit(g.viewer.id, "transfer.open", `user:${to.userId}`, { product: to.product, username: r.account.username }, Date.now(), g.ip);
+  return done(fmt(g.e.transfer.opened, { game: to.game, username: r.account.username }));
+}
+
+/** The password the member signs in to the game's app with (each look is logged). */
+export async function transferPasswordAction(userId: number, product: string): Promise<ActionResult<{ password: string }>> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  const to = await transferTarget(g, userId, product);
+  if ("refusal" in to) return to.refusal;
+  if (!limitLocal(`transfer-pw:${g.viewer.id}`, 30, 10 * 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
+  const password = await passwordOf(to.userId, to.product);
+  if (!password) return { ok: false, error: g.e.transfer.passwordUnreadable };
+  await audit(g.viewer.id, "transfer.password.view", `user:${to.userId}`, { product: to.product }, Date.now(), g.ip);
+  return { ok: true, data: { password } };
+}
+
+/** A new made-up password for the member's game account (lost, or seen by someone else). */
+export async function resetTransferPasswordAction(userId: number, product: string): Promise<ActionResult<{ password: string }>> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  const to = await transferTarget(g, userId, product);
+  if ("refusal" in to) return to.refusal;
+  const r = await setPassword(to.userId, to.product);
+  if (!r.ok) {
+    if (r.error === "none") return { ok: false, error: fmt(g.e.transfer.noAccount, { game: to.game }) };
+    console.error(`[transfer] staff password ${to.product} for ${to.userId}:`, r.message ?? r.error);
+    return { ok: false, error: g.e.transfer.passwordFailed };
+  }
+  await audit(g.viewer.id, "transfer.password", `user:${to.userId}`, { product: to.product }, Date.now(), g.ip);
+  refresh();
+  return { ok: true, message: fmt(g.e.transfer.passwordSet, { game: to.game }), data: { password: r.password } };
+}
+
+/** Lock the member's game account (they cannot sign in to the app) or unlock it. */
+export async function setTransferAccountAction(userId: number, product: string, enabled: boolean): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  const to = await transferTarget(g, userId, product);
+  if ("refusal" in to) return to.refusal;
+  const r = await setAccountEnabled(to.userId, to.product, enabled === true);
+  if (!r.ok) {
+    if (r.error === "none") return { ok: false, error: fmt(g.e.transfer.noAccount, { game: to.game }) };
+    console.error(`[transfer] staff lock ${to.product} for ${to.userId}:`, r.message ?? r.error);
+    return { ok: false, error: fmt(g.e.transfer.lockFailed, { game: to.game }) };
+  }
+  await audit(g.viewer.id, enabled === true ? "transfer.unlock" : "transfer.lock", `user:${to.userId}`, { product: to.product }, Date.now(), g.ip);
+  return done(fmt(enabled === true ? g.e.transfer.unlocked : g.e.transfer.locked, { game: to.game }));
+}
+
+/**
+ * Move a member's money between the main balance and a game for them: "in" takes it from the main balance,
+ * "out" brings credit back (whole baht, or "all" of it). The same moves the member makes, under the same
+ * rules, logged with the staff member and the reason.
+ */
+export async function transferMoveForMemberAction(input: {
+  userId: number;
+  product: string;
+  direction: "in" | "out";
+  amount: number | "all";
+  note: string;
+}): Promise<ActionResult> {
+  const g = await gate("members.adjust");
+  if ("refusal" in g) return g.refusal;
+  const to = await transferTarget(g, input?.userId, input?.product);
+  if ("refusal" in to) return to.refusal;
+  if (input.direction !== "in" && input.direction !== "out") return { ok: false, error: g.e.generic.invalid };
+  const reason = String(input.note ?? "")
+    .trim()
+    .slice(0, 40);
+  if (reason.length < 3) return { ok: false, error: g.e.admin.adjustReason };
+  const amount = input.direction === "out" && input.amount === "all" ? "all" : parseMoveBaht(input.amount);
+  if (amount === null) return { ok: false, error: fmt(g.e.transfer.amount, { min: MIN_MOVE_BAHT }) };
+  const opts = { reason: "staff" as const, actorId: g.viewer.id, ip: g.ip, ref: reason };
+  const r = input.direction === "in" ? await moveIn(to.userId, to.product, amount as number, opts) : await moveOut(to.userId, to.product, amount, opts);
+  if (!r.ok) {
+    if (r.error === "api" || r.error === "agent") console.error(`[transfer] staff ${input.direction} ${to.product} for ${to.userId}:`, r.error, r.message ?? "");
+    return { ok: false, error: transferMoveMessage(g.e, r.error, to.game) };
+  }
+  await audit(
+    g.viewer.id,
+    "transfer.move",
+    `user:${to.userId}`,
+    { product: to.product, amount: input.direction === "in" ? r.amount : -r.amount, status: r.status, order: r.orderId, note: reason },
+    Date.now(),
+    g.ip,
+  );
+  if (r.status === "unknown") return done(fmt(g.e.transfer.moveUnknown, { game: to.game }));
+  return done(fmt(input.direction === "in" ? g.e.transfer.movedIn : g.e.transfer.movedOut, { game: to.game, amount: formatBaht(r.amount) }));
+}
+
+/**
+ * Settle a move the game never confirmed, after staff checked it in the game's own back office: "done" (the
+ * credit moved) or "failed" (it did not: money for the game goes back to the main balance).
+ */
+export async function settleTransferMoveAction(moveId: number, verdict: "done" | "failed"): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(moveId) || (verdict !== "done" && verdict !== "failed")) return { ok: false, error: g.e.generic.invalid };
+  const r = await settleByHand(moveId, verdict, g.viewer.id);
+  if (!r.ok) return { ok: false, error: r.error === "notFound" ? g.e.transfer.moveNotFound : r.error === "settled" ? g.e.transfer.settled : g.e.transfer.tooSoon };
+  const amount = Number(r.row.amount);
+  await audit(
+    g.viewer.id,
+    "transfer.settle",
+    `user:${r.row.user_id}`,
+    { product: r.row.product, order: r.row.order_id, amount, verdict },
+    Date.now(),
+    g.ip,
+  );
+  return done(verdict === "done" ? g.e.transfer.settledDone : amount > 0 ? g.e.transfer.settledReturned : g.e.transfer.settledFailed);
+}
+
+/** Ask the games about every unconfirmed move now (the scheduler does it every minute) and read their reports. */
+export async function checkTransferGamesAction(): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!limitLocal(`transfer-check:${g.viewer.id}`, 3, 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
+  try {
+    const settled = await reconcileMoves();
+    const sync = await syncTransferStats();
+    const players = Object.values(sync).reduce((n, p) => n + (p?.players ?? 0), 0);
+    await audit(g.viewer.id, "transfer.check", "transfer", { settled, players }, Date.now(), g.ip);
+    return done(fmt(g.e.transfer.checked, { n: settled, players }));
+  } catch (error) {
+    console.error("[transfer] manual check failed:", error instanceof Error ? error.message : error);
+    return { ok: false, error: g.e.transfer.checkFailed };
+  }
+}
+
+/** Show a game on the member site or take it off, and where members download its app. */
+export async function saveTransferGameAction(product: string, input: { shown: boolean; android: string; ios: string }): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isTransferGameId(product)) return { ok: false, error: g.e.generic.invalid };
+  const game = PRODUCT_NAME[product];
+  const android = String(input?.android ?? "").trim();
+  const ios = String(input?.ios ?? "").trim();
+  const next: TransferGameSetting = { shown: input?.shown === true, android: cleanLink(android), ios: cleanLink(ios) };
+  if ((android && !next.android) || (ios && !next.ios)) return { ok: false, error: g.e.transfer.link, fieldErrors: { ...(android && !next.android ? { android: g.e.transfer.link } : {}), ...(ios && !next.ios ? { ios: g.e.transfer.link } : {}) } };
+  const all = readTransferGames((await getSettings()).transferGames);
+  const before = all[product];
+  if (before.shown === next.shown && before.android === next.android && before.ios === next.ios) return done(g.e.transfer.unchanged);
+  await setSetting("transferGames", { ...all, [product]: next });
+  const diff = changes({ ...before }, { ...next });
+  await audit(g.viewer.id, "transfer.settings", `transfer:${product}`, diff, Date.now(), g.ip);
+  if (before.shown !== next.shown) return done(fmt(next.shown ? g.e.transfer.shownOn : g.e.transfer.shownOff, { game }));
+  return done(fmt(g.e.transfer.saved, { game }));
 }
 

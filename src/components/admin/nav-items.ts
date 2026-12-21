@@ -27,6 +27,7 @@ type ItemKey =
   | "chats"
   | "games"
   | "gameApi"
+  | "transferGames"
   | "members"
   | "blocklist"
   | "deposits"
@@ -62,13 +63,16 @@ export type Item = {
   also?: Permission[];
   plus?: Permission[];
   ownerOnly?: boolean;
-  badge?: "deposits" | "withdrawals" | "game";
+  badge?: "deposits" | "withdrawals" | "game" | "transfer";
   report?: ReportId;
 };
 /** A main menu: its icon, and the pages under it (just one: the main menu is that page's link). */
 export type Section = { key: SectionKey; icon: LucideIcon; items: Item[] };
-/** What waits: deposits to check (with money in from LINE to review), withdrawals to pay, game money not fully taken back. */
-export type Badges = { deposits: number; withdrawals: number; game: number };
+/**
+ * What waits: deposits to check (with money in from LINE to review), withdrawals to pay, game money not fully
+ * taken back, and Pussy888 / 918Kiss moves the game has not confirmed for a while.
+ */
+export type Badges = { deposits: number; withdrawals: number; game: number; transfer: number };
 
 /**
  * The back-office menu, the pages staff use most first. Labels come from the admin dictionary
@@ -128,6 +132,9 @@ export const NAV: Section[] = [
     items: [
       // The game providers (AMB SuperAPI): switches, tabs, logos, the catalog, and what the games took and paid
       { href: "/games", key: "games", need: "games.manage", badge: "game" },
+      // Pussy888 and 918Kiss (their own wallets, money moved in and out): connection, agent credit, the
+      // download links, the moves that need a look
+      { href: "/transfer-games", key: "transferGames", need: "games.manage", badge: "transfer" },
       // The public game API (names, pictures, order) the marketing team builds on
       { href: "/game-api", key: "gameApi", need: "games.manage" },
     ],

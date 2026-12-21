@@ -851,10 +851,70 @@ export const MIGRATIONS: Migration[] = [
       "ALTER TABLE bank_accounts ADD COLUMN IF NOT EXISTS daily_cap BIGINT NULL",
     ],
   },
+  {
+    // Pussy888 and 918Kiss (transfer-games.ts): games with their own wallet, beside AMB's seamless ones.
+    // A member has at most one account per product; the password is sealed (game-secret.ts) because the
+    // member signs in to the game's app with it. Every move of credit in or out is a transfer_moves row,
+    // written before the game is called, under an order id the game knows it by. What each member bet
+    // and the house won per day (the games' reports) feeds game_daily_stats with AMB's figures.
+    version: 33,
+    name: "pussy888 and 918kiss",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS transfer_accounts (
+        user_id INT NOT NULL,
+        product VARCHAR(12) NOT NULL,
+        username VARCHAR(40) NOT NULL,
+        password_enc VARCHAR(255) NULL,
+        status ENUM('active','disabled') NOT NULL DEFAULT 'active',
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL,
+        PRIMARY KEY (user_id, product),
+        UNIQUE KEY transfer_accounts_username (product, username),
+        CONSTRAINT transfer_accounts_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      ) ${T}`,
+      `CREATE TABLE IF NOT EXISTS transfer_moves (
+        id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        order_id VARCHAR(50) NOT NULL,
+        product VARCHAR(12) NOT NULL,
+        user_id INT NOT NULL,
+        username VARCHAR(40) NOT NULL,
+        amount BIGINT NOT NULL,
+        reason VARCHAR(20) NOT NULL,
+        status ENUM('pending','done','failed','unknown','returned') NOT NULL DEFAULT 'pending',
+        code INT NULL,
+        message VARCHAR(255) NULL,
+        game_balance BIGINT NULL,
+        ref VARCHAR(40) NULL,
+        actor_id INT NULL,
+        checks INT NOT NULL DEFAULT 0,
+        created_at BIGINT NOT NULL,
+        updated_at BIGINT NOT NULL,
+        finished_at BIGINT NULL,
+        UNIQUE KEY transfer_moves_order (order_id),
+        KEY transfer_moves_user (user_id, id),
+        KEY transfer_moves_status (status, updated_at),
+        KEY transfer_moves_created (created_at)
+      ) ${T}`,
+      `CREATE TABLE IF NOT EXISTS transfer_game_days (
+        day_key CHAR(10) NOT NULL,
+        user_id INT NOT NULL,
+        product VARCHAR(12) NOT NULL,
+        bets BIGINT NOT NULL DEFAULT 0,
+        house_win BIGINT NOT NULL DEFAULT 0,
+        counted_bets BIGINT NOT NULL DEFAULT 0,
+        synced_at BIGINT NOT NULL,
+        PRIMARY KEY (day_key, user_id, product),
+        KEY transfer_game_days_user (user_id, day_key)
+      ) ${T}`,
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */
 export const APP_TABLES = [
+  "transfer_moves",
+  "transfer_game_days",
+  "transfer_accounts",
   "game_moves",
   "game_txns",
   "game_catalog",

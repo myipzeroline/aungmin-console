@@ -19,6 +19,8 @@ import { getI18n, titled } from "@/i18n/rsc";
 import { cn } from "@/lib/cn";
 import { getMember } from "@/server/data/admin";
 import { BankLogo } from "@/components/admin/bank-logo";
+import { MemberTransferCard, TransferMovesTable } from "@/components/admin/transfer-games";
+import { getMemberTransferGames } from "@/server/data/transfer-games";
 
 export const generateMetadata = () => titled((t) => t.admin.people.member.title);
 
@@ -144,6 +146,10 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
           </div>
         </div>
       </section>
+      {/* Read live from the games: its own boundary, so a slow game never holds up the rest of the page. */}
+      <Suspense fallback={<Skeleton className="mb-6 h-48 rounded-card" />}>
+        <MemberTransferGames userId={user.id} mainBalance={user.balance} closed={closed} />
+      </Suspense>
       {closed && (
         <p role="status" className="mb-6 rounded-card border border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
           {fmt(mb.closedBanner, {
@@ -455,6 +461,31 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
 }
 
 /** A history button's label: the name and how many rows were loaded ("20+" when the list is full). */
+/** The member's Pussy888 and 918Kiss: accounts, the credit in them, and their money moves. */
+async function MemberTransferGames({ userId, mainBalance, closed }: { userId: number; mainBalance: number; closed: boolean }) {
+  const [data, { t }] = await Promise.all([getMemberTransferGames(userId), getI18n()]);
+  // Before the back office's migration, or while neither game is set up and the member has no account there.
+  if (!data || !data.products.some((p) => p.configured || p.account)) return null;
+  const tm = t.admin.content.transferGames.member;
+  const open = data.moves.some((m) => m.status === "pending" || m.status === "unknown");
+  return (
+    <section aria-labelledby="transfer-games" className="mb-6">
+      <SectionTitle id="transfer-games">{tm.title}</SectionTitle>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {data.products.map((p) => (
+          <MemberTransferCard key={p.id} userId={userId} product={p} mainBalance={mainBalance} canGame={data.can.game} canAdjust={data.can.adjust} closed={closed} />
+        ))}
+      </div>
+      {data.moves.length > 0 && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-sm font-semibold text-ink-2">{tm.moves}</h3>
+          <TransferMovesTable moves={data.moves} showMember={false} settle={data.can.game && open} />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function HistoryLabel({ text, count, limit }: { text: string; count: number; limit: number }) {
   return (
     <>

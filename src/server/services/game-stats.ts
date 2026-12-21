@@ -6,8 +6,8 @@ import { move } from "./wallet";
 
 /**
  * What each member bet and what the house won per Bangkok day, summed from the games' own transactions
- * (game_txns: the member site writes them as AMB SuperAPI's seamless callbacks arrive) into
- * game_daily_stats. A bet counts on the day it settled; a reward counts as paid out that day. Tips and
+ * (game_txns: the member site writes them as AMB SuperAPI's seamless callbacks arrive), plus Pussy888's
+ * and 918Kiss's daily reports (transfer_game_days, transfer-stats.ts), into game_daily_stats. A bet counts on the day it settled; a reward counts as paid out that day. Tips and
  * fishing transfers (adjustBalance) are not bets and count for nothing.
  *
  * game_daily_stats feeds the referral commission (a share of the referred members' bets), the weekly
@@ -36,9 +36,24 @@ export async function sumGameDay(day: string, now = Date.now()): Promise<number>
     start,
     start + 24 * HOUR,
   );
+  // Pussy888 and 918Kiss (transfer-stats.ts): the day's figures from their reports, added to AMB's.
+  const transfer = await tolerateMissingTable(
+    () =>
+      q<{ user_id: number; bets: number | string | null; house: number | string | null }>(
+        "SELECT user_id, SUM(bets) AS bets, SUM(house_win) AS house FROM transfer_game_days WHERE day_key = ? GROUP BY user_id",
+        day,
+      ),
+    [],
+  );
+  const totals = new Map<number, { bets: number; house: number }>();
+  for (const r of rows) totals.set(Number(r.user_id), { bets: Number(r.bets ?? 0), house: Number(r.taken ?? 0) - Number(r.paid ?? 0) });
+  for (const t of transfer) {
+    const had = totals.get(Number(t.user_id)) ?? { bets: 0, house: 0 };
+    totals.set(Number(t.user_id), { bets: had.bets + Number(t.bets ?? 0), house: had.house + Number(t.house ?? 0) });
+  }
   await tx(async () => {
     // A member whose settled bets were all voided or rolled back since: the day goes back to nothing.
-    const ids = rows.map((r) => Number(r.user_id));
+    const ids = [...totals.keys()];
     await run(
       `UPDATE game_daily_stats SET synced_at = ?, bets = 0, house_win = 0, counted_bets = 0
        WHERE day_key = ? AND (bets <> 0 OR house_win <> 0)${ids.length ? " AND user_id NOT IN (?)" : ""}`,
@@ -46,16 +61,14 @@ export async function sumGameDay(day: string, now = Date.now()): Promise<number>
       day,
       ...(ids.length ? [ids] : []),
     );
-    for (const r of rows) {
-      const bets = Number(r.bets ?? 0);
-      const house = Number(r.taken ?? 0) - Number(r.paid ?? 0);
+    for (const [userId, { bets, house }] of totals) {
       // synced_at first: it changes only when the figures do (the reports rebuild days by it).
       await run(
         `INSERT INTO game_daily_stats (day_key, user_id, bets, house_win, counted_bets, synced_at) VALUES (?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE synced_at = IF(bets <> VALUES(bets) OR house_win <> VALUES(house_win), VALUES(synced_at), synced_at),
            bets = VALUES(bets), house_win = VALUES(house_win), counted_bets = VALUES(counted_bets)`,
         day,
-        r.user_id,
+        userId,
         bets,
         house,
         bets,
@@ -63,7 +76,7 @@ export async function sumGameDay(day: string, now = Date.now()): Promise<number>
       );
     }
   });
-  return rows.filter((r) => Number(r.bets ?? 0) > 0).length;
+  return [...totals.values()].filter((t) => t.bets > 0).length;
 }
 
 /**

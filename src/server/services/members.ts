@@ -2,7 +2,9 @@ import "server-only";
 import { blocksFor } from "./blocklist";
 import { BANKS } from "@/domain/banks";
 import { closeBlockers, type CloseBlocker } from "@/domain/members";
-import { q1, run, tolerateMissingColumn, tx } from "@/server/db";
+import { afterCommit, outsideTx, q, q1, run, tolerateMissingColumn, tolerateMissingTable, tx } from "@/server/db";
+import type { TransferProduct } from "@/server/transfer-api";
+import { balancesOf, openMoves, setAccountEnabled } from "./transfer-games";
 import { audit, changes } from "./audit";
 import { revokeAllMemberSessions } from "./member-sessions";
 
@@ -138,6 +140,8 @@ export async function closeMember(userId: number, reason: string, actor: Actor, 
       userId,
       userId,
     );
+    // Pussy888 and 918Kiss keep their own wallets: credit left there, or a move still waiting, would be lost.
+    const games = await transferCreditOf(userId);
     const blockers = closeBlockers({
       balance: Number(u.balance),
       cashback: Number(u.cashback_balance),
@@ -145,12 +149,16 @@ export async function closeMember(userId: number, reason: string, actor: Actor, 
       openBets: Number(open?.b ?? 0),
       openDeposits: Number(open?.d ?? 0),
       pendingWithdrawals: Number(open?.w ?? 0),
+      gameCredit: games.credit,
+      openMoves: games.openMoves,
     });
     if (blockers.length) return { ok: false, blockers };
     await run("UPDATE users SET status = 'closed', closed_at = ?, closed_by = ?, close_reason = ? WHERE id = ?", now, actor.id, reason, userId);
     await touchMember(userId, actor.id, now);
     await revokeAllMemberSessions(userId);
     await audit(actor.id, "member.close", `user:${userId}`, { before: { status: u.status }, after: { status: "closed" }, reason }, now, actor.ip);
+    // The game accounts are locked too, so nobody signs in to the apps with them any more.
+    afterCommit(() => void lockTransferAccounts(userId));
     return { ok: true };
   });
 }
@@ -174,4 +182,25 @@ export async function reopenMember(userId: number, reason: string, actor: Actor,
     );
     return { ok: true as const };
   });
+}
+
+/**
+ * What the member holds in Pussy888 and 918Kiss, read live: their credit there (null when a game could not
+ * be asked), and moves still waiting for an answer. Nothing without accounts (or before migration 33).
+ */
+async function transferCreditOf(userId: number): Promise<{ credit: number | null; openMoves: number }> {
+  const accounts = await tolerateMissingTable(() => q<{ product: string }>("SELECT product FROM transfer_accounts WHERE user_id = ?", userId), []);
+  if (accounts.length === 0) return { credit: 0, openMoves: 0 };
+  const [balances, moves] = await Promise.all([outsideTx(() => balancesOf(userId)), openMoves(userId)]);
+  const credit = balances.some((b) => !b.ok) ? null : balances.reduce((sum, b) => sum + (b.ok ? b.balance : 0), 0);
+  return { credit, openMoves: moves.length };
+}
+
+/** Lock a closed member's game accounts (each product on its own: one that fails leaves the others locked). */
+async function lockTransferAccounts(userId: number) {
+  const accounts = await tolerateMissingTable(() => q<{ product: TransferProduct }>("SELECT product FROM transfer_accounts WHERE user_id = ? AND status = 'active'", userId), []);
+  for (const a of accounts) {
+    const r = await setAccountEnabled(userId, a.product, false);
+    if (!r.ok) console.error(`[members] could not lock ${a.product} of member ${userId}:`, r.error, r.message ?? "");
+  }
 }

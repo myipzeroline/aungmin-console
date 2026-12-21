@@ -41,12 +41,12 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
   await io();
   // Until the password is changed (or 2-step sign-in set up, when required) only the security page opens.
   if (viewer.mustChangePassword || (await needsTotpSetup(viewer)))
-    return { nav: { allowed: ["/security"], badges: { deposits: 0, withdrawals: 0, game: 0 } }, depositSum: 0 };
+    return { nav: { allowed: ["/security"], badges: { deposits: 0, withdrawals: 0, game: 0, transfer: 0 } }, depositSum: 0 };
   const allowed = allowedHrefs((p) => can(viewer, p), viewer.isOwner);
   const wantFinance = can(viewer, "finance.view");
   const wantGame = can(viewer, "games.manage");
   // The games badge: money a game took back in the last 24 hours without the balance covering it all.
-  const [counts, notices] = await Promise.all([
+  const [counts, notices, transfers] = await Promise.all([
     wantFinance || wantGame
       ? q1<{ d: number; ds: number | null; w: number; g: number }>(
           `SELECT
@@ -64,9 +64,24 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
           null,
         )
       : null,
+    // Pussy888 / 918Kiss moves the game has not confirmed for 10 minutes: the checks could not settle them.
+    wantGame
+      ? tolerateMissingTable(
+          () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM transfer_moves WHERE status IN ('pending','unknown') AND created_at < ?", Date.now() - 10 * 60_000),
+          null,
+        )
+      : null,
   ]);
   return {
-    nav: { allowed, badges: { deposits: Number(counts?.d ?? 0) + Number(notices?.n ?? 0), withdrawals: Number(counts?.w ?? 0), game: Number(counts?.g ?? 0) } },
+    nav: {
+      allowed,
+      badges: {
+        deposits: Number(counts?.d ?? 0) + Number(notices?.n ?? 0),
+        withdrawals: Number(counts?.w ?? 0),
+        game: Number(counts?.g ?? 0),
+        transfer: Number(transfers?.n ?? 0),
+      },
+    },
     depositSum: Number(counts?.ds ?? 0),
   };
 });

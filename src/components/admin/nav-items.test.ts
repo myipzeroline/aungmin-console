@@ -121,9 +121,17 @@ describe("the back-office menu: main menus with their pages", () => {
 
   test("a closed main menu still shows how many items wait inside it", () => {
     const money = visibleSections(["/deposits", "/withdrawals", "/transactions"]).find((s) => s.key === "money")!;
-    expect(sectionBadge(money, { deposits: 3, withdrawals: 1, game: 2 })).toBe(4);
+    expect(sectionBadge(money, { deposits: 3, withdrawals: 1, game: 2, transfer: 5 })).toBe(4);
     const games = visibleSections(["/games"]).find((s) => s.key === "games")!;
-    expect(sectionBadge(games, { deposits: 3, withdrawals: 1, game: 2 })).toBe(2);
+    expect(sectionBadge(games, { deposits: 3, withdrawals: 1, game: 2, transfer: 5 })).toBe(2);
     expect(sectionBadge(games, null)).toBe(0);
+    // Pussy888 / 918Kiss: its own page under the games, with its own count of moves to look at.
+    const both = visibleSections(["/games", "/transfer-games"]).find((s) => s.key === "games")!;
+    expect(both.items.map((i) => [i.href, i.badge])).toEqual([
+      ["/games", "game"],
+      ["/transfer-games", "transfer"],
+    ]);
+    expect(sectionBadge(both, { deposits: 3, withdrawals: 1, game: 2, transfer: 5 })).toBe(7);
+    expect(sectionOf("/transfer-games")).toBe("games");
   });
 });

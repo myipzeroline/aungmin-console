@@ -1,7 +1,8 @@
 /**
  * Closing a member account ("delete" in the back office) keeps every transaction; it is only allowed
  * when nothing is left that the member or the house would still owe, stakes still in play in a game
- * included (AMB seamless: a game may still settle them and pay into the balance).
+ * included (AMB seamless: a game may still settle them and pay into the balance), and credit still in
+ * Pussy888 or 918Kiss (their own wallets) or on its way there.
  */
 export interface CloseState {
   balance: number;
@@ -12,9 +13,13 @@ export interface CloseState {
   /** deposits awaiting transfer or review */
   openDeposits: number;
   pendingWithdrawals: number;
+  /** credit in the member's Pussy888 and 918Kiss accounts, satang (null: the games could not be asked) */
+  gameCredit?: number | null;
+  /** moves of credit to or from those games still waiting for the game's answer */
+  openMoves?: number;
 }
 
-export type CloseBlocker = "balance" | "cashback" | "affiliate" | "bets" | "deposits" | "withdrawals";
+export type CloseBlocker = "balance" | "cashback" | "affiliate" | "bets" | "deposits" | "withdrawals" | "games" | "moves";
 
 export function closeBlockers(s: CloseState): CloseBlocker[] {
   const out: CloseBlocker[] = [];
@@ -24,5 +29,8 @@ export function closeBlockers(s: CloseState): CloseBlocker[] {
   if (s.openBets > 0) out.push("bets");
   if (s.openDeposits > 0) out.push("deposits");
   if (s.pendingWithdrawals > 0) out.push("withdrawals");
+  // Not knowing is not "empty": a game that could not be asked blocks too.
+  if (s.gameCredit === null || (s.gameCredit ?? 0) > 0) out.push("games");
+  if ((s.openMoves ?? 0) > 0) out.push("moves");
   return out;
 }

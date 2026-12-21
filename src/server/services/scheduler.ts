@@ -15,11 +15,13 @@ import { processPayoutEvents, reconcilePayouts } from "./payouts";
 import { matchBankNotices, readBankMessages, releaseHeldAmounts } from "./bank-notices";
 import { sendTelegramTick } from "./telegram";
 import { pushWaiting, sendBroadcastTick, sendPushTick } from "./push";
+import { reconcileMoves } from "./transfer-games";
+import { syncTransferStats, TRANSFER_SYNC_EVERY } from "./transfer-stats";
 
 /**
  * Background work: expire deposits, credit deposits paid through a payment gateway or matched from the banks'
- * LINE notifications (and tell the staff's Telegram), copy AMB SuperAPI's game catalog (daily), sum the games'
- * transactions into daily figures, pay referral commission and weekly cashback, seal the audit log, and clean
+ * LINE notifications (and tell the staff's Telegram), copy AMB SuperAPI's game catalog (daily), settle
+ * Pussy888 and 918Kiss credit moves and read their reports, sum the games' transactions into daily figures, pay referral commission and weekly cashback, seal the audit log, and clean
  * up old rows. Every app instance runs the timer, but MariaDB named locks let only one of them do each kind of
  * work at a time. The lock names are server-wide (not per database): they start with genz-console so a site
  * sharing the MariaDB server never waits on these.
@@ -32,12 +34,14 @@ type State = {
   lastStats?: number;
   lastVerify?: number;
   lastGameStats?: number;
+  lastTransferStats?: number;
   ticking: boolean;
   gaming: boolean;
   paying?: boolean;
   banking?: boolean;
   telegramming?: boolean;
   pushing?: boolean;
+  transferring?: boolean;
 };
 const state = ((globalThis as unknown as { __genzScheduler?: State }).__genzScheduler ??= {
   lastTick: 0,
@@ -52,6 +56,7 @@ const PAY_LOCK = "genz-console:payments";
 const BANK_LOCK = "genz-console:bank-notices";
 const TELEGRAM_LOCK = "genz-console:telegram";
 const PUSH_LOCK = "genz-console:push";
+const TRANSFER_LOCK = "genz-console:transfer-games";
 /** Set SCHEDULER=off to run this instance without background work. */
 export const schedulerEnabled = () => process.env.SCHEDULER !== "off";
 
@@ -117,6 +122,28 @@ export async function tick(now = Date.now()) {
   void bankTick(now).catch((error) => console.error("[scheduler] bank notices", error));
   void telegramTick(now).catch((error) => console.error("[scheduler] telegram", error));
   void pushTick(now).catch((error) => console.error("[scheduler] push", error));
+  void transferTick(now).catch((error) => console.error("[scheduler] pussy888 / 918kiss", error));
+}
+
+/**
+ * Pussy888 and 918Kiss: moves of credit whose answer never came, settled by asking the game (every tick),
+ * and the members' bets from the games' reports (every few minutes). Under their own lock: the games'
+ * API can be slow. Tables missing before migration 33: nothing to do.
+ */
+export async function transferTick(now = Date.now()) {
+  if (state.transferring) return;
+  state.transferring = true;
+  try {
+    await withLock(TRANSFER_LOCK, async () => {
+      await job("pussy888 / 918kiss moves", () => tolerateMissingTable(() => reconcileMoves(now), 0));
+      if (now - (state.lastTransferStats ?? 0) >= TRANSFER_SYNC_EVERY) {
+        state.lastTransferStats = now;
+        await job("pussy888 / 918kiss bets", () => tolerateMissingTable(() => syncTransferStats(now), {}));
+      }
+    });
+  } finally {
+    state.transferring = false;
+  }
 }
 
 /** Members' phone notifications and staff broadcasts; under their own lock, so a slow push service holds up nothing else. */

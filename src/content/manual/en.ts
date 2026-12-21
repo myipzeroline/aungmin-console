@@ -236,7 +236,7 @@ export const manual: Manual = {
         {
           id: "games-amb",
           href: "/games",
-          title: "Game providers",
+          title: "On-site game providers",
           what: "Every game provider on the site: members play with their main balance directly, and every bet and payout arrives through a signed callback. The page shows the connection, the callback URL to set in the game system's back office, every provider, bets by category, play per day, and amounts not fully taken back.",
           steps: [
             "Press “Sync games” to copy the providers and games from the game system (the system also does it daily).",
@@ -251,6 +251,24 @@ export const manual: Manual = {
           ],
         },
         {
+          id: "games-transfer",
+          href: "/transfer-games",
+          title: "Pussy888 / 918Kiss",
+          what: "Games played in their own apps, with credit kept apart from the main wallet. Members open an account and move money in and out themselves on the website. This page shows the connection, the agent credit, member accounts, today's moves, what members see on the website, the app download links, the moves to check, and play per day.",
+          steps: [
+            "Watch each game's agent credit: members can only move in as much as the agent holds. Top it up in the game's back office before it runs out.",
+            "Turn the game on or off for the website, enter the Android and iPhone download links, then press “Save”. The website updates right away.",
+            "Moves to check: the system asks the game again by itself. If one stays stuck, look up its order number in the game's back office and press “Moved” or “Not moved” as it really went, or press “Check with the games now”.",
+            "Each member's page has a Pussy888 / 918Kiss box: “Open an account for the member”, “Show password”, “New password”, “Lock account”, or move money for the member with a reason and press “Move money”.",
+          ],
+          careful: [
+            "Members withdraw from the main wallet only: credit in a game must be moved out first, and a member can't be closed while they still have credit in a game.",
+            "Press “Not moved” only when the order isn't in the game's back office: money moved in goes back to the main wallet at once, and a wrong press pays the member twice.",
+            "Play counts toward turnover, VIP and cashback only for games whose reports can be read (see each game's card).",
+            "With the website switch off, members can't open accounts or move money in, but can still move leftover credit out.",
+          ],
+        },
+        {
           id: "game-api",
           href: "/game-api",
           title: "Game API",
@@ -260,7 +278,7 @@ export const manual: Manual = {
             "For one provider's games, copy the link in its row, or replace {id} in the link with the provider's id.",
           ],
           careful: [
-            "Only providers that are on are listed, and changes made on the Game providers page show within a minute.",
+            "Only providers that are on are listed, and changes made on the On-site game providers page show within a minute.",
             "Pictures you uploaded get a link only when the member site's address is set.",
           ],
         },

@@ -1,10 +1,12 @@
 import "server-only";
 import { inTx, outsideTx } from "@/server/db";
+import { refreshMemberSite, type MemberTag } from "@/server/member-site";
 
 /**
  * Tiny in-process cache for hot, shared reads (settings, lotto catalog, lobby, cut rates).
  * Concurrent callers share one in-flight load, so a burst of traffic costs one query.
- * Writers call invalidate() in this process; other instances catch up within the TTL.
+ * Writers call invalidate() in this process; other instances catch up within the TTL. The member site is told
+ * at once (member-site.ts), so what staff change shows there on its next page.
  */
 type Entry = { value?: unknown; at: number; gen: number; inflight?: Promise<unknown> };
 const entries = ((globalThis as unknown as { __genzCache?: Map<string, Entry> }).__genzCache ??= new Map());
@@ -59,6 +61,17 @@ function refresh<T>(entry: Entry, load: () => Promise<T>): Promise<T> {
   return p;
 }
 
+/** The member site's cached tags that hold what each prefix here holds: dropped there when dropped here. */
+const MEMBER_TAGS: Readonly<Record<string, readonly MemberTag[]>> = {
+  // Site settings, theme, ticker, popup, activities: its site info and theme, and the ticker and tournament board.
+  settings: ["settings", "wins"],
+  banners: ["content"],
+  // Promotions.
+  "content:": ["content"],
+  // Game providers and the catalog: its lobby.
+  "games:": ["content"],
+};
+
 /** Drop cached values whose key starts with any prefix. */
 export function invalidate(...prefixes: string[]) {
   for (const [key, e] of entries) {
@@ -69,6 +82,7 @@ export function invalidate(...prefixes: string[]) {
       e.inflight = undefined; // a load started before this write must not be handed out
     }
   }
+  refreshMemberSite(prefixes.flatMap((p) => MEMBER_TAGS[p] ?? []));
 }
 
 function sweep(now: number) {

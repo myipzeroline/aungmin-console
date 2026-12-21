@@ -1,9 +1,10 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, hkdfSync } from "node:crypto";
 
 /**
  * GAME_SECRET_KEY: the master key the site's sealed secrets derive their own keys from (payment-gateway
- * keys in payments/secret.ts, the Telegram token in telegram-secret.ts, each with its own HKDF label).
+ * keys in payments/secret.ts, the Telegram token in telegram-secret.ts, the revalidation token below, each
+ * with its own HKDF label).
  * The same value in the back office and the member site. Never change it once secrets are saved: they
  * could no longer be opened (genz kept vittc's value when its database was copied, for that reason).
  *
@@ -20,3 +21,13 @@ export function masterKey(): Buffer | null {
 }
 
 export const gameSecretReady = () => masterKey() !== null;
+
+/**
+ * The bearer token the back office sends with the member site's /api/revalidate, so only it can make the
+ * site drop its cached settings and content. Derived from the master key, so both apps hold it with no
+ * setting of its own.
+ */
+export function revalidateToken(): string | null {
+  const master = masterKey();
+  return master ? Buffer.from(hkdfSync("sha256", master, Buffer.alloc(0), "genz/revalidate/v1", 32)).toString("hex") : null;
+}

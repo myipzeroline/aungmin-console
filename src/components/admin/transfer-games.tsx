@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowDownToLine, ArrowUpFromLine, Eye, EyeOff, KeyRound, Lock, LockOpen, RefreshCw, UserPlus } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useConfirm } from "@/components/admin/confirm";
@@ -31,10 +30,15 @@ import {
 const box = "rounded-control border border-line-strong bg-surface px-3";
 const STATUS_TONE: Record<AdminMove["status"], BadgeTone> = { pending: "warning", unknown: "warning", done: "success", failed: "danger", returned: "neutral" };
 
-/** A game's logo at the height of a line of text (both sites keep them in public/brand). */
+/**
+ * A game's logo at the height of a line of text. The back office keeps it under /static (public/static/brand),
+ * which the sign-in check lets through, as a plain image like the bank logos.
+ */
 export function TransferLogo({ product, className }: { product: TransferGameId; className?: string }) {
   const logo = TRANSFER_LOGO[product];
-  return <Image src={logo.src} alt="" width={logo.width} height={logo.height} className={cn("h-8 w-auto", className)} />;
+  // A small file at a small size, behind no sign-in: nothing for the image optimiser to do.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`/static${logo.src}`} alt="" width={logo.width} height={logo.height} decoding="async" className={cn("h-8 w-auto shrink-0", className)} />;
 }
 
 /* ---------- the page's settings and checks ---------- */

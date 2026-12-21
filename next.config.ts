@@ -14,7 +14,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   // Slips and pictures kept in the database come from /media, public pictures from the image CDN
   // (server/cdn), the 2-step QR is a data: URL and a picture being chosen is previewed from blob:.
-  "img-src 'self' data: blob: https://res.cloudinary.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://superapi-products.s3-ap-southeast-1.amazonaws.com",
   "font-src 'self'",
   "connect-src 'self'",
   "media-src 'none'",

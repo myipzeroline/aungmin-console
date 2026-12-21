@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useConfirm } from "@/components/admin/confirm";
 import { GameBetLimitCell } from "@/components/admin/game-bet-limit";
@@ -191,7 +192,14 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
                 <GameBetLimitCell product={p} />
               </Td>
               <Td align="right" className="tnum">
-                {p.games.toLocaleString("en-US")}
+                {/* The public game API lists only providers that are on; its page shows this provider's games. */}
+                {p.enabled && p.available && p.games > 0 ? (
+                  <Link href={`/game-api?provider=${encodeURIComponent(p.id)}`} className="text-brand underline">
+                    {p.games.toLocaleString("en-US")}
+                  </Link>
+                ) : (
+                  p.games.toLocaleString("en-US")
+                )}
               </Td>
               <Td>{p.available ? <GameSwitch product={p} /> : <Badge tone="outline">{ga.notOffered}</Badge>}</Td>
             </tr>

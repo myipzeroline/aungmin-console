@@ -26,6 +26,7 @@ type ItemKey =
   | "line"
   | "chats"
   | "games"
+  | "gameApi"
   | "members"
   | "blocklist"
   | "deposits"
@@ -127,6 +128,8 @@ export const NAV: Section[] = [
     items: [
       // The game providers (AMB SuperAPI): switches, tabs, logos, the catalog, and what the games took and paid
       { href: "/games", key: "games", need: "games.manage", badge: "game" },
+      // The public game API (names, pictures, order) the marketing team builds on
+      { href: "/game-api", key: "gameApi", need: "games.manage" },
     ],
   },
   {

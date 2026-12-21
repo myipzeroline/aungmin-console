@@ -250,6 +250,20 @@ export const manual: Manual = {
             "A bet limit applies the next time a member opens a game; a game already open keeps its limit. An amount outside what the provider accepts stops members opening that provider's games, so open one of its games after every change.",
           ],
         },
+        {
+          id: "game-api",
+          href: "/game-api",
+          title: "Game API",
+          what: "Public API links for the marketing team: provider and game names, picture links and order, with no sign-in. The page shows both links and the providers that are on, each with a copy button.",
+          steps: [
+            "Copy the “Game providers” link and send it to the marketing team.",
+            "For one provider's games, copy the link in its row, or replace {id} in the link with the provider's id.",
+          ],
+          careful: [
+            "Only providers that are on are listed, and changes made on the Game providers page show within a minute.",
+            "Pictures you uploaded get a link only when the member site's address is set.",
+          ],
+        },
       ],
     },
     {

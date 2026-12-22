@@ -6,7 +6,7 @@ import { useConfirm } from "@/components/admin/confirm";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { SEASONS, type Season, type SeasonId, type Seasons } from "@/domain/seasons";
+import { SEASON_THEMES, SEASONS, seasonOfTheme, type Season, type SeasonId, type Seasons } from "@/domain/seasons";
 import { DEFAULT_THEME, THEME_ART, THEME_GROUPS, THEMES, themeColors, type MainThemeId, type ThemeId } from "@/domain/themes";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
@@ -126,25 +126,28 @@ function ThemeCard({ id, on, children }: { id: ThemeId; on: boolean; children: R
 }
 
 /**
- * The member site's themes, each shown as it would look: the main ones to choose from (choosing one changes the
- * member site and tints the back office), then the holiday themes, which show by date between the days set here.
+ * The member site's themes, each shown as it would look: first the holidays (each on or off, its days and which of
+ * its looks shows then), then the main themes to choose from (choosing one changes the member site and tints the
+ * back office).
  */
-export function ThemePicker({ current, seasons, showing }: { current: MainThemeId; seasons: Seasons; showing: ThemeId }) {
+export function ThemePicker({ current, seasons, showing, newYear }: { current: MainThemeId; seasons: Seasons; showing: ThemeId; newYear: number }) {
   const { t: d } = useI18n();
   const sh = d.admin.shell;
   const toast = useToast();
   const ask = useConfirm();
   const [pending, start] = useTransition();
   const [saving, setSaving] = useState<ThemeId | null>(null);
-  const holiday = SEASONS.find((id) => id === showing);
+  const holiday = seasonOfTheme(showing);
   return (
     <div className="flex flex-col gap-8">
       {holiday ? (
         <p className="flex items-start gap-2 rounded-card border border-brand/40 bg-brand-soft px-4 py-3 text-sm text-brand-soft-ink">
           <CalendarRange className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          {fmt(sh.theme.holidayNow, { name: sh.themes[holiday].name, to: dayLabel(seasons[holiday].to, sh.theme.months), main: sh.themes[current].name })}
+          {fmt(sh.theme.holidayNow, { name: sh.themes[showing].name, to: dayLabel(seasons[holiday].to, sh.theme.months), main: sh.themes[current].name })}
         </p>
       ) : null}
+
+      <HolidayThemes seasons={seasons} showing={showing} newYear={newYear} />
 
       {THEME_GROUPS.filter((g) => g !== "festive").map((group) => (
         <section key={group} aria-labelledby={`themes-${group}`}>
@@ -194,8 +197,6 @@ export function ThemePicker({ current, seasons, showing }: { current: MainThemeI
           </ul>
         </section>
       ))}
-
-      <HolidayThemes seasons={seasons} showing={showing} />
     </div>
   );
 }
@@ -246,14 +247,18 @@ function DayPicker({ label, value, onChange, disabled }: { label: string; value:
   );
 }
 
-/** Christmas and the New Year: each on or off, and its days; one button saves both. */
-function HolidayThemes({ seasons, showing }: { seasons: Seasons; showing: ThemeId }) {
+/**
+ * Christmas and the New Year, first on the page: each on or off, its days, and which of its two looks shows
+ * between them. Nothing changes until the one button saves all of it.
+ */
+function HolidayThemes({ seasons, showing, newYear }: { seasons: Seasons; showing: ThemeId; newYear: number }) {
   const { t: d } = useI18n();
   const sh = d.admin.shell;
   const toast = useToast();
   const [draft, setDraft] = useState<Seasons>(seasons);
   const [pending, start] = useTransition();
-  const changed = SEASONS.some((id) => draft[id].on !== seasons[id].on || draft[id].from !== seasons[id].from || draft[id].to !== seasons[id].to);
+  const keys = ["on", "from", "to", "theme"] as const satisfies readonly (keyof Season)[];
+  const changed = SEASONS.some((id) => keys.some((k) => draft[id][k] !== seasons[id][k]));
   const set = (id: SeasonId, patch: Partial<Season>) => setDraft((s) => ({ ...s, [id]: { ...s[id], ...patch } }));
   return (
     <section aria-labelledby="themes-festive">
@@ -261,53 +266,75 @@ function HolidayThemes({ seasons, showing }: { seasons: Seasons; showing: ThemeI
         {sh.theme.groups.festive}
       </h2>
       <p className="mt-1 mb-3 max-w-prose text-sm text-ink-2">{sh.theme.festiveIntro}</p>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
         {SEASONS.map((id) => {
           const s = draft[id];
-          const now = showing === id;
+          const now = seasonOfTheme(showing) === id;
+          const name = fmt(sh.theme.holidays[id], { year: newYear });
           return (
-            <li key={id}>
-              <ThemeCard id={id} on={now}>
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className={cn("text-sm font-semibold", now ? "text-brand" : s.on ? "text-ink-2" : "text-ink-3")}>
-                      {now ? sh.theme.showingNow : s.on ? fmt(sh.theme.everyYear, { from: dayLabel(s.from, sh.theme.months), to: dayLabel(s.to, sh.theme.months) }) : sh.theme.off}
-                    </span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={s.on}
-                      aria-label={`${sh.theme.seasonOn}: ${sh.themes[id].name}`}
-                      onClick={() => set(id, { on: !s.on })}
-                      className={cn("inline-flex h-8 w-14 shrink-0 items-center rounded-full px-1 transition-colors", s.on ? "justify-end bg-success" : "justify-start bg-ink-3")}
-                    >
-                      <span className="size-6 rounded-full bg-white shadow-card" />
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <DayPicker label={sh.theme.from} value={s.from} onChange={(from) => set(id, { from })} disabled={!s.on} />
-                    <DayPicker label={sh.theme.to} value={s.to} onChange={(to) => set(id, { to })} disabled={!s.on} />
-                  </div>
+            <article key={id} aria-labelledby={`holiday-${id}`} className="flex flex-col gap-4 rounded-card border border-line bg-panel p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 id={`holiday-${id}`} className="font-semibold text-ink">
+                    {name}
+                  </h3>
+                  <p className={cn("text-sm", now ? "font-semibold text-brand" : s.on ? "text-ink-2" : "text-ink-3")}>
+                    {now ? sh.theme.showingNow : s.on ? fmt(sh.theme.everyYear, { from: dayLabel(s.from, sh.theme.months), to: dayLabel(s.to, sh.theme.months) }) : sh.theme.off}
+                  </p>
                 </div>
-              </ThemeCard>
-            </li>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={s.on}
+                  aria-label={`${sh.theme.seasonOn}: ${name}`}
+                  onClick={() => set(id, { on: !s.on })}
+                  className={cn("inline-flex h-8 w-14 shrink-0 items-center rounded-full px-1 transition-colors", s.on ? "justify-end bg-success" : "justify-start bg-ink-3")}
+                >
+                  <span className="size-6 rounded-full bg-white shadow-card" />
+                </button>
+              </div>
+              <div className="grid max-w-md grid-cols-2 gap-3">
+                <DayPicker label={sh.theme.from} value={s.from} onChange={(from) => set(id, { from })} disabled={!s.on} />
+                <DayPicker label={sh.theme.to} value={s.to} onChange={(to) => set(id, { to })} disabled={!s.on} />
+              </div>
+              <ul aria-label={fmt(sh.theme.designs, { holiday: name })} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {SEASON_THEMES[id].map((theme) => (
+                  <li key={theme}>
+                    <ThemeCard id={theme} on={s.theme === theme}>
+                      {s.theme === theme ? (
+                        <p className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-brand">
+                          <Check className="size-4" aria-hidden="true" />
+                          {sh.theme.designChosen}
+                        </p>
+                      ) : (
+                        <Button variant="secondary" aria-label={`${sh.theme.chooseDesign}: ${sh.themes[theme].name}`} onClick={() => set(id, { theme })}>
+                          {sh.theme.chooseDesign}
+                        </Button>
+                      )}
+                    </ThemeCard>
+                  </li>
+                ))}
+              </ul>
+            </article>
           );
         })}
-      </ul>
-      <Button
-        className="mt-4"
-        loading={pending}
-        disabled={pending || !changed}
-        onClick={() =>
-          start(async () => {
-            const r = await saveSeasonsAction(draft);
-            if (r.ok) toast.success(r.message ?? sh.theme.seasonsSaved);
-            else toast.error(r.error);
-          })
-        }
-      >
-        {sh.theme.saveSeasons}
-      </Button>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button
+          loading={pending}
+          disabled={pending || !changed}
+          onClick={() =>
+            start(async () => {
+              const r = await saveSeasonsAction(draft);
+              if (r.ok) toast.success(r.message ?? sh.theme.seasonsSaved);
+              else toast.error(r.error);
+            })
+          }
+        >
+          {sh.theme.saveSeasons}
+        </Button>
+        {changed && !pending ? <p className="text-sm text-ink-2">{sh.theme.unsaved}</p> : null}
+      </div>
     </section>
   );
 }

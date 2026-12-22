@@ -18,7 +18,7 @@ const DEFAULTS = {
   site: DEFAULT_SITE,
   points: DEFAULT_POINT_RULE,
   activities: DEFAULT_ACTIVITIES,
-  /** the main theme staff chose, and the days each holiday theme shows instead (domain/seasons) */
+  /** the main theme staff chose, and for each holiday its days and the look it shows then (domain/seasons) */
   theme: { id: DEFAULT_THEME as ThemeId, seasons: DEFAULT_SEASONS as Seasons },
   install: { mode: null as "production" | "staging" | null, at: 0 },
   /** banks members may pick when linking their account, and their order (bank list page) */

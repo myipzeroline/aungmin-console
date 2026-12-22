@@ -1,26 +1,32 @@
 import { describe, expect, test } from "vitest";
+import { SEASON_THEMES } from "./seasons";
 import { adminThemeVars, DEFAULT_THEME, isMainThemeId, isThemeId, mainThemeOf, RETIRED_THEMES, THEME_ART, THEME_GROUPS, THEMES, themeColors } from "./themes";
 
 describe("the member site's colour themes", () => {
-  test("eleven themes that look clearly apart, the house look first, then the two holiday themes", () => {
-    expect(THEMES.map((t) => t.id)).toEqual(["galaxy", "ruby", "vegas", "yellow", "classic", "arena", "ocean", "cyber", "temple", "modern", "pink", "christmas", "newyear"]);
+  test("sixteen main themes that look clearly apart, the house look first, then each holiday's two looks", () => {
+    expect(THEMES.map((t) => t.id)).toEqual([
+      ...["galaxy", "aurora", "space", "twilight", "ruby", "vegas", "yellow", "classic", "arena", "ocean", "cyber", "temple", "modern", "pink", "platinum", "rosegold"],
+      ...["christmas", "frost", "newyear", "gala"],
+    ]);
     expect(DEFAULT_THEME).toBe("galaxy");
   });
 
   test("the picker shows the house look, casino, sport sea slots and Thai, style, then the holidays", () => {
     expect(THEME_GROUPS).toEqual(["house", "casino", "games", "style", "festive"]);
     const of = (g: string) => THEMES.filter((t) => t.group === g).map((t) => t.id);
-    expect(of("house")).toEqual(["galaxy"]);
+    expect(of("house")).toEqual(["galaxy", "aurora", "space", "twilight"]);
     expect(of("casino")).toEqual(["ruby", "vegas", "yellow", "classic"]);
     expect(of("games")).toEqual(["arena", "ocean", "cyber", "temple"]);
-    expect(of("style")).toEqual(["modern", "pink"]);
-    expect(of("festive")).toEqual(["christmas", "newyear"]);
+    expect(of("style")).toEqual(["modern", "pink", "platinum", "rosegold"]);
+    expect(of("festive")).toEqual(["christmas", "frost", "newyear", "gala"]);
   });
 
-  test("a holiday theme is a theme but never the site's main one: it shows by date", () => {
+  test("a holiday's look is a theme but never the site's main one: it shows by date", () => {
     expect(isThemeId("christmas")).toBe(true);
-    expect(isMainThemeId("christmas")).toBe(false);
-    expect(isMainThemeId("newyear")).toBe(false);
+    for (const id of ["christmas", "frost", "newyear", "gala"]) expect(isMainThemeId(id), id).toBe(false);
+    // the holiday themes are exactly the holidays' looks
+    const festive = THEMES.filter((t) => t.group === "festive").map((t) => t.id);
+    expect([...festive].sort()).toEqual(Object.values(SEASON_THEMES).flat().sort());
     expect(isMainThemeId("ocean")).toBe(true);
     expect(isThemeId("sunset")).toBe(false);
     expect(isThemeId(undefined)).toBe(false);
@@ -35,14 +41,19 @@ describe("the member site's colour themes", () => {
     expect(mainThemeOf("gray")).toBe("modern");
     for (const kept of Object.values(RETIRED_THEMES)) expect(isMainThemeId(kept), kept).toBe(true);
     expect(mainThemeOf("christmas")).toBe("galaxy");
+    expect(mainThemeOf("gala")).toBe("galaxy");
     expect(mainThemeOf(undefined)).toBe("galaxy");
   });
 
-  test("each theme has a family of painted art; Christmas the red and gold, the New Year graphite and gold", () => {
+  test("each theme has a family of painted art; the holidays' looks each their own", () => {
     for (const { id } of THEMES) expect(THEME_ART[id], id).toBeTruthy();
     expect(THEME_ART.christmas).toBe("red");
+    expect(THEME_ART.frost).toBe("blue");
     expect(THEME_ART.newyear).toBe("black");
+    expect(THEME_ART.gala).toBe("red");
     expect(THEME_ART.vegas).toBe("pink");
+    expect(THEME_ART.aurora).toBe("green");
+    expect(THEME_ART.platinum).toBe("black");
   });
 
   test("galaxy previews with the logo's night violet, cyan selection and a gold main button with dark violet lettering", () => {
@@ -84,6 +95,53 @@ describe("the member site's colour themes", () => {
     expect(c.gold400).toBe("oklch(0.86 0.1148 84)");
     expect(c.ctaMid).toBe("oklch(0.84 0.135 86)");
     expect(c.ctaInk).toBe("oklch(0.25 0.05 55)");
+  });
+
+  test("aurora: a deep-teal polar night, emerald for what is chosen, and the logo's gold button lettered in teal", () => {
+    const c = themeColors("aurora");
+    expect(c.velvet950).toBe("oklch(0.145 0.0308 198)");
+    expect(c.ruby500).toBe("oklch(0.57 0.12 161)");
+    expect(c.ctaMid).toBe(themeColors("galaxy").ctaMid);
+    expect(c.ctaInk).toBe("oklch(0.2 0.05 200)");
+  });
+
+  test("deep space is nearly black with azure for what is chosen; twilight a dusk purple with sunset amber", () => {
+    expect(themeColors("space").velvet950).toBe("oklch(0.133 0.0084 255)");
+    expect(themeColors("space").ruby500).toBe("oklch(0.57 0.124 243)");
+    expect(themeColors("twilight").velvet950).toBe("oklch(0.155 0.0294 305)");
+    expect(themeColors("twilight").ruby500).toBe("oklch(0.57 0.136 55)");
+  });
+
+  test("platinum turns every gold to silver and its main button to polished silver with dark lettering", () => {
+    const c = themeColors("platinum");
+    expect(c.velvet950).toBe("oklch(0.157 0.0028 255)");
+    expect(c.gold400).toBe("oklch(0.87 0.0108 250)");
+    expect(c.ctaTop).toBe("oklch(0.95 0.004 250)");
+    expect(c.ctaInk).toBe("oklch(0.22 0.01 255)");
+  });
+
+  test("rose gold: a mocha ground with a blush, rose for what is chosen, the gold turned rose gold", () => {
+    const c = themeColors("rosegold");
+    expect(c.velvet950).toBe("oklch(0.157 0.0162 28)");
+    expect(c.ruby500).toBe("oklch(0.57 0.12 13)");
+    expect(c.gold400).toBe("oklch(0.82 0.0891 54)");
+    expect(c.ctaInk).toBe("oklch(0.25 0.045 20)");
+  });
+
+  test("silver Christmas keeps pine Christmas's red main button, on an ice-blue night with silver for gold", () => {
+    const c = themeColors("frost");
+    expect(c.velvet950).toBe("oklch(0.145 0.0364 248)");
+    expect(c.ctaTop).toBe(themeColors("christmas").ruby500);
+    expect(c.ctaInk).toBe("oklch(0.96 0.012 80)");
+    expect(c.gold400).toBe("oklch(0.87 0.0162 236)");
+  });
+
+  test("the gala New Year: a copper ballroom, teal for what is chosen, a rich gold and gold main buttons", () => {
+    const c = themeColors("gala");
+    expect(c.velvet950).toBe("oklch(0.145 0.0266 45)");
+    expect(c.ruby500).toBe("oklch(0.57 0.1 191)");
+    expect(c.gold400).toBe("oklch(0.855 0.1418 86)");
+    expect(c.ctaMid).toBe(themeColors("newyear").ctaMid);
   });
 
   test("the themes keep their buttons inside what a screen can show (turquoise needs the lightest touch)", () => {
@@ -134,6 +192,8 @@ describe("the back office's colours under a theme", () => {
     expect(hue(adminThemeVars("classic")["--color-side"])).toBe(85);
     expect(hue(adminThemeVars("modern")["--color-brand"])).toBe(76);
     expect(hue(adminThemeVars("newyear")["--color-brand"])).toBe(270);
+    expect(hue(adminThemeVars("platinum")["--color-brand"])).toBe(250);
+    expect(hue(adminThemeVars("rosegold")["--color-brand"])).toBe(10);
   });
 
   test("every theme keeps buttons and the side menu dark enough for white lettering, and the page light", () => {

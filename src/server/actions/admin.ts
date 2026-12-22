@@ -17,7 +17,7 @@ import { pointRuleProblem, pointsAdjustProblem, type PointRule } from "@/domain/
 import { ADJUST_CEILING, adjustLimitError } from "@/core/rules/adjust";
 import { formatBaht } from "@/core/rules/money";
 import type { Permission } from "@/domain/permissions";
-import { isDay, SEASONS, type Season, type Seasons } from "@/domain/seasons";
+import { isDay, isSeasonTheme, SEASONS, type Seasons } from "@/domain/seasons";
 import { isMainThemeId } from "@/domain/themes";
 import { avatarOf, isAvatar } from "@/domain/avatar";
 import { auditText, cleanBrandText, isBrandSlot, type BrandSlot, type BrandText } from "@/domain/branding";
@@ -940,12 +940,13 @@ export async function saveThemeAction(themeId: string): Promise<ActionResult> {
 export async function saveSeasonsAction(input: unknown): Promise<ActionResult> {
   const g = await gate("theme.manage");
   if ("refusal" in g) return g.refusal;
-  const raw = (input ?? {}) as Partial<Record<string, Partial<Season>>>;
+  const raw = (input ?? {}) as Partial<Record<string, Partial<Record<string, unknown>>>>;
   const seasons = {} as Seasons;
   for (const id of SEASONS) {
     const s = raw[id];
-    if (!s || typeof s.on !== "boolean" || !isDay(s.from) || !isDay(s.to)) return { ok: false, error: g.e.admin.seasonsInvalid };
-    seasons[id] = { on: s.on, from: s.from, to: s.to };
+    // Each holiday: on or off, real days, and one of its own looks
+    if (!s || typeof s.on !== "boolean" || !isDay(s.from) || !isDay(s.to) || !isSeasonTheme(id, s.theme)) return { ok: false, error: g.e.admin.seasonsInvalid };
+    seasons[id] = { on: s.on, from: s.from, to: s.to, theme: s.theme };
   }
   const current = await getSetting("theme");
   await setSetting("theme", { ...current, seasons });

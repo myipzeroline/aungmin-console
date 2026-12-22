@@ -1,6 +1,6 @@
 /**
- * The member site's colour themes: eleven that look clearly apart (each with its own moving light on the member
- * site), and two holiday themes that show between the days staff set (domain/seasons). The member site draws its
+ * The member site's colour themes: sixteen that look clearly apart (each with its own moving light on the member
+ * site), and two looks for each holiday that show between the days staff set (domain/seasons). The member site draws its
  * velvet surfaces, ruby actions, grey text and gold from a theme's numbers (its globals.css, :root[data-theme]);
  * these numbers mirror that file, so the back office's previews show what members will see. Names, descriptions
  * and each theme's light live in the admin dictionary (shell.themes).
@@ -8,7 +8,7 @@
  * velvet: hue, chroma multiplier and lightness lift of the surfaces; accent: hue and chroma multiplier of
  * the actions; gold: lightness shift, chroma multiplier and hue shift of the gold (the house gold: 0, 1, 0).
  */
-import type { SeasonId } from "@/domain/seasons";
+import type { HolidayThemeId } from "@/domain/seasons";
 
 const HOUSE_GOLD = { l: 0, c: 1, h: 0 } as const;
 
@@ -56,6 +56,39 @@ const FLAME_CTA: Cta = {
   ink: "oklch(0.22 0.06 262)",
 };
 
+/** The logo's gold with lettering in the theme's own dark (aurora's teal, deep space's ink, twilight's plum). */
+const logoGold = (ink: string): Cta => ({ ...LOGO_GOLD_CTA, ink });
+
+/** Platinum: polished silver with near-black lettering. */
+const SILVER_CTA: Cta = {
+  top: "oklch(0.95 0.004 250)",
+  mid: "oklch(0.87 0.008 250)",
+  bottom: "oklch(0.77 0.012 250)",
+  edge: "oklch(0.62 0.014 250)",
+  sheen: "oklch(0.99 0.002 250 / 0.75)",
+  ink: "oklch(0.22 0.01 255)",
+};
+
+/** Rose gold: peach light to rose, with mocha lettering. */
+const ROSE_CTA: Cta = {
+  top: "oklch(0.9 0.05 55)",
+  mid: "oklch(0.82 0.075 42)",
+  bottom: "oklch(0.72 0.085 30)",
+  edge: "oklch(0.58 0.08 22)",
+  sheen: "oklch(0.97 0.025 55 / 0.7)",
+  ink: "oklch(0.25 0.045 20)",
+};
+
+/** Christmas red (pine Christmas's own button) for silver Christmas, whose actions are frost blue. */
+const XMAS_RED_CTA: Cta = {
+  top: "oklch(0.57 0.21 25)",
+  mid: "oklch(0.49 0.194 24)",
+  bottom: "oklch(0.41 0.163 23)",
+  edge: "oklch(0.33 0.126 22)",
+  sheen: "oklch(0.8 0.105 22 / 0.55)",
+  ink: "oklch(0.96 0.012 80)",
+};
+
 /** Vegas's neon sign: cyan light with dark magenta lettering. */
 const NEON_CTA: Cta = {
   top: "oklch(0.9 0.11 192)",
@@ -71,6 +104,12 @@ export type ThemeGroup = (typeof THEME_GROUPS)[number];
 export const THEMES = [
   /** Galaxy (ม่วงกาแล็กซี), Genz789's house look from its logo: night violet, cyan for what is chosen, gold main buttons; stars */
   { id: "galaxy", group: "house", velvet: { h: 292, c: 1.55, l: 0.025 }, accent: { h: 212, c: 0.5 }, gold: { l: 0, c: 1.08, h: 0 }, mist: 292, cta: LOGO_GOLD_CTA },
+  /** Aurora (ออโรร่า): a polar night in deep teal, emerald for what is chosen, gold main buttons; aurora curtains */
+  { id: "aurora", group: "house", velvet: { h: 198, c: 1.1, l: 0 }, accent: { h: 158, c: 0.6 }, gold: HOUSE_GOLD, mist: 195, cta: logoGold("oklch(0.2 0.05 200)") },
+  /** Deep space (ห้วงอวกาศ): ink black with a hint of blue, azure for what is chosen, gold main buttons; warp streaks */
+  { id: "space", group: "house", velvet: { h: 255, c: 0.3, l: -0.012 }, accent: { h: 240, c: 0.62 }, gold: HOUSE_GOLD, mist: 245, cta: logoGold("oklch(0.2 0.03 255)") },
+  /** Twilight (สนธยา): dusk purple, sunset amber for what is chosen, gold main buttons; clouds and a low sun */
+  { id: "twilight", group: "house", velvet: { h: 305, c: 1.05, l: 0.01 }, accent: { h: 52, c: 0.68 }, gold: HOUSE_GOLD, mist: 310, cta: logoGold("oklch(0.2 0.06 305)") },
   /** Ruby velvet (แดงกำมะหยี่): PussyMobi's look, the site this one was copied from; embers */
   { id: "ruby", group: "casino", velvet: { h: 18, c: 1, l: 0 }, accent: { h: 18, c: 1 }, gold: HOUSE_GOLD, mist: 40 },
   /** Neon Vegas (นีออนเวกัส): a magenta-black night, hot-pink neon chosen, neon-cyan main buttons; neon bokeh */
@@ -91,18 +130,26 @@ export const THEMES = [
   { id: "modern", group: "style", velvet: { h: 261, c: 0.4, l: 0.05 }, accent: { h: 76, c: 0.4 }, gold: { l: -0.035, c: 0.64, h: 0 }, mist: 255 },
   /** Sakura (ซากุระ): raspberry ground, hot-pink actions; falling petals */
   { id: "pink", group: "style", velvet: { h: 350, c: 1.8, l: 0.02 }, accent: { h: 355, c: 1.05 }, gold: HOUSE_GOLD, mist: 350 },
-  /** Christmas (คริสต์มาส): pine-green night, cranberry-red actions and main buttons, the house gold; snow and lights */
+  /** Platinum (แพลตินัม): graphite black, every gold turned silver, silver main buttons; ripples on liquid metal */
+  { id: "platinum", group: "style", velvet: { h: 255, c: 0.1, l: 0.012 }, accent: { h: 250, c: 0.12 }, gold: { l: 0.03, c: 0.08, h: 164 }, mist: 250, cta: SILVER_CTA },
+  /** Rose gold (โรสโกลด์): mocha with a blush, rose for what is chosen, the gold turned rose gold; turning gems */
+  { id: "rosegold", group: "style", velvet: { h: 28, c: 0.58, l: 0.012 }, accent: { h: 10, c: 0.6 }, gold: { l: -0.02, c: 0.66, h: -32 }, mist: 25, cta: ROSE_CTA },
+  /** Pine Christmas (คริสต์มาสสนเขียว): pine-green night, cranberry-red actions and main buttons, the house gold; snow and lights */
   { id: "christmas", group: "festive", velvet: { h: 168, c: 1.2, l: -0.005 }, accent: { h: 22, c: 1.05 }, gold: HOUSE_GOLD, mist: 160 },
-  /** The New Year (ปีใหม่): midnight navy-black, violet-blue chosen, champagne gold, gold main buttons; fireworks */
+  /** Silver Christmas (คริสต์มาสสีเงิน): an ice-blue night, frost for what is chosen, silver, Christmas-red main buttons; baubles */
+  { id: "frost", group: "festive", velvet: { h: 248, c: 1.3, l: 0 }, accent: { h: 222, c: 0.45 }, gold: { l: 0.03, c: 0.12, h: 150 }, mist: 240, cta: XMAS_RED_CTA },
+  /** Midnight gold New Year (ปีใหม่ราตรีทอง): midnight navy-black, violet-blue chosen, champagne gold, gold main buttons; fireworks */
   { id: "newyear", group: "festive", velvet: { h: 268, c: 0.55, l: -0.008 }, accent: { h: 270, c: 0.8 }, gold: { l: 0.02, c: 0.85, h: -2 }, mist: 255, cta: GOLD_CTA },
+  /** Gala New Year (ปีใหม่กาล่า): a copper ballroom, teal for what is chosen, rich gold main buttons; confetti */
+  { id: "gala", group: "festive", velvet: { h: 45, c: 0.95, l: 0 }, accent: { h: 188, c: 0.5 }, gold: { l: 0.015, c: 1.05, h: 0 }, mist: 50, cta: GOLD_CTA },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 export const DEFAULT_THEME: ThemeId = "galaxy";
 export const isThemeId = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
-/** The themes staff choose as the site's own; the holiday themes show by date instead. */
-export type MainThemeId = Exclude<ThemeId, SeasonId>;
+/** The themes staff choose as the site's own; the holidays' looks show by date instead. */
+export type MainThemeId = Exclude<ThemeId, HolidayThemeId>;
 export const isMainThemeId = (v: unknown): v is MainThemeId => isThemeId(v) && THEMES.find((t) => t.id === v)?.group !== "festive";
 
 /**
@@ -146,14 +193,21 @@ export const THEME_ART: Record<ThemeId, ArtFamily> = {
   cyber: "violet",
   ruby: "red",
   christmas: "red",
+  gala: "red",
   vegas: "pink",
   pink: "pink",
+  twilight: "pink",
+  rosegold: "pink",
   temple: "green",
+  aurora: "green",
   arena: "blue",
   ocean: "blue",
+  space: "blue",
+  frost: "blue",
   classic: "black",
   modern: "black",
   yellow: "black",
+  platinum: "black",
   newyear: "black",
 };
 

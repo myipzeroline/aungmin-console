@@ -147,6 +147,7 @@ export const people: typeof th = {
       bank_code: "ធនាគារ",
       bank_account: "លេខគណនី",
       bank_name: "ឈ្មោះគណនី",
+      birth_date: "ថ្ងៃកំណើត",
     },
   },
   finance: {

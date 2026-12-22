@@ -949,10 +949,37 @@ export const MIGRATIONS: Migration[] = [
       ) ${T}`,
     ],
   },
+  {
+    // A member's birthday ("YYYY-MM-DD", entered once on the member site, then only staff change it) and when it
+    // was entered: a birthday promotion needs it entered 30 days before. A promotion may carry a time of day
+    // (window_from / window_to, minutes of the day in Bangkok), the member's birthday (birthday: day, week or
+    // month) or a deposit streak (streak_days in a row). member_welcome: the welcome missions' reward, paid once.
+    version: 35,
+    name: "birthdays, promotion conditions and the welcome missions",
+    statements: [
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date CHAR(10) NULL",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date_set_at BIGINT NULL",
+      "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS window_from SMALLINT NULL",
+      "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS window_to SMALLINT NULL",
+      "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS birthday VARCHAR(8) NULL",
+      "ALTER TABLE promotions ADD COLUMN IF NOT EXISTS streak_days TINYINT NOT NULL DEFAULT 0",
+      // A streak and the welcome missions read one member's credited deposits by day; a birthday or streak
+      // promotion, that member's claims of it.
+      "ALTER TABLE deposits ADD KEY IF NOT EXISTS deposits_user_status (user_id, status, created_at)",
+      "ALTER TABLE promotion_claims ADD KEY IF NOT EXISTS promotion_claims_user (user_id, promotion_id, created_at)",
+      `CREATE TABLE IF NOT EXISTS member_welcome (
+        user_id INT NOT NULL PRIMARY KEY,
+        reward BIGINT NOT NULL,
+        claimed_at BIGINT NOT NULL,
+        CONSTRAINT member_welcome_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      ) ${T}`,
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */
 export const APP_TABLES = [
+  "member_welcome",
   "member_games",
   "campaign_days",
   "campaigns",

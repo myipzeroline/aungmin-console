@@ -12,6 +12,7 @@ import {
   missionsProblem,
   shopProblem,
   tournamentProblem,
+  welcomeProblem,
   wheelProblem,
   type ActivitySettings,
   type CheckinSettings,
@@ -20,6 +21,7 @@ import {
   type MissionSettings,
   type ShopSettings,
   type TournamentSettings,
+  type WelcomeSettings,
   type WheelSettings,
 } from "./activities";
 
@@ -91,6 +93,13 @@ const readers: { [K in ActivityKind]: (v: Raw) => ActivitySettings[K] } = {
     minBets: Number(t.minBets),
     turnoverX: Number(t.turnoverX),
   }),
+  welcome: (w): WelcomeSettings => ({
+    enabled: !!w.enabled,
+    reward: Number(w.reward),
+    turnoverX: Number(w.turnoverX),
+    minDeposit: Number(w.minDeposit),
+    withinDays: Number(w.withinDays),
+  }),
 };
 
 export function readActivity(kind: unknown, input: unknown): ActivityInput | null {
@@ -113,5 +122,7 @@ export function activityProblem(a: ActivityInput): string | null {
       return missionsProblem(a.value);
     case "tournament":
       return tournamentProblem(a.value);
+    case "welcome":
+      return welcomeProblem(a.value);
   }
 }

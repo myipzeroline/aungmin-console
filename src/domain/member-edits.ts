@@ -8,7 +8,7 @@ export const MEMBER_EDIT_ACTIONS = ["member.update", "member.status", "member.pa
 type EditAction = (typeof MEMBER_EDIT_ACTIONS)[number];
 
 export type MemberEditKind = "update" | "status" | "password" | "note" | "close" | "reopen";
-export const EDIT_FIELDS = ["name", "phone", "bank_code", "bank_account", "bank_name"] as const;
+export const EDIT_FIELDS = ["name", "phone", "bank_code", "bank_account", "bank_name", "birth_date"] as const;
 export type EditField = (typeof EDIT_FIELDS)[number];
 
 export interface MemberEdit {

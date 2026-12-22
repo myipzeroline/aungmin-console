@@ -2,7 +2,7 @@ import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { MemberCloseForm, MemberEditForm, MemberPasswordForm, MemberStatusForm } from "@/components/admin/forms";
+import { MemberBirthdayForm, MemberCloseForm, MemberEditForm, MemberPasswordForm, MemberStatusForm } from "@/components/admin/forms";
 import { MemberBlockForm, MemberUnblockForm } from "@/components/admin/blocklist";
 import { MemberAdjust } from "@/components/admin/member-adjust";
 import { MemberEditList } from "@/components/admin/member-edit-list";
@@ -247,6 +247,23 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
               </InfoRow>
               <InfoRow label={mb.withdrawals}>
                 <Money satang={totals.withdrawals} />
+              </InfoRow>
+              <InfoRow label={mc.birthday}>
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  {data.birthday ? (
+                    <span>
+                      {formatDate(Date.parse(`${data.birthday.date}T00:00:00+07:00`), lang, "long")}
+                      <span className="text-ink-3"> · {fmt(mc.age, { n: data.birthday.age })}</span>
+                    </span>
+                  ) : (
+                    <span className="text-ink-3">{mc.noBirthday}</span>
+                  )}
+                  {data.can.edit && !closed && (
+                    <ModalButton label={mc.editBirthday} title={mc.editBirthday}>
+                      <MemberBirthdayForm userId={user.id} current={data.birthday?.date ?? null} />
+                    </ModalButton>
+                  )}
+                </span>
               </InfoRow>
               <InfoRow label={mb.firstDeposit}>{time(user.first_deposit_at)}</InfoRow>
               <InfoRow label={mb.lastChange}>

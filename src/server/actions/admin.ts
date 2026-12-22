@@ -19,11 +19,12 @@ import { formatBaht } from "@/core/rules/money";
 import type { Permission } from "@/domain/permissions";
 import { readCampaign, type CampaignField } from "@/domain/campaigns";
 import { isDay, isSeasonTheme, SEASONS, type Seasons } from "@/domain/seasons";
+import { BIRTHDAY_SCOPES, parseClock, STREAK_MAX, STREAK_MIN } from "@/domain/promo-rules";
 import { isMainThemeId } from "@/domain/themes";
 import { avatarOf, isAvatar } from "@/domain/avatar";
 import { auditText, cleanBrandText, isBrandSlot, type BrandSlot, type BrandText } from "@/domain/branding";
 import type { ActionResult } from "@/lib/action";
-import { json, q1, run, tx } from "@/server/db";
+import { json, q1, run, tolerateMissingColumn, tx } from "@/server/db";
 import type { RewardSettings, SiteSettings, WalletSettings } from "@/server/catalog";
 import { clientInfo } from "@/server/request";
 import { InsufficientPointsError, awardPoints, movePoints, pointsNotMigrated } from "@/server/services/points";
@@ -46,7 +47,7 @@ import {
   type DepositRulesError,
 } from "@/server/services/banks";
 import { approveDeposit, approveWithdrawal, pendingCounts, rejectDeposit, rejectWithdrawal } from "@/server/services/finance";
-import { closeMember, reopenMember, touchMember, updateMember, type MemberEdit, type MemberEditError } from "@/server/services/members";
+import { closeMember, type MemberEdit, type MemberEditError, reopenMember, setMemberBirthday, touchMember, updateMember } from "@/server/services/members";
 import { limitLocal } from "@/server/services/ratelimit";
 import { saveActivity } from "@/server/services/activity-settings";
 import { getSetting, getSettings, setSetting } from "@/server/services/settings";
@@ -267,6 +268,19 @@ export async function updateMemberAction(userId: number, input: MemberEdit, reas
     bankTaken: g.e.admin.memberBankTaken,
     blocked: g.e.admin.memberBlockedValue,
   };
+  return { ok: false, error: m[r.error] };
+}
+
+/** A member's birthday ("YYYY-MM-DD", or empty to clear it), with the reason for the change. */
+export async function setMemberBirthdayAction(userId: number, date: string, reason: string): Promise<ActionResult> {
+  const g = await gate("members.edit");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
+  const why = reasonOf(reason);
+  if (why.length < 3) return { ok: false, error: g.e.admin.reasonRequired };
+  const r = await setMemberBirthday(userId, String(date ?? "").trim() || null, why, { id: g.viewer.id, ip: g.ip });
+  if (r.ok) return done(g.e.admin.memberUpdated);
+  const m = { notFound: g.e.admin.memberNotFound, date: g.e.admin.birthdayInvalid, nothing: g.e.admin.memberNothingChanged, unavailable: g.e.admin.birthdayNotReady };
   return { ok: false, error: m[r.error] };
 }
 
@@ -715,6 +729,13 @@ const promoSchema = z.object({
   oncePerUser: z.boolean(),
   /** only for members who haven't deposited in this many days; 0 for everyone */
   awayDays: z.number().int().min(0).max(365).default(0),
+  /** happy hour: "HH:MM" to "HH:MM" (Bangkok), both or neither (domain/promo-rules) */
+  hoursFrom: z.string().max(5).nullable().default(null),
+  hoursTo: z.string().max(5).nullable().default(null),
+  /** a birthday promotion: on the day, the week from it, or the month */
+  birthday: z.enum(BIRTHDAY_SCOPES).nullable().default(null),
+  /** the deposit that makes this many days in a row; 0 for none */
+  streakDays: z.number().int().min(0).max(STREAK_MAX).default(0),
   active: z.boolean(),
   i18n: z.unknown().optional(),
 });
@@ -727,6 +748,12 @@ export async function savePromotionAction(id: number | null, input: unknown): Pr
   const p = promoSchema.safeParse(input);
   if (!p.success) return { ok: false, error: g.e.generic.invalid };
   const v = p.data;
+  // Happy hour needs both ends; a streak is 2 days or more; a promotion is for a birthday or a streak, not both.
+  const from = v.hoursFrom ? parseClock(v.hoursFrom) : null;
+  const to = v.hoursTo ? parseClock(v.hoursTo) : null;
+  if ((v.hoursFrom || v.hoursTo) && (from === null || to === null || from === to)) return { ok: false, error: g.e.admin.promoHoursInvalid };
+  if (v.streakDays !== 0 && v.streakDays < STREAK_MIN) return { ok: false, error: g.e.admin.promoStreakInvalid };
+  if (v.birthday && v.streakDays > 0) return { ok: false, error: g.e.admin.promoBirthdayOrStreak };
   const translations = json.str(cleanContentI18n(v.i18n, { title: 80, summary: 200, details: 500 }));
   const values = [
     v.title,
@@ -758,6 +785,11 @@ export async function savePromotionAction(id: number | null, input: unknown): Pr
       id,
     );
   }
+  // The conditions migration 35 added: a server still on the old schema saves the rest and leaves these out
+  await tolerateMissingColumn(
+    () => run("UPDATE promotions SET window_from = ?, window_to = ?, birthday = ?, streak_days = ? WHERE id = ?", from, to, v.birthday, v.streakDays, promoId),
+    undefined,
+  );
   contentChanged();
   await audit(g.viewer.id, id === null ? "promotion.create" : "promotion.update", `promotion:${promoId}`, v, Date.now(), g.ip);
   refresh();
@@ -1528,6 +1560,7 @@ export async function saveActivityAction(kind: ActivityKind, input: ActivitySett
     },
     missions: { items: a.badMissionItems, ids: a.badMissionItems, kinds: a.badMissionItems, targets: a.badMissionTarget, points: a.badMissionPoints, empty: a.badMissionEmpty },
     tournament: { prizes: a.badTournamentPrizes, order: a.badTournamentOrder, minimum: a.badTournamentMinimum, turnover: a.badTurnover },
+    welcome: { reward: a.badWelcomeReward, turnover: a.badTurnover, deposit: a.badCheckinDeposit, days: a.badWelcomeDays },
   };
   const problem = activityProblem(next);
   if (problem) return { ok: false, error: messages[next.kind][problem] };

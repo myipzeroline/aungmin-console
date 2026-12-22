@@ -181,7 +181,7 @@ export const manual: Manual = {
           steps: [
             "Search by phone, name or username, then press the name to open the member.",
             "“Adjust”: choose credit or points, add or deduct, then enter the amount and a reason (at least 3 characters).",
-            "“Edit details”: change the name, phone or bank account. A reason is always required.",
+            "“Edit details”: change the name, phone or bank account. A reason is always required. The birthday changes with “Edit birthday” (members enter theirs once).",
             "“Set password”: set a new site password for a member who forgot theirs.",
             "The games part: see the game username, bets waiting for a result, and the latest games. Members have no separate game account or password: the game system makes the player on their first game.",
             "“Manage account”: suspend or reactivate, block, or close the account.",
@@ -305,23 +305,26 @@ export const manual: Manual = {
           id: "promotions",
           href: "/promotions",
           title: "Promotions & vouchers",
-          what: "Create deposit bonus promotions and credit vouchers.",
+          what: "Create deposit bonus promotions, including ones for certain hours (happy hour), birthdays and deposit streaks, and credit vouchers.",
           steps: [
             "Promotions: set the name, bonus %, maximum bonus, minimum deposit, turnover, and whether it can be claimed only once per account. Members pick a promotion when they create a deposit. Put a number of days in the field for members who haven't deposited, to make a welcome-back offer: the member site's home page invites the members who qualify by itself.",
+            "Special conditions: tick “Only at certain hours (happy hour)” and set the times, or choose a “Birthday promotion” (the day, the week or the month), or put days in “Deposit streak”: 7 = deposit 6 days in a row and the 7th takes the bonus.",
             "Vouchers: set the code, the value, how many times it can be used, and when it expires.",
           ],
           careful: [
             "A promotion's turnover is (deposit + bonus) × the multiple. For example, deposit 1,000 with a 500 bonus and 3× turnover: the member must wager 4,500 before withdrawing.",
+            "A birthday promotion is taken once a year, and only with the birthday entered at least 30 days ahead, so nobody types a birthday to claim at once.",
           ],
         },
         {
           id: "activities",
           href: "/activities",
           title: "Point activities",
-          what: "Settings for the lucky wheel, daily check-in, the point shop, daily missions and VIP levels. Each activity has its own on/off switch and save button. The figures are on Overview › Point activities summary.",
+          what: "Settings for the welcome missions for new members (add a bank account → first deposit → first game, then credit once), the lucky wheel, daily check-in, the point shop, daily missions and VIP levels. Each activity has its own on/off switch and save button. The figures are on Overview › Point activities summary.",
           careful: [
             "Every save asks you to confirm, and is recorded in the Activity log.",
             "Credit won from activities must meet its turnover before it can be withdrawn.",
+            "The welcome reward is claimed once per member. Always set a minimum first deposit and a turnover, so nobody signs up several accounts to collect it.",
           ],
         },
         {
@@ -341,7 +344,7 @@ export const manual: Manual = {
           id: "push",
           href: "/push",
           title: "Notify members",
-          what: "Messages that pop up on the phones of members who turned notifications on. The system sends them when money comes in, a withdrawal is paid, or a request is turned down, and the team can send news to everyone or only to members who haven't deposited in a while.",
+          what: "Messages that pop up on the phones of members who turned notifications on. The system sends them when money comes in, a withdrawal is paid, or a request is turned down, and the team can send news to everyone or to a group: no deposit in a while, signed up but never deposited, near the next VIP level, points enough for the shop, birthday this month, and welcome missions not finished.",
           steps: [
             "Write the Thai heading and message (other languages are optional), choose the page a tap opens, and who it goes to.",
             "Check the phone preview and how many members it reaches, then press “Send notification”. Progress shows in the list below.",

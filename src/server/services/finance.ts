@@ -10,6 +10,7 @@ import { awardPoints } from "./points";
 import { canPayByHand, canRefund, leftToPay } from "@/domain/withdrawals";
 import { legacyRef } from "@/domain/reference";
 import { isComeback } from "@/domain/comeback";
+import { birthdayProblem, bkkDay, clockText, isBirthdayScope, streakProblem, timeWindow, windowOpen } from "@/domain/promo-rules";
 import { queuePush } from "./push";
 import { numberRequest } from "./request-refs";
 
@@ -88,6 +89,35 @@ interface PromotionRow {
   active: number;
   /** migration 23: only for members who haven't deposited in this many days (0: everyone) */
   away_days?: number;
+  /** migration 35: a time of day (minutes, Bangkok), the member's birthday, or a deposit streak (domain/promo-rules) */
+  window_from?: number | null;
+  window_to?: number | null;
+  birthday?: string | null;
+  streak_days?: number;
+}
+
+const DAY = 86_400_000;
+
+/** When the member last made a deposit that took this promotion, other than `exceptId` (null: never). */
+async function lastClaimAt(userId: number, promotionId: number, exceptId = 0): Promise<number | null> {
+  const r = await q1<{ at: number | null }>(
+    "SELECT MAX(d.created_at) AS at FROM promotion_claims c JOIN deposits d ON d.id = c.deposit_id WHERE c.user_id = ? AND c.promotion_id = ? AND c.deposit_id <> ?",
+    userId,
+    promotionId,
+    exceptId,
+  );
+  return r?.at === null || r?.at === undefined ? null : Number(r.at);
+}
+
+/** The Bangkok days since `since` with a credited deposit by the member, other than `exceptId`. */
+async function depositDays(userId: number, since: number, exceptId = 0): Promise<Set<string>> {
+  const rows = await q<{ created_at: number }>(
+    "SELECT created_at FROM deposits WHERE user_id = ? AND status = 'approved' AND created_at >= ? AND id <> ?",
+    userId,
+    since,
+    exceptId,
+  );
+  return new Set(rows.map((r) => bkkDay(Number(r.created_at))));
 }
 
 /** When the member's last credited deposit was, other than `exceptId` (null: never). */
@@ -115,6 +145,28 @@ async function promotionProblem(userId: number, promotionId: number, amount: num
   }
   const away = Number(p.away_days ?? 0);
   if (away > 0 && !isComeback(await lastDepositAt(userId, deposit?.id), deposit?.createdAt ?? Date.now(), away)) return fmt(e.wallet.promoAway, { days: away });
+  // Happy hour, birthday and streak promotions (migration 35), judged as of when the member made the deposit
+  const at = deposit?.createdAt ?? Date.now();
+  const hours = timeWindow(p.window_from, p.window_to);
+  if (hours && !windowOpen(hours, at)) return fmt(e.wallet.promoHours, { from: clockText(hours.from), to: clockText(hours.to) });
+  const streak = Number(p.streak_days ?? 0);
+  if (isBirthdayScope(p.birthday) || streak > 0) {
+    const claimed = await lastClaimAt(userId, promotionId, deposit?.id);
+    if (isBirthdayScope(p.birthday)) {
+      const m = await q1<{ birth_date: string | null; birth_date_set_at: number | null }>("SELECT birth_date, birth_date_set_at FROM users WHERE id = ?", userId);
+      const problem = birthdayProblem(
+        { birthDate: m?.birth_date ?? null, birthDateSetAt: m?.birth_date_set_at === null || m?.birth_date_set_at === undefined ? null : Number(m.birth_date_set_at) },
+        p.birthday,
+        claimed,
+        at,
+      );
+      if (problem) return { noBirthday: e.wallet.promoNoBirthday, notNow: e.wallet.promoNotBirthday, tooLate: e.wallet.promoBirthdayLate, claimed: e.wallet.promoBirthdayUsed }[problem];
+    }
+    if (streak > 0) {
+      const problem = streakProblem(streak, await depositDays(userId, at - streak * DAY, deposit?.id), claimed, at);
+      if (problem) return problem === "short" ? fmt(e.wallet.promoStreakShort, { days: streak }) : e.wallet.promoStreakUsed;
+    }
+  }
   return null;
 }
 

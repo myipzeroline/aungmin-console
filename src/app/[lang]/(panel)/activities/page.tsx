@@ -4,6 +4,7 @@ import { CheckinForm } from "@/components/admin/activities/checkin-form";
 import { LevelsForm } from "@/components/admin/activities/levels-form";
 import { MissionsForm } from "@/components/admin/activities/missions-form";
 import { ShopForm } from "@/components/admin/activities/shop-form";
+import { WelcomeForm } from "@/components/admin/activities/welcome-form";
 import { WheelForm } from "@/components/admin/activities/wheel-form";
 import { PageHeader, Skeleton } from "@/components/ui/primitives";
 import { getI18n, titled } from "@/i18n/rsc";
@@ -36,6 +37,8 @@ async function ActivitiesBody() {
   return (
     <div className="flex flex-col gap-6">
       {!data.ready && <p className="rounded-card border border-warning bg-warning-soft px-4 py-3 text-sm">{ac.notReady}</p>}
+      {/* First: what turns a new member into a depositor */}
+      <WelcomeForm initial={data.settings.welcome} />
       <WheelForm initial={data.settings.wheel} pointRule={data.pointRule} />
       {/* Their estimates compare against the wheel as it is saved. */}
       <CheckinForm initial={data.settings.checkin} wheel={data.settings.wheel} />

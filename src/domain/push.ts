@@ -73,17 +73,50 @@ export function pushMessage(kind: PushKind, vars: PushVars, lang: PushLang): Pus
 
 /* ---------- broadcasts ---------- */
 
-export type Audience = { kind: "all" } | { kind: "away"; days: number };
+/**
+ * Who a broadcast goes to (members with notifications on): everyone; members who deposited before but not in the
+ * last `days` days; members who signed up `days` days ago or more and never deposited; members whose wagers are at
+ * least `pct`% of the way to their next VIP level; members with at least `min` points; members whose birthday falls
+ * in this month; and new members still on their welcome missions.
+ */
+export type Audience =
+  | { kind: "all" }
+  | { kind: "away"; days: number }
+  | { kind: "nodeposit"; days: number }
+  | { kind: "vipnear"; pct: number }
+  | { kind: "points"; min: number }
+  | { kind: "birthday" }
+  | { kind: "welcome" };
+export type AudienceKind = Audience["kind"];
+export const AUDIENCE_KINDS = ["all", "away", "nodeposit", "vipnear", "points", "birthday", "welcome"] as const satisfies readonly AudienceKind[];
 
-/** "all", or "away:14" (members whose last credited deposit is at least 14 days old). */
+/** "all", "away:14", "nodeposit:3", "vipnear:80", "points:100", "birthday" or "welcome". */
 export function parseAudience(v: unknown): Audience | null {
-  if (v === "all") return { kind: "all" };
-  const m = typeof v === "string" ? /^away:(\d{1,3})$/.exec(v) : null;
-  const days = m ? Number(m[1]) : 0;
-  return days >= 1 && days <= 365 ? { kind: "away", days } : null;
+  if (v === "all" || v === "birthday" || v === "welcome") return { kind: v };
+  const m = typeof v === "string" ? /^(away|nodeposit|vipnear|points):(\d{1,7})$/.exec(v) : null;
+  if (!m) return null;
+  const n = Number(m[2]);
+  if (m[1] === "away") return n >= 1 && n <= 365 ? { kind: "away", days: n } : null;
+  if (m[1] === "nodeposit") return n >= 0 && n <= 365 ? { kind: "nodeposit", days: n } : null;
+  if (m[1] === "vipnear") return n >= 50 && n <= 99 ? { kind: "vipnear", pct: n } : null;
+  return n >= 1 && n <= 1_000_000 ? { kind: "points", min: n } : null;
 }
 
-export const audienceKey = (a: Audience) => (a.kind === "all" ? "all" : `away:${a.days}`);
+export function audienceKey(a: Audience): string {
+  switch (a.kind) {
+    case "all":
+    case "birthday":
+    case "welcome":
+      return a.kind;
+    case "away":
+    case "nodeposit":
+      return `${a.kind}:${a.days}`;
+    case "vipnear":
+      return `vipnear:${a.pct}`;
+    case "points":
+      return `points:${a.min}`;
+  }
+}
 
 /** The member site pages a broadcast may open: its own, never an address typed in. */
 export const BROADCAST_LINKS = ["/", "/promotions", "/wallet#deposit", "/#activities"] as const;

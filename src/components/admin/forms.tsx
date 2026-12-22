@@ -1,5 +1,6 @@
 "use client";
 
+import { BIRTHDAY_SCOPES, clockText, timeWindow, type BirthdayScope } from "@/domain/promo-rules";
 import { BANKS } from "@/domain/banks";
 import { bankName } from "@/i18n/labels";
 
@@ -19,20 +20,7 @@ import { fmt } from "@/i18n/format";
 import type { AnyActionResult } from "@/lib/action";
 import type { RewardSettings, SiteSettings, WalletSettings } from "@/server/catalog";
 import { imageSrc } from "@/domain/media-ref";
-import {
-  createVoucherAction,
-  resetMemberPasswordAction,
-  reviewDepositAction,
-  reviewWithdrawalAction,
-  updateMemberAction,
-  closeMemberAction,
-  reopenMemberAction,
-  savePromotionAction,
-  setPromotionImageAction,
-  saveSettingsAction,
-  setMemberStatusAction,
-  toggleVoucherAction,
-} from "@/server/actions/admin";
+import { closeMemberAction, createVoucherAction, reopenMemberAction, resetMemberPasswordAction, reviewDepositAction, reviewWithdrawalAction, savePromotionAction, saveSettingsAction, setMemberBirthdayAction, setMemberStatusAction, setPromotionImageAction, toggleVoucherAction, updateMemberAction } from "@/server/actions/admin";
 
 const box = "h-10 rounded-control border border-line-strong bg-surface px-3";
 
@@ -85,6 +73,37 @@ export function MemberPasswordForm({ userId }: { userId: number }) {
           {m.setPassword}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** A member's birthday as staff set it (members.edit): the date, or nothing to clear it, and why. */
+export function MemberBirthdayForm({ userId, current }: { userId: number; current: string | null }) {
+  const { t } = useI18n();
+  const m = t.admin.content.member;
+  const { pending, run } = useRun();
+  const [date, setDate] = useState(current ?? "");
+  const [reason, setReason] = useState("");
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => setMemberBirthdayAction(userId, date, reason));
+      }}
+    >
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-xs text-ink-3">{m.birthday}</span>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${box} tnum`} />
+        <span className="text-xs text-ink-3">{m.birthdayHint}</span>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        <span className="text-xs text-ink-3">{m.reason}</span>
+        <input value={reason} onChange={(e) => setReason(e.target.value)} className={box} placeholder={m.birthdayReason} />
+      </label>
+      <Button type="submit" loading={pending}>
+        {m.saveBirthday}
+      </Button>
     </form>
   );
 }
@@ -347,6 +366,11 @@ type Promo = {
   once_per_user: number;
   /** only for members who haven't deposited in this many days; 0 for everyone */
   away_days?: number;
+  /** happy hour (minutes of the day, Bangkok), birthday, deposit streak: domain/promo-rules */
+  window_from?: number | null;
+  window_to?: number | null;
+  birthday?: BirthdayScope | null;
+  streak_days?: number;
   active: number;
   i18n?: Translations<"title" | "summary" | "details">;
   /** picture reference (domain/media-ref), shown on the member site's promotions page */
@@ -375,8 +399,14 @@ export function PromoEditor({ promo }: { promo: Promo | null }) {
     turnoverX: String(promo?.turnover_x ?? 0),
     oncePerUser: promo ? promo.once_per_user === 1 : true,
     awayDays: String(promo?.away_days ?? 0),
+    hoursOn: timeWindow(promo?.window_from, promo?.window_to) !== null,
+    hoursFrom: clockText(promo?.window_from ?? 20 * 60),
+    hoursTo: clockText(promo?.window_to ?? 22 * 60),
+    birthday: (promo?.birthday ?? "") as BirthdayScope | "",
+    streakDays: String(promo?.streak_days ?? 0),
     active: promo ? promo.active === 1 : true,
   }));
+  const streakDays = Math.max(0, Math.floor(Number(v.streakDays) || 0));
   const value = (k: "title" | "summary" | "details") => (lang === "th" ? v[k] : (tr[lang]?.[k] ?? ""));
   const text = (k: "title" | "summary" | "details") => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     lang === "th" ? setV({ ...v, [k]: e.target.value }) : setTr({ ...tr, [lang]: { ...tr[lang], [k]: e.target.value } });
@@ -418,6 +448,9 @@ export function PromoEditor({ promo }: { promo: Promo | null }) {
                   [pr.turnover, String(Number(v.turnoverX) || 0)],
                   [pr.oncePerUser, v.oncePerUser ? t.common.yes : t.common.no],
                   [pr.awayDays, awayDays > 0 ? fmt(pr.awayTerm, { n: awayDays }) : pr.everyone],
+                  [pr.hours, v.hoursOn ? fmt(pr.hoursTerm, { from: v.hoursFrom, to: v.hoursTo }) : pr.allDay],
+                  [pr.birthday, v.birthday ? pr.birthdayTerms[v.birthday] : pr.birthdayNone],
+                  [pr.streak, streakDays > 0 ? fmt(pr.streakTerm, { n: streakDays }) : pr.streakNone],
                   [pr.active, v.active ? t.common.on : t.common.off],
                 ],
               });
@@ -431,6 +464,10 @@ export function PromoEditor({ promo }: { promo: Promo | null }) {
                     minDeposit: Number(v.minDeposit),
                     turnoverX: Number(v.turnoverX),
                     awayDays,
+                    hoursFrom: v.hoursOn ? v.hoursFrom : null,
+                    hoursTo: v.hoursOn ? v.hoursTo : null,
+                    birthday: v.birthday || null,
+                    streakDays,
                     i18n: tr,
                   });
                   if (!saved.ok || (!file && !dropImage)) return saved;
@@ -549,6 +586,64 @@ export function PromoEditor({ promo }: { promo: Promo | null }) {
               {pr.awayHint}
             </span>
           </label>
+          {/* Happy hour, birthday, deposit streak (domain/promo-rules): a birthday or a streak, not both */}
+          <fieldset className="flex flex-col gap-3 rounded-control border border-line p-3">
+            <legend className="px-1 text-xs font-semibold text-ink-2">{pr.conditions}</legend>
+            <label className="inline-flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={v.hoursOn} onChange={(e) => setV({ ...v, hoursOn: e.target.checked })} className="size-4 accent-[var(--color-brand)]" />
+              {pr.hours}
+            </label>
+            {v.hoursOn && (
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-xs text-ink-3">{pr.hoursFrom}</span>
+                  <input type="time" step={300} value={v.hoursFrom} onChange={(e) => setV({ ...v, hoursFrom: e.target.value })} className={`${box} tnum`} />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="text-xs text-ink-3">{pr.hoursTo}</span>
+                  <input type="time" step={300} value={v.hoursTo} onChange={(e) => setV({ ...v, hoursTo: e.target.value })} className={`${box} tnum`} />
+                </label>
+                <span className="pb-2 text-xs text-ink-3">{pr.hoursHint}</span>
+              </div>
+            )}
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-xs text-ink-3">{pr.birthday}</span>
+              <select
+                value={v.birthday}
+                disabled={streakDays > 0}
+                onChange={(e) => setV({ ...v, birthday: e.target.value as BirthdayScope | "" })}
+                aria-describedby="promo-birthday-hint"
+                className={box}
+              >
+                <option value="">{pr.birthdayNone}</option>
+                {BIRTHDAY_SCOPES.map((b) => (
+                  <option key={b} value={b}>
+                    {pr.birthdayOptions[b]}
+                  </option>
+                ))}
+              </select>
+              <span id="promo-birthday-hint" className="text-xs text-ink-3">
+                {pr.birthdayHint}
+              </span>
+            </label>
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="text-xs text-ink-3">{pr.streak}</span>
+              <span className="flex items-center gap-2">
+                <input
+                  inputMode="numeric"
+                  value={v.streakDays}
+                  disabled={!!v.birthday}
+                  onChange={(e) => setV({ ...v, streakDays: e.target.value.replace(/\D/g, "").slice(0, 2) })}
+                  aria-describedby="promo-streak-hint"
+                  className={`${box} tnum w-24 text-right`}
+                />
+                <span className="text-sm text-ink-2">{pr.days}</span>
+              </span>
+              <span id="promo-streak-hint" className="text-xs text-ink-3">
+                {pr.streakHint}
+              </span>
+            </label>
+          </fieldset>
           <label className="inline-flex items-center gap-2 text-sm">
             <input
               type="checkbox"

@@ -2,6 +2,7 @@ import "server-only";
 // Authorization lives here, next to the data: Next renders layouts and pages in parallel,
 // so the admin layout gate alone does not stop a page from reading admin data.
 import { io } from "next/cache";
+import { ageOn, isBirthdayScope } from "@/domain/promo-rules";
 import { bankList, maskAccount, maskPhone } from "@/domain/banks";
 import { tickerNotes } from "@/domain/ticker";
 import { readLoginPopup } from "@/domain/login-popup";
@@ -182,6 +183,11 @@ export async function getMember(userId: number) {
     userId,
   );
   if (!user) return null;
+  // Migration 35: before it, no birthday to show
+  const birthday = await tolerateMissingColumn(
+    () => q1<{ birth_date: string | null; birth_date_set_at: number | null }>("SELECT birth_date, birth_date_set_at FROM users WHERE id = ?", userId),
+    undefined,
+  );
   const since = addDays(dayKey(Date.now()), -29);
   const [totals, money, days, tx, upline, adjustments, closedBy, openBets] = await Promise.all([
     q1<{ bets: number | null; house: number | null; n: number }>(
@@ -280,6 +286,10 @@ export async function getMember(userId: number) {
     /** when the member's details last changed, and the staff member who did it (null: the member) */
     lastChange: lastChange?.at ? { at: Number(lastChange.at), by: lastChange.by_id === null ? null : (lastChange.by_name ?? `#${lastChange.by_id}`) } : null,
     edits,
+    /** the member's birthday ("YYYY-MM-DD") and when it was first entered, or null (none, or before migration 35) */
+    birthday: birthday?.birth_date
+      ? { date: birthday.birth_date, age: ageOn(birthday.birth_date, Date.now()), setAt: birthday.birth_date_set_at === null ? null : Number(birthday.birth_date_set_at) }
+      : null,
     level: level && { name: level.tier.name, index: level.index, bets: level.bets, next: level.next && { name: level.next.name, minBets: level.next.minBets } },
     points: points.points,
     pointMoves: points.moves.map((m) => ({ ...m, before: Number(m.balance_after) - Number(m.amount) })),
@@ -346,6 +356,11 @@ export async function getAdminContent() {
       once_per_user: number;
       /** migration 23 */
       away_days?: number;
+      /** migration 35: happy hour, birthday, deposit streak (domain/promo-rules) */
+      window_from?: number | null;
+      window_to?: number | null;
+      birthday?: string | null;
+      streak_days?: number;
       active: number;
       sort: number;
       i18n: string | null;
@@ -356,7 +371,15 @@ export async function getAdminContent() {
     ),
   ]);
   return {
-    promotions: promotions.map(({ i18n, ...p }) => ({ ...p, away_days: Number(p.away_days ?? 0), i18n: json.parse<Record<string, Record<string, string>>>(i18n, {}) })),
+    promotions: promotions.map(({ i18n, ...p }) => ({
+      ...p,
+      away_days: Number(p.away_days ?? 0),
+      window_from: p.window_from === null || p.window_from === undefined ? null : Number(p.window_from),
+      window_to: p.window_to === null || p.window_to === undefined ? null : Number(p.window_to),
+      birthday: isBirthdayScope(p.birthday) ? p.birthday : null,
+      streak_days: Number(p.streak_days ?? 0),
+      i18n: json.parse<Record<string, Record<string, string>>>(i18n, {}),
+    })),
     vouchers,
   };
 }

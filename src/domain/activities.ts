@@ -96,6 +96,24 @@ export interface LevelSettings {
   turnoverX: number;
 }
 
+/**
+ * The welcome missions for a new member: a bank account added, a credited deposit of at least `minDeposit`, and a
+ * first game played (any bet, or money moved into Pussy888 / 918Kiss), within `withinDays` of signing up (0: no
+ * limit). Done, the member claims `reward` in credit once, with a turnover of `turnoverX` times the reward.
+ * Members who signed up before staff switched it on take part while their days last.
+ */
+export interface WelcomeSettings {
+  enabled: boolean;
+  /** satang */
+  reward: number;
+  /** turnover multiple on the reward */
+  turnoverX: number;
+  /** satang a credited deposit must reach to count as the first deposit */
+  minDeposit: number;
+  /** days from sign-up to finish all three; 0 = no limit */
+  withinDays: number;
+}
+
 export interface ActivitySettings {
   wheel: WheelSettings;
   checkin: CheckinSettings;
@@ -103,6 +121,7 @@ export interface ActivitySettings {
   levels: LevelSettings;
   missions: MissionSettings;
   tournament: TournamentSettings;
+  welcome: WelcomeSettings;
 }
 
 /**
@@ -167,6 +186,7 @@ export const DEFAULT_ACTIVITIES: ActivitySettings = {
     minBets: 1_000_00,
     turnoverX: 1,
   },
+  welcome: { enabled: false, reward: 50_00, turnoverX: 3, minDeposit: 100_00, withinDays: 7 },
 };
 
 /** The slot a roll in [0, CHANCE_TOTAL) lands on. */
@@ -203,6 +223,37 @@ export function affordableSlot(prizes: WheelPrize[], slot: number, remaining: nu
 }
 
 const whole = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+
+/* ---------- welcome missions ---------- */
+
+/** The welcome missions, in the order a new member does them. */
+export const WELCOME_STEPS = ["bank", "deposit", "game"] as const;
+export type WelcomeStep = (typeof WELCOME_STEPS)[number];
+/** Which of the steps a member has done. */
+export type WelcomeFacts = Record<WelcomeStep, boolean>;
+
+/** The most a welcome reward may be: a typo of a zero too many should not pay out. */
+export const WELCOME_MAX_REWARD = 10_000_00;
+
+export function welcomeProblem(w: WelcomeSettings): "reward" | "turnover" | "deposit" | "days" | null {
+  if (!whole(w.reward, 1_00, WELCOME_MAX_REWARD) || w.reward % 100 !== 0) return "reward";
+  if (!whole(w.turnoverX, 0, 50)) return "turnover";
+  if (!whole(w.minDeposit, 0, 1_000_000_00) || w.minDeposit % 100 !== 0) return "deposit";
+  if (!whole(w.withinDays, 0, 365)) return "days";
+  return null;
+}
+
+/** When a member's days for the welcome missions end (null: no limit). */
+export const welcomeEndsAt = (w: Pick<WelcomeSettings, "withinDays">, createdAt: number): number | null =>
+  w.withinDays === 0 ? null : createdAt + w.withinDays * 86_400_000;
+
+/** Whether a member who signed up at `createdAt` may still do the welcome missions at `now`. */
+export function welcomeOpen(w: Pick<WelcomeSettings, "enabled" | "withinDays">, createdAt: number, now: number): boolean {
+  const ends = welcomeEndsAt(w, createdAt);
+  return w.enabled && (ends === null || now < ends);
+}
+
+export const welcomeDone = (f: WelcomeFacts) => WELCOME_STEPS.every((s) => f[s]);
 
 export function wheelProblem(w: WheelSettings): "cost" | "limit" | "prizes" | "chances" | "turnover" | "budget" | null {
   if (!whole(w.cost, 1, 100_000)) return "cost";

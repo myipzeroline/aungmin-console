@@ -1,4 +1,5 @@
 import "server-only";
+import { birthDateOk } from "@/domain/promo-rules";
 import { blocksFor } from "./blocklist";
 import { BANKS } from "@/domain/banks";
 import { closeBlockers, type CloseBlocker } from "@/domain/members";
@@ -118,6 +119,33 @@ export async function updateMember(
       return { ok: false, error: String((error as Error).message).includes("users_phone") ? "phoneTaken" : "bankTaken" };
     throw error;
   }
+}
+
+/**
+ * A member's birthday as staff set it ("YYYY-MM-DD", or null to clear it). Members enter theirs once on the member
+ * site; after that only staff change it, with a reason in the audit log. The moment it was first entered stays
+ * (a birthday promotion needs it entered 30 days ahead); one set here for a member without one starts that clock.
+ */
+export async function setMemberBirthday(
+  userId: number,
+  date: string | null,
+  reason: string,
+  actor: Actor,
+  now = Date.now(),
+): Promise<{ ok: true } | { ok: false; error: "notFound" | "date" | "nothing" | "unavailable" }> {
+  if (date !== null && !birthDateOk(date, now)) return { ok: false, error: "date" };
+  return tolerateMissingColumn<{ ok: true } | { ok: false; error: "notFound" | "date" | "nothing" | "unavailable" }>(async () => {
+    const row = await q1<{ birth_date: string | null; birth_date_set_at: number | null }>(
+      "SELECT birth_date, birth_date_set_at FROM users WHERE id = ? AND role = 'member'",
+      userId,
+    );
+    if (!row) return { ok: false as const, error: "notFound" as const };
+    if (row.birth_date === date) return { ok: false as const, error: "nothing" as const };
+    await run("UPDATE users SET birth_date = ?, birth_date_set_at = ? WHERE id = ?", date, date === null ? null : (row.birth_date_set_at ?? now), userId);
+    await touchMember(userId, actor.id, now);
+    await audit(actor.id, "member.update", `user:${userId}`, { before: { birth_date: row.birth_date }, after: { birth_date: date }, reason }, now, actor.ip);
+    return { ok: true as const };
+  }, { ok: false, error: "unavailable" } as { ok: false; error: "unavailable" });
 }
 
 export type CloseResult = { ok: true } | { ok: false; error: "notFound" | "already" } | { ok: false; blockers: CloseBlocker[] };

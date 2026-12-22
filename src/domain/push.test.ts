@@ -40,6 +40,16 @@ describe("who a broadcast goes to", () => {
     expect(audienceKey({ kind: "away", days: 7 })).toBe("away:7");
     for (const bad of ["away:0", "away:-3", "away:x", "away:400", "everyone", ""]) expect(parseAudience(bad), bad).toBeNull();
   });
+
+  test("or a group: never deposited, near the next VIP level, points enough, birthday this month, welcome missions", () => {
+    expect(parseAudience("nodeposit:0")).toEqual({ kind: "nodeposit", days: 0 });
+    expect(parseAudience("vipnear:80")).toEqual({ kind: "vipnear", pct: 80 });
+    expect(parseAudience("points:150")).toEqual({ kind: "points", min: 150 });
+    expect(parseAudience("birthday")).toEqual({ kind: "birthday" });
+    expect(parseAudience("welcome")).toEqual({ kind: "welcome" });
+    for (const a of ["nodeposit:3", "vipnear:90", "points:500", "birthday", "welcome", "all", "away:30"]) expect(audienceKey(parseAudience(a)!), a).toBe(a);
+    for (const bad of ["vipnear:40", "vipnear:100", "points:0", "nodeposit:366", "birthday:1", "vip"]) expect(parseAudience(bad), bad).toBeNull();
+  });
 });
 
 describe("a broadcast staff write", () => {

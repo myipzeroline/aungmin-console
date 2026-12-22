@@ -13,7 +13,9 @@ import {
   type PushMessage,
   type PushVars,
 } from "@/domain/push";
-import { json, q, q1, run, tolerateMissingTable } from "@/server/db";
+import { json, q, q1, run, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
+import { bkkDay } from "@/domain/promo-rules";
+import { getSetting } from "./settings";
 import { memberSiteUrl } from "@/server/member-site";
 import { sendWebPush, vapidKeysValid, type Vapid } from "@/server/push/web-push";
 import { audit } from "./audit";
@@ -133,14 +135,48 @@ export async function sendPushTick(now = Date.now()): Promise<number> {
   return sent;
 }
 
-/** SQL that keeps the devices of the members a broadcast is for. */
-function audienceFilter(a: Audience, now: number): [string, number[]] {
-  if (a.kind === "all") return ["", []];
-  // Members who deposited before, but not in the last `days` days (never-depositors have no MAX: left out).
-  return [
-    "AND (SELECT MAX(COALESCE(d.reviewed_at, d.created_at)) FROM deposits d WHERE d.user_id = s.user_id AND d.status = 'approved') <= ?",
-    [now - a.days * 86_400_000],
-  ];
+const DAY = 86_400_000;
+
+/**
+ * SQL that keeps the devices of the members a broadcast is for, as of `now`. VIP levels and the welcome missions
+ * come from the activities settings as they are; a group whose feature is off reaches no one.
+ */
+async function audienceFilter(a: Audience, now: number): Promise<[string, unknown[]]> {
+  switch (a.kind) {
+    case "all":
+      return ["", []];
+    case "away":
+      // Members who deposited before, but not in the last `days` days (never-depositors have no MAX: left out).
+      return [
+        "AND (SELECT MAX(COALESCE(d.reviewed_at, d.created_at)) FROM deposits d WHERE d.user_id = s.user_id AND d.status = 'approved') <= ?",
+        [now - a.days * DAY],
+      ];
+    case "nodeposit":
+      return ["AND s.user_id IN (SELECT u.id FROM users u WHERE u.role = 'member' AND u.first_deposit_at IS NULL AND u.created_at <= ?)", [now - a.days * DAY]];
+    case "points":
+      return ["AND (SELECT p.points FROM member_points p WHERE p.user_id = s.user_id) >= ?", [a.min]];
+    case "birthday":
+      return ["AND (SELECT SUBSTRING(u.birth_date, 6, 2) FROM users u WHERE u.id = s.user_id) = ?", [bkkDay(now).slice(5, 7)]];
+    case "welcome": {
+      const { welcome } = await getSetting("activities");
+      if (!welcome.enabled) return ["AND 1 = 0", []];
+      return [
+        "AND s.user_id IN (SELECT u.id FROM users u WHERE u.role = 'member' AND u.created_at >= ? AND NOT EXISTS (SELECT 1 FROM member_welcome w WHERE w.user_id = u.id))",
+        [welcome.withinDays > 0 ? now - welcome.withinDays * DAY : 0],
+      ];
+    }
+    case "vipnear": {
+      // Lifetime wagers (game_daily_stats, as the levels count them) in the last stretch before a level: from
+      // `pct`% of its threshold (and past the level below) up to it.
+      const { levels } = await getSetting("activities");
+      if (!levels.enabled || levels.tiers.length < 2) return ["AND 1 = 0", []];
+      const bands = levels.tiers.slice(1).map((t, i) => [Math.max(levels.tiers[i].minBets, Math.ceil((t.minBets * a.pct) / 100)), t.minBets]);
+      return [
+        `AND s.user_id IN (SELECT w.user_id FROM (SELECT g.user_id, SUM(g.bets) AS b FROM game_daily_stats g WHERE g.user_id IN (SELECT user_id FROM push_subscriptions) GROUP BY g.user_id) w WHERE ${bands.map(() => "(w.b >= ? AND w.b < ?)").join(" OR ")})`,
+        bands.flat(),
+      ];
+    }
+  }
 }
 
 const BATCH = 300;
@@ -156,7 +192,7 @@ export async function sendBroadcastTick(now = Date.now()): Promise<number> {
   const audience = parseAudience(b.audience) ?? { kind: "all" };
   const texts = json.parse<BroadcastTexts>(b.texts, {});
   // The audience as it stood when staff sent it, not as it drifts while the batches go out.
-  const [filter, params] = audienceFilter(audience, Number(b.created_at));
+  const [filter, params] = await audienceFilter(audience, Number(b.created_at));
   const subs = await q<SubRow>(`SELECT ${SUB_COLUMNS} FROM push_subscriptions s WHERE s.id > ? ${filter} ORDER BY s.id LIMIT ?`, b.cursor_id, ...params, BATCH);
   const results = await inBatches(
     subs,
@@ -195,9 +231,10 @@ export async function pushWaiting(now = Date.now()): Promise<boolean> {
 
 /** Members with notifications on that a broadcast to `audience` would reach now. */
 export async function audienceSize(audience: Audience, now = Date.now()): Promise<number> {
-  const [filter, params] = audienceFilter(audience, now);
-  const r = await tolerateMissingTable(
-    () => q1<{ n: number }>(`SELECT COUNT(DISTINCT s.user_id) AS n FROM push_subscriptions s WHERE 1 = 1 ${filter}`, ...params),
+  const [filter, params] = await audienceFilter(audience, now);
+  // A group whose table or column a newer migration adds reaches no one until it has run.
+  const r = await tolerateMissingColumn(
+    () => tolerateMissingTable(() => q1<{ n: number }>(`SELECT COUNT(DISTINCT s.user_id) AS n FROM push_subscriptions s WHERE 1 = 1 ${filter}`, ...params), undefined),
     undefined,
   );
   return Number(r?.n ?? 0);
@@ -250,10 +287,15 @@ export interface PushView {
   waiting: number;
   failed: number;
   broadcasts: BroadcastSummary[];
+  /** what the groups need: VIP levels and the welcome missions on, and the shop's cheapest item (points) */
+  groups: { levels: boolean; welcome: boolean; shopMin: number | null };
 }
 
 export async function pushView(): Promise<PushView> {
   const ready = !!pushConfig();
+  const { levels, welcome, shop } = await getSetting("activities");
+  const prices = shop.items.filter((i) => i.active).map((i) => i.points);
+  const groups = { levels: levels.enabled && levels.tiers.length > 1, welcome: welcome.enabled, shopMin: shop.enabled && prices.length > 0 ? Math.min(...prices) : null };
   const counts = await tolerateMissingTable(
     () =>
       q1<{ members: number; devices: number; waiting: number; failed: number }>(
@@ -262,7 +304,7 @@ export async function pushView(): Promise<PushView> {
       ),
     null,
   );
-  if (!counts) return { ready, installed: false, members: 0, devices: 0, waiting: 0, failed: 0, broadcasts: [] };
+  if (!counts) return { ready, installed: false, members: 0, devices: 0, waiting: 0, failed: 0, broadcasts: [], groups };
   const rows = await q<{
     id: number;
     texts: string;
@@ -295,5 +337,6 @@ export async function pushView(): Promise<PushView> {
       by: r.by,
       createdAt: Number(r.created_at),
     })),
+    groups,
   };
 }

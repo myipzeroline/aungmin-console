@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { clockText, timeWindow } from "@/domain/promo-rules";
 import { PromoEditor, VoucherCreate, VoucherToggle } from "@/components/admin/forms";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Badge, Card, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
@@ -22,6 +23,12 @@ export default async function AdminPromotionsPage() {
   );
 }
 
+/** A promotion's time of day as "20:00" and "22:00", or null for all day. */
+function hours(p: { window_from: number | null; window_to: number | null }) {
+  const w = timeWindow(p.window_from, p.window_to);
+  return w ? { from: clockText(w.from), to: clockText(w.to) } : null;
+}
+
 async function PromoBody() {
   const [{ promotions, vouchers }, { lang, t }] = await Promise.all([getAdminContent(), getI18n()]);
   const pr = t.admin.content.promotions;
@@ -43,6 +50,9 @@ async function PromoBody() {
                   {p.title}
                   {p.active ? <Badge tone="success">{pr.on}</Badge> : <Badge tone="outline">{pr.off}</Badge>}
                   {p.away_days > 0 && <Badge tone="brand">{fmt(pr.awayTerm, { n: p.away_days })}</Badge>}
+                  {hours(p) && <Badge tone="brand">{fmt(pr.hoursTerm, hours(p)!)}</Badge>}
+                  {p.birthday && <Badge tone="brand">{pr.birthdayTerms[p.birthday]}</Badge>}
+                  {p.streak_days > 0 && <Badge tone="brand">{fmt(pr.streakTerm, { n: p.streak_days })}</Badge>}
                 </p>
                 <p className="text-sm text-ink-2">{p.summary}</p>
                 {p.bonus_percent > 0 && (

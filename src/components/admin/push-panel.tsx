@@ -1,14 +1,14 @@
 "use client";
 
 import { BellRing, Send, Square } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useConfirm } from "@/components/admin/confirm";
 import { useRun } from "@/components/admin/forms";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { Badge, Card, SectionTitle } from "@/components/ui/primitives";
-import { BROADCAST_LIMITS, BROADCAST_LINKS, PUSH_LANGS, parseAudience, type BroadcastLink, type PushLang } from "@/domain/push";
+import { AUDIENCE_KINDS, BROADCAST_LIMITS, BROADCAST_LINKS, PUSH_LANGS, parseAudience, type AudienceKind, type BroadcastLink, type PushLang } from "@/domain/push";
 import { useI18n } from "@/i18n/client";
 import { fmt, formatDateTime, formatNumber } from "@/i18n/format";
 import { cancelBroadcastAction, pushAudienceAction, sendBroadcastAction } from "@/server/actions/admin";
@@ -35,10 +35,23 @@ export function PushPanel({ view }: { view: PushView }) {
     lo: { title: "", body: "" },
   }));
   const [link, setLink] = useState<BroadcastLink>("/promotions");
-  const [mode, setMode] = useState<"all" | "away">("all");
-  const [days, setDays] = useState("14");
+  const [mode, setMode] = useState<AudienceKind>("all");
+  // Each group's number: days away, days since signing up, % of the way to the next VIP level, points
+  const [params, setParams] = useState({ away: "14", nodeposit: "1", vipnear: "80", points: String(view.groups.shopMin ?? 100) });
   const [reach, setReach] = useState<number | null>(null);
-  const audience = mode === "all" ? "all" : `away:${Math.max(1, Math.min(365, Math.floor(Number(days) || 0)))}`;
+  const num = (v: string, min: number, max: number) => Math.max(min, Math.min(max, Math.floor(Number(v) || 0)));
+  const audience =
+    mode === "away"
+      ? `away:${num(params.away, 1, 365)}`
+      : mode === "nodeposit"
+        ? `nodeposit:${num(params.nodeposit, 0, 365)}`
+        : mode === "vipnear"
+          ? `vipnear:${num(params.vipnear, 50, 99)}`
+          : mode === "points"
+            ? `points:${num(params.points, 1, 1_000_000)}`
+            : mode;
+  // A group whose feature is off would reach no one: it can't be chosen
+  const off: Partial<Record<AudienceKind, boolean>> = { vipnear: !view.groups.levels, welcome: !view.groups.welcome };
   const usable = view.ready && view.installed;
 
   // How many members the chosen audience reaches, asked again when it changes.
@@ -59,8 +72,63 @@ export function PushPanel({ view }: { view: PushView }) {
   const set = (key: "title" | "body", value: string) => setTexts({ ...texts, [tab]: { ...texts[tab], [key]: value } });
   const shown = texts[tab].title || texts[tab].body ? texts[tab] : texts.th;
   const audienceLabel = (a: string) => {
-    const parsed = parseAudience(a);
-    return parsed?.kind === "away" ? fmt(p.awayTerm, { n: parsed.days }) : p.everyone;
+    const x = parseAudience(a);
+    if (!x) return p.everyone;
+    switch (x.kind) {
+      case "all":
+        return p.everyone;
+      case "away":
+        return fmt(p.awayTerm, { n: x.days });
+      case "nodeposit":
+        return fmt(p.groupTerms.nodeposit, { n: x.days });
+      case "vipnear":
+        return fmt(p.groupTerms.vipnear, { n: x.pct });
+      case "points":
+        return fmt(p.groupTerms.points, { n: formatNumber(x.min) });
+      case "birthday":
+        return p.groupTerms.birthday;
+      case "welcome":
+        return p.groupTerms.welcome;
+    }
+  };
+  // The number a group takes, typed where its label says so ("…{n}…")
+  const paramInput = (k: keyof typeof params, label: string, width = "w-16") => (
+    <input
+      aria-label={label}
+      inputMode="numeric"
+      value={params[k]}
+      onFocus={() => setMode(k)}
+      onChange={(e) => setParams({ ...params, [k]: e.target.value.replace(/\D/g, "").slice(0, 7) })}
+      className={`tnum h-9 ${width} rounded-control border border-line-strong bg-surface px-2 text-right text-sm`}
+    />
+  );
+  const groupLine = (k: AudienceKind) => {
+    const parts = (text: string, input: ReactNode) => {
+      const [before, after] = text.split("{n}");
+      return (
+        <>
+          {before}
+          {input}
+          {after}
+        </>
+      );
+    };
+    switch (k) {
+      case "all":
+        return p.everyone;
+      case "away":
+        return parts(p.groups.away, paramInput("away", p.days));
+      case "nodeposit":
+        return parts(p.groups.nodeposit, paramInput("nodeposit", p.days));
+      case "vipnear":
+        return parts(p.groups.vipnear, paramInput("vipnear", p.groups.vipnearUnit));
+      case "points":
+        return parts(p.groups.points, paramInput("points", p.groups.pointsUnit, "w-24"));
+      case "birthday":
+        return p.groups.birthday;
+      case "welcome":
+        return p.groups.welcome;
+    }
   };
 
   return (
@@ -170,35 +238,20 @@ export function PushPanel({ view }: { view: PushView }) {
             </Field>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium">{p.audience}</legend>
-              <label className="inline-flex min-h-8 items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="push-audience"
-                  checked={mode === "all"}
-                  onChange={() => setMode("all")}
-                  className="size-4 accent-[var(--color-brand)]"
-                />
-                {p.everyone}
-              </label>
-              <label className="inline-flex min-h-8 flex-wrap items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="push-audience"
-                  checked={mode === "away"}
-                  onChange={() => setMode("away")}
-                  className="size-4 accent-[var(--color-brand)]"
-                />
-                {p.away}
-                <input
-                  aria-label={p.days}
-                  inputMode="numeric"
-                  value={days}
-                  onFocus={() => setMode("away")}
-                  onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 3))}
-                  className="tnum h-9 w-16 rounded-control border border-line-strong bg-surface px-2 text-right text-sm"
-                />
-                {p.days}
-              </label>
+              {AUDIENCE_KINDS.map((k) => (
+                <label key={k} className={`inline-flex min-h-9 flex-wrap items-center gap-2 text-sm ${off[k] ? "text-ink-3" : ""}`}>
+                  <input
+                    type="radio"
+                    name="push-audience"
+                    checked={mode === k}
+                    disabled={off[k]}
+                    onChange={() => setMode(k)}
+                    className="size-4 accent-[var(--color-brand)]"
+                  />
+                  {groupLine(k)}
+                  {off[k] && <span className="text-xs">({k === "vipnear" ? p.groups.levelsOff : p.groups.welcomeOff})</span>}
+                </label>
+              ))}
               {usable && reach !== null && <p className="tnum text-sm font-medium text-brand">{fmt(p.reach, { n: formatNumber(reach) })}</p>}
             </fieldset>
             <Button type="submit" loading={pending} disabled={!usable || !texts.th.title.trim() || !texts.th.body.trim()} className="self-start">

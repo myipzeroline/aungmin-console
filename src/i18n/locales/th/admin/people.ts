@@ -146,6 +146,7 @@ export const people = {
       bank_code: "ธนาคาร",
       bank_account: "เลขบัญชี",
       bank_name: "ชื่อบัญชี",
+      birth_date: "วันเกิด",
     },
   },
   finance: {

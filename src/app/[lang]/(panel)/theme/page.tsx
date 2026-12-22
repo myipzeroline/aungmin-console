@@ -3,7 +3,7 @@ import { ThemePicker } from "@/components/admin/theme-picker";
 import { PageHeader, Skeleton } from "@/components/ui/primitives";
 import { getI18n, titled } from "@/i18n/rsc";
 import { requireEmployee } from "@/server/session";
-import { getThemeId } from "@/server/theme";
+import { getThemeId, getThemeSetting } from "@/server/theme";
 
 export const generateMetadata = () => titled((t) => t.admin.shell.items.theme);
 
@@ -21,5 +21,6 @@ export default async function ThemePage() {
 
 async function Body() {
   await requireEmployee("theme.manage");
-  return <ThemePicker current={await getThemeId()} />;
+  const [{ id, seasons }, showing] = await Promise.all([getThemeSetting(), getThemeId()]);
+  return <ThemePicker current={id} seasons={seasons} showing={showing} />;
 }

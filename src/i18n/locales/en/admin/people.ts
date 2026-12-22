@@ -394,6 +394,7 @@ export const people: typeof th = {
       "withdraw.payout.reversed": "Payment gateway took a withdrawal back",
       "withdraw.payout.twice": "Withdrawal paid twice",
       "settings.theme": "Changed colour theme",
+      "settings.seasons": "Set the holiday theme dates",
       "settings.branding": "Changed name, logo or meta",
       "staff.create": "Added staff",
       "staff.update": "Edited staff",

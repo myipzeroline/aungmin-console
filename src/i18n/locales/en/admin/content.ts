@@ -1088,7 +1088,7 @@ export const content: typeof th = {
   },
   theme: {
     title: "Site colour theme",
-    description: "Choose the member site's colours. Every theme keeps text just as readable; the gold of money and rewards and the status colours stay the same in all of them, while the site's painted icons and pictures take the theme's colour by themselves (their gold, white and skin tones stay). The site follows within about a minute. The back office takes the theme's colours too.",
+    description: "Choose the member site's colours. Every theme keeps text just as readable; the gold of money and rewards and the status colours stay the same in all of them, while the site's painted icons and pictures take the theme's colour by themselves (their gold, white and skin tones stay). The site follows within about a minute. The back office takes the theme's colours too. During the holidays set below, the holiday theme shows instead, then this one returns.",
   },
   branding: {
     title: "Name, logo and meta",

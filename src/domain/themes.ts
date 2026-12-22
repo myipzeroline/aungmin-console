@@ -1,18 +1,22 @@
 /**
- * The member site's colour themes. The member site draws its velvet surfaces, ruby actions, grey text
- * and (for the black-and-gold family) its gold from a theme's numbers (its globals.css,
- * :root[data-theme]); the art never changes. These numbers mirror that file, so the back office's
- * previews show what members will see. Names live in the admin dictionary (shell.themes).
+ * The member site's colour themes: eleven that look clearly apart (each with its own moving light on the member
+ * site), and two holiday themes that show between the days staff set (domain/seasons). The member site draws its
+ * velvet surfaces, ruby actions, grey text and gold from a theme's numbers (its globals.css, :root[data-theme]);
+ * these numbers mirror that file, so the back office's previews show what members will see. Names, descriptions
+ * and each theme's light live in the admin dictionary (shell.themes).
  *
  * velvet: hue, chroma multiplier and lightness lift of the surfaces; accent: hue and chroma multiplier of
  * the actions; gold: lightness shift, chroma multiplier and hue shift of the gold (the house gold: 0, 1, 0).
  */
+import type { SeasonId } from "@/domain/seasons";
+
 const HOUSE_GOLD = { l: 0, c: 1, h: 0 } as const;
 
-export const THEME_GROUPS = ["house", "casino", "games", "blackgold", "vivid"] as const;
+export const THEME_GROUPS = ["house", "casino", "games", "style", "festive"] as const;
 
-/** A light main button with dark lettering, for a colour that only shines when light (yellow, lime, arena's flame). */
+/** A light main button with dark lettering, for a colour that only shines when light (yellow, arena's flame, neon). */
 type Cta = { top: string; mid: string; bottom: string; edge: string; sheen: string; ink: string };
+
 const YELLOW_CTA: Cta = {
   top: "oklch(0.905 0.17 98)",
   mid: "oklch(0.85 0.17 92)",
@@ -21,14 +25,7 @@ const YELLOW_CTA: Cta = {
   sheen: "oklch(0.98 0.06 100 / 0.7)",
   ink: "oklch(0.25 0.05 70)",
 };
-const LIME_CTA: Cta = {
-  top: "oklch(0.9 0.22 127)",
-  mid: "oklch(0.84 0.21 129)",
-  bottom: "oklch(0.76 0.2 131)",
-  edge: "oklch(0.62 0.17 133)",
-  sheen: "oklch(0.97 0.08 125 / 0.7)",
-  ink: "oklch(0.27 0.07 135)",
-};
+
 /** Galaxy's main button: the logo's gold with dark violet lettering. */
 const LOGO_GOLD_CTA: Cta = {
   top: "oklch(0.92 0.1 95)",
@@ -38,16 +35,8 @@ const LOGO_GOLD_CTA: Cta = {
   sheen: "oklch(0.97 0.05 95 / 0.7)",
   ink: "oklch(0.2 0.06 292)",
 };
-/** Midnight's main button: an orange gradient with navy lettering. */
-const ORANGE_CTA: Cta = {
-  top: "oklch(0.83 0.14 68)",
-  mid: "oklch(0.74 0.17 54)",
-  bottom: "oklch(0.67 0.2 40)",
-  edge: "oklch(0.56 0.18 36)",
-  sheen: "oklch(0.95 0.06 85 / 0.7)",
-  ink: "oklch(0.2 0.045 263)",
-};
-/** Gold thread: the house gold as the main button, with dark lettering (silk). */
+
+/** Gold thread: the house gold as the main button, with dark lettering (the New Year). */
 const GOLD_CTA: Cta = {
   top: "oklch(0.9 0.1 92)",
   mid: "oklch(0.84 0.135 86)",
@@ -56,6 +45,7 @@ const GOLD_CTA: Cta = {
   sheen: "oklch(0.95 0.06 95 / 0.7)",
   ink: "oklch(0.25 0.05 55)",
 };
+
 /** Kick789's flame: amber to burnt orange, with navy lettering. */
 const FLAME_CTA: Cta = {
   top: "oklch(0.84 0.13 76)",
@@ -65,60 +55,78 @@ const FLAME_CTA: Cta = {
   sheen: "oklch(0.95 0.05 88 / 0.7)",
   ink: "oklch(0.22 0.06 262)",
 };
+
+/** Vegas's neon sign: cyan light with dark magenta lettering. */
+const NEON_CTA: Cta = {
+  top: "oklch(0.9 0.11 192)",
+  mid: "oklch(0.82 0.13 198)",
+  bottom: "oklch(0.72 0.13 208)",
+  edge: "oklch(0.58 0.12 215)",
+  sheen: "oklch(0.97 0.05 192 / 0.7)",
+  ink: "oklch(0.22 0.06 325)",
+};
+
 export type ThemeGroup = (typeof THEME_GROUPS)[number];
 
 export const THEMES = [
-  /** Galaxy (ม่วงกาแล็กซี), Genz789's house look from its logo: night violet, cyan for what is chosen, gold main buttons */
+  /** Galaxy (ม่วงกาแล็กซี), Genz789's house look from its logo: night violet, cyan for what is chosen, gold main buttons; stars */
   { id: "galaxy", group: "house", velvet: { h: 292, c: 1.55, l: 0.025 }, accent: { h: 212, c: 0.5 }, gold: { l: 0, c: 1.08, h: 0 }, mist: 292, cta: LOGO_GOLD_CTA },
-  /** Midnight (น้ำเงินเข้ม ปุ่มส้ม): near-black navy, green for what is chosen, orange main buttons, gold lines */
-  { id: "midnight", group: "house", velvet: { h: 263, c: 1.1, l: 0.038 }, accent: { h: 150, c: 0.68 }, gold: { l: 0, c: 1.08, h: 0 }, mist: 255, cta: ORANGE_CTA },
-  /** Silk (ไหมทอง): mulberry silk ground, jade silk second field, gold-thread main buttons */
-  { id: "silk", group: "house", velvet: { h: 354, c: 2, l: 0.02 }, accent: { h: 174, c: 0.48 }, gold: HOUSE_GOLD, mist: 354, cta: GOLD_CTA },
-  /** Ruby velvet: PussyMobi's look, the site this one was copied from */
+  /** Ruby velvet (แดงกำมะหยี่): PussyMobi's look, the site this one was copied from; embers */
   { id: "ruby", group: "casino", velvet: { h: 18, c: 1, l: 0 }, accent: { h: 18, c: 1 }, gold: HOUSE_GOLD, mist: 40 },
-  /** Royal purple: plum velvet, magenta actions */
-  { id: "royal", group: "casino", velvet: { h: 318, c: 1.1, l: 0 }, accent: { h: 330, c: 0.95 }, gold: HOUSE_GOLD, mist: 318 },
-  /** Casino emerald: green felt, emerald actions */
-  { id: "emerald", group: "casino", velvet: { h: 165, c: 1, l: 0 }, accent: { h: 156, c: 0.75 }, gold: HOUSE_GOLD, mist: 160 },
-  /** Midnight sapphire: navy velvet, royal-blue actions */
-  { id: "sapphire", group: "casino", velvet: { h: 262, c: 1.15, l: 0 }, accent: { h: 258, c: 0.9 }, gold: HOUSE_GOLD, mist: 255 },
-  /** Onyx gold: warm black, ruby actions */
-  { id: "onyx", group: "casino", velvet: { h: 60, c: 0.3, l: 0 }, accent: { h: 18, c: 1 }, gold: HOUSE_GOLD, mist: 70 },
-  /** Sport: Kick789's night stadium (the house look), navy ground, electric-blue actions, flame-orange main buttons */
+  /** Neon Vegas (นีออนเวกัส): a magenta-black night, hot-pink neon chosen, neon-cyan main buttons; neon bokeh */
+  { id: "vegas", group: "casino", velvet: { h: 325, c: 1.25, l: 0 }, accent: { h: 352, c: 1 }, gold: HOUSE_GOLD, mist: 325, cta: NEON_CTA },
+  /** Jackpot gold (ทองแจ็คพอต): amber-brown ground, golden-yellow gold, bright yellow main buttons; coin glints */
+  { id: "yellow", group: "casino", velvet: { h: 70, c: 0.6, l: 0.008 }, accent: { h: 78, c: 0.55 }, gold: { l: 0.012, c: 1.12, h: 6 }, mist: 75, cta: YELLOW_CTA },
+  /** Classic black and gold (ดำทองคลาสสิก): pure black #080808, classic gold #D4AF37; gold dust */
+  { id: "classic", group: "casino", velvet: { h: 85, c: 0.05, l: -0.011 }, accent: { h: 72, c: 0.57 }, gold: { l: -0.0735, c: 1.03, h: 5 }, mist: 80 },
+  /** Stadium (สนามกีฬา): Kick789's night stadium, navy ground, electric-blue actions, flame-orange main buttons; floodlights */
   { id: "arena", group: "games", velvet: { h: 264, c: 1.7, l: 0 }, accent: { h: 258, c: 1 }, gold: HOUSE_GOLD, mist: 255, cta: FLAME_CTA },
-  /** Casino: Las Vegas neon, deep indigo with hot-pink actions */
-  { id: "vegas", group: "games", velvet: { h: 292, c: 1.3, l: 0 }, accent: { h: 352, c: 1 }, gold: HOUSE_GOLD, mist: 292 },
-  /** Slots: ocean jackpot (fish and sea games), deep sea with turquoise actions */
+  /** Under the sea (ใต้ทะเล): deep sea with turquoise actions (fish and sea games); bubbles and sunbeams */
   { id: "ocean", group: "games", velvet: { h: 215, c: 1.2, l: 0 }, accent: { h: 196, c: 0.45 }, gold: HOUSE_GOLD, mist: 210 },
-  /** Slots: cyber, blue-black with electric-violet actions */
+  /** Cyber (ไซเบอร์): blue-black with electric-violet actions; a neon grid */
   { id: "cyber", group: "games", velvet: { h: 268, c: 0.7, l: 0 }, accent: { h: 300, c: 1 }, gold: HOUSE_GOLD, mist: 268 },
-  /** Thai: temple gold, temple-roof green with vermilion-orange actions */
+  /** Thai temple gold (วัดไทยทอง): temple-roof green with vermilion-orange actions; lanterns */
   { id: "temple", group: "games", velvet: { h: 152, c: 1.05, l: 0 }, accent: { h: 38, c: 0.85 }, gold: HOUSE_GOLD, mist: 150 },
-  /** Classic luxury: pure black #080808, classic gold #D4AF37 */
-  { id: "classic", group: "blackgold", velvet: { h: 85, c: 0.05, l: -0.011 }, accent: { h: 72, c: 0.57 }, gold: { l: -0.0735, c: 1.03, h: 5 }, mist: 80 },
-  /** Champagne gold: charcoal #181818, champagne gold #E6CE9E */
-  { id: "champagne", group: "blackgold", velvet: { h: 85, c: 0.05, l: 0.064 }, accent: { h: 70, c: 0.35 }, gold: { l: 0.02, c: 0.51, h: -1.6 }, mist: 80 },
-  /** Royal gold: deep black #0D0D0D, bright gold #FFC947 */
-  { id: "royalgold", group: "blackgold", velvet: { h: 85, c: 0.05, l: 0.014 }, accent: { h: 74, c: 0.57 }, gold: { l: 0.022, c: 1.13, h: -0.6 }, mist: 80 },
-  /** Antique gold: brown-black #171310, old gold #B68D40 */
-  { id: "antique", group: "blackgold", velvet: { h: 59, c: 0.32, l: 0.0455 }, accent: { h: 62, c: 0.55 }, gold: { l: -0.173, c: 0.79, h: -5.2 }, mist: 60 },
-  /** Modern black gold: blue-grey black #12151A, soft gold #D8BC7E */
-  { id: "modern", group: "blackgold", velvet: { h: 261, c: 0.4, l: 0.05 }, accent: { h: 76, c: 0.4 }, gold: { l: -0.035, c: 0.64, h: 0 }, mist: 255 },
-  /** Vivid yellow: warm black, golden-yellow gold, bright yellow main buttons */
-  { id: "yellow", group: "vivid", velvet: { h: 85, c: 0.25, l: 0 }, accent: { h: 78, c: 0.55 }, gold: { l: 0.012, c: 1.12, h: 6 }, mist: 90, cta: YELLOW_CTA },
-  /** Vivid pink: raspberry ground, hot-pink actions */
-  { id: "pink", group: "vivid", velvet: { h: 350, c: 1.8, l: 0.02 }, accent: { h: 355, c: 1.05 }, gold: HOUSE_GOLD, mist: 350 },
-  /** Vivid lime: deep green ground, green actions, bright lime main buttons */
-  { id: "lime", group: "vivid", velvet: { h: 145, c: 1.5, l: 0.01 }, accent: { h: 140, c: 0.88 }, gold: HOUSE_GOLD, mist: 140, cta: LIME_CTA },
-  /** Vivid blue: royal-blue ground, azure actions */
-  { id: "blue", group: "vivid", velvet: { h: 262, c: 2, l: 0.02 }, accent: { h: 258, c: 1 }, gold: HOUSE_GOLD, mist: 255 },
-  /** Vivid grey: slate ground, silver in place of gold, bright red actions */
-  { id: "gray", group: "vivid", velvet: { h: 250, c: 0.15, l: 0.07 }, accent: { h: 25, c: 1.05 }, gold: { l: 0.02, c: 0.12, h: 164 }, mist: 250 },
+  /** Modern (โมเดิร์น): blue-grey black #12151A, soft gold #D8BC7E; a glass sheen */
+  { id: "modern", group: "style", velvet: { h: 261, c: 0.4, l: 0.05 }, accent: { h: 76, c: 0.4 }, gold: { l: -0.035, c: 0.64, h: 0 }, mist: 255 },
+  /** Sakura (ซากุระ): raspberry ground, hot-pink actions; falling petals */
+  { id: "pink", group: "style", velvet: { h: 350, c: 1.8, l: 0.02 }, accent: { h: 355, c: 1.05 }, gold: HOUSE_GOLD, mist: 350 },
+  /** Christmas (คริสต์มาส): pine-green night, cranberry-red actions and main buttons, the house gold; snow and lights */
+  { id: "christmas", group: "festive", velvet: { h: 168, c: 1.2, l: -0.005 }, accent: { h: 22, c: 1.05 }, gold: HOUSE_GOLD, mist: 160 },
+  /** The New Year (ปีใหม่): midnight navy-black, violet-blue chosen, champagne gold, gold main buttons; fireworks */
+  { id: "newyear", group: "festive", velvet: { h: 268, c: 0.55, l: -0.008 }, accent: { h: 270, c: 0.8 }, gold: { l: 0.02, c: 0.85, h: -2 }, mist: 255, cta: GOLD_CTA },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 export const DEFAULT_THEME: ThemeId = "galaxy";
 export const isThemeId = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
+
+/** The themes staff choose as the site's own; the holiday themes show by date instead. */
+export type MainThemeId = Exclude<ThemeId, SeasonId>;
+export const isMainThemeId = (v: unknown): v is MainThemeId => isThemeId(v) && THEMES.find((t) => t.id === v)?.group !== "festive";
+
+/**
+ * Themes there were before the set was narrowed to ones that look clearly apart (2026-12-22): a site still
+ * set to one shows the nearest theme kept. The member site maps them the same way (its server/theme.ts).
+ */
+export const RETIRED_THEMES: Readonly<Record<string, MainThemeId>> = {
+  midnight: "arena",
+  sapphire: "arena",
+  blue: "arena",
+  royal: "vegas",
+  silk: "ruby",
+  emerald: "temple",
+  lime: "temple",
+  onyx: "classic",
+  champagne: "classic",
+  royalgold: "classic",
+  antique: "classic",
+  gray: "modern",
+};
+
+/** A stored main theme as one of today's: a retired one as the nearest kept, anything else as the house look. */
+export const mainThemeOf = (v: unknown): MainThemeId =>
+  isMainThemeId(v) ? v : typeof v === "string" && v in RETIRED_THEMES ? RETIRED_THEMES[v] : (DEFAULT_THEME as MainThemeId);
 
 /** The member site's cream lettering. */
 const CREAM = "oklch(0.96 0.012 80)";
@@ -126,7 +134,6 @@ const CREAM = "oklch(0.96 0.012 80)";
 /** Four decimals at most, as the member site's stylesheet would compute them. */
 const n = (v: number) => String(Math.round(v * 10_000) / 10_000);
 
-/** The member site's colours under a theme (only those the back office's preview draws). */
 /**
  * The painted icons and art follow the theme on the member site: one set per family of themes (its
  * src/lib/theme-art.ts holds the same map; change both together). The previews draw three of them from
@@ -136,30 +143,21 @@ export const ART_FAMILIES = ["violet", "red", "pink", "green", "blue", "black"] 
 export type ArtFamily = (typeof ART_FAMILIES)[number];
 export const THEME_ART: Record<ThemeId, ArtFamily> = {
   galaxy: "violet",
-  royal: "violet",
-  vegas: "violet",
   cyber: "violet",
   ruby: "red",
-  onyx: "red",
-  silk: "red",
-  gray: "red",
+  christmas: "red",
+  vegas: "pink",
   pink: "pink",
-  emerald: "green",
   temple: "green",
-  lime: "green",
-  midnight: "blue",
-  sapphire: "blue",
   arena: "blue",
   ocean: "blue",
-  blue: "blue",
   classic: "black",
-  champagne: "black",
-  royalgold: "black",
-  antique: "black",
   modern: "black",
   yellow: "black",
+  newyear: "black",
 };
 
+/** The member site's colours under a theme (only those the back office's preview draws). */
 export function themeColors(id: ThemeId) {
   const t: (typeof THEMES)[number] & { cta?: Cta } = THEMES.find((x) => x.id === id) ?? THEMES[0];
   const velvet = (l: number, c: number) => `oklch(${n(l + t.velvet.l)} ${n(c * t.velvet.c)} ${t.velvet.h})`;

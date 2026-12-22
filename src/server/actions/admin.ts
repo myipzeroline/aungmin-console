@@ -17,7 +17,8 @@ import { pointRuleProblem, pointsAdjustProblem, type PointRule } from "@/domain/
 import { ADJUST_CEILING, adjustLimitError } from "@/core/rules/adjust";
 import { formatBaht } from "@/core/rules/money";
 import type { Permission } from "@/domain/permissions";
-import { isThemeId } from "@/domain/themes";
+import { isDay, SEASONS, type Season, type Seasons } from "@/domain/seasons";
+import { isMainThemeId } from "@/domain/themes";
 import { avatarOf, isAvatar } from "@/domain/avatar";
 import { auditText, cleanBrandText, isBrandSlot, type BrandSlot, type BrandText } from "@/domain/branding";
 import type { ActionResult } from "@/lib/action";
@@ -46,7 +47,7 @@ import { approveDeposit, approveWithdrawal, pendingCounts, rejectDeposit, reject
 import { closeMember, reopenMember, touchMember, updateMember, type MemberEdit, type MemberEditError } from "@/server/services/members";
 import { limitLocal } from "@/server/services/ratelimit";
 import { saveActivity } from "@/server/services/activity-settings";
-import { getSettings, setSetting } from "@/server/services/settings";
+import { getSetting, getSettings, setSetting } from "@/server/services/settings";
 import { createStaff, deleteRole, deleteStaff, resetStaffPassword, resetStaffTotp, saveRole, updateStaff } from "@/server/services/employees";
 import { InsufficientFundsError, move } from "@/server/services/wallet";
 import { removeImage, saveImage } from "@/server/uploads";
@@ -923,14 +924,34 @@ export async function saveSettingsAction(input: {
   return done(g.e.admin.settingsSaved);
 }
 
+/** The site's main theme; the holiday dates kept with it stay as they are. A holiday theme shows by date only. */
 export async function saveThemeAction(themeId: string): Promise<ActionResult> {
   const g = await gate("theme.manage");
   if ("refusal" in g) return g.refusal;
-  if (!isThemeId(themeId)) return { ok: false, error: g.e.admin.themeNotFound };
-  await setSetting("theme", { id: themeId });
+  if (!isMainThemeId(themeId)) return { ok: false, error: g.e.admin.themeNotFound };
+  const current = await getSetting("theme");
+  await setSetting("theme", { ...current, id: themeId });
   await audit(g.viewer.id, "settings.theme", "theme", { id: themeId }, Date.now(), g.ip);
   updateTag("theme");
   return done(g.e.admin.themeSaved);
+}
+
+/** The days each holiday theme shows instead of the main one (domain/seasons): on or off, from and to ("MM-DD"). */
+export async function saveSeasonsAction(input: unknown): Promise<ActionResult> {
+  const g = await gate("theme.manage");
+  if ("refusal" in g) return g.refusal;
+  const raw = (input ?? {}) as Partial<Record<string, Partial<Season>>>;
+  const seasons = {} as Seasons;
+  for (const id of SEASONS) {
+    const s = raw[id];
+    if (!s || typeof s.on !== "boolean" || !isDay(s.from) || !isDay(s.to)) return { ok: false, error: g.e.admin.seasonsInvalid };
+    seasons[id] = { on: s.on, from: s.from, to: s.to };
+  }
+  const current = await getSetting("theme");
+  await setSetting("theme", { ...current, seasons });
+  await audit(g.viewer.id, "settings.seasons", "theme", { before: current.seasons, after: seasons }, Date.now(), g.ip);
+  updateTag("theme");
+  return done(g.e.admin.seasonsSaved);
 }
 
 /* ---------- site name, meta text and images ---------- */

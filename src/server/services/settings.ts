@@ -5,6 +5,7 @@ import { DEFAULT_DEPOSIT_RULES } from "@/domain/deposit-accounts";
 import { DEFAULT_TRANSFER_GAMES } from "@/domain/transfer-games";
 import { DEFAULT_LOGIN_POPUP } from "@/domain/login-popup";
 import { DEFAULT_POINT_RULE } from "@/domain/points";
+import { DEFAULT_SEASONS, type Seasons } from "@/domain/seasons";
 import { DEFAULT_THEME, type ThemeId } from "@/domain/themes";
 import { DEFAULT_TICKER } from "@/domain/ticker";
 import { invalidate, memo } from "@/server/cache";
@@ -17,7 +18,8 @@ const DEFAULTS = {
   site: DEFAULT_SITE,
   points: DEFAULT_POINT_RULE,
   activities: DEFAULT_ACTIVITIES,
-  theme: { id: DEFAULT_THEME as ThemeId },
+  /** the main theme staff chose, and the days each holiday theme shows instead (domain/seasons) */
+  theme: { id: DEFAULT_THEME as ThemeId, seasons: DEFAULT_SEASONS as Seasons },
   install: { mode: null as "production" | "staging" | null, at: 0 },
   /** banks members may pick when linking their account, and their order (bank list page) */
   banks: DEFAULT_BANK_LIST,

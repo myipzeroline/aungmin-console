@@ -356,6 +356,8 @@ export const errors: typeof th = {
     settingsSaved: "ບັນທຶກການຕັ້ງຄ່າແລ້ວ",
     themeNotFound: "ບໍ່ພົບທີມນີ້",
     themeSaved: "ປ່ຽນທີມແລ້ວ ທຸກໜ້າໃຊ້ສີໃໝ່ທັນທີ",
+    seasonsInvalid: "ຊ່ວງວັນເທດສະການບໍ່ຖືກຕ້ອງ",
+    seasonsSaved: "ບັນທຶກຊ່ວງເທດສະການແລ້ວ ໜ້າເວັບປ່ຽນຕາມທັນທີ",
     brandingSaved: "ບັນທຶກແລ້ວ ໜ້າເວັບຈະໃຊ້ຄ່າໃໝ່ພາຍໃນປະມານ 1 ນາທີ",
     brandingImageSaved: "ບັນທຶກຮູບແລ້ວ {width}×{height} ພິກເຊວ {kb} KB",
     brandingImageReset: "ກັບໄປໃຊ້ຮູບເດີມແລ້ວ",

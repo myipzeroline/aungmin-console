@@ -393,6 +393,7 @@ export const people: typeof th = {
       "withdraw.payout.reversed": "ຊ່ອງທາງຊຳລະເງິນຄືນເງິນຖອນ",
       "withdraw.payout.twice": "ຖອນຖືກຈ່າຍຊ້ຳ",
       "settings.theme": "ປ່ຽນທີມສີ",
+      "settings.seasons": "ຕັ້ງຊ່ວງທີມເທດສະການ",
       "settings.branding": "ແກ້ຊື່ ໂລໂກ້ ຫຼື meta",
       "staff.create": "ເພີ່ມພະນັກງານ",
       "staff.update": "ແກ້ຂໍ້ມູນພະນັກງານ",

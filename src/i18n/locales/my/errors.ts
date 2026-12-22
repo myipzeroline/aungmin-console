@@ -356,6 +356,8 @@ export const errors: typeof th = {
     settingsSaved: "ဆက်တင် သိမ်းပြီးပါပြီ",
     themeNotFound: "ဤအပြင်အဆင် မတွေ့ပါ",
     themeSaved: "အပြင်အဆင် ပြောင်းပြီး၊ စာမျက်နှာတိုင်း အရောင်သစ်ကို ချက်ချင်း သုံးသည်",
+    seasonsInvalid: "ပွဲတော်ရက်များ မမှန်ကန်ပါ",
+    seasonsSaved: "ပွဲတော်ရက်များ သိမ်းပြီး၊ ဆိုက်က ချက်ချင်း လိုက်ပြောင်းမည်",
     brandingSaved: "သိမ်းပြီးပါပြီ။ ဝဘ်ဆိုက်သည် ၁ မိနစ်ခန့်အတွင်း တန်ဖိုးသစ်ကို ပြမည်",
     brandingImageSaved: "ပုံ သိမ်းပြီး {width}×{height} px၊ {kb} KB",
     brandingImageReset: "မူလပုံသို့ ပြန်ပြောင်းပြီး",

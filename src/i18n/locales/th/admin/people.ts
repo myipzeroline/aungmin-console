@@ -392,6 +392,7 @@ export const people = {
       "withdraw.payout.reversed": "ช่องทางชำระเงินคืนเงินถอน",
       "withdraw.payout.twice": "ถอนถูกจ่ายซ้ำ",
       "settings.theme": "เปลี่ยนธีมสี",
+      "settings.seasons": "ตั้งช่วงธีมเทศกาล",
       "settings.branding": "แก้ตั้งค่าหน้าเว็บ",
       "staff.create": "เพิ่มพนักงาน",
       "staff.update": "แก้ข้อมูลพนักงาน",

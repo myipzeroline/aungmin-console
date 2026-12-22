@@ -356,6 +356,8 @@ export const errors: typeof th = {
     settingsSaved: "Settings saved",
     themeNotFound: "Theme not found",
     themeSaved: "Theme changed. Every page uses the new colours now.",
+    seasonsInvalid: "Those holiday dates aren't valid",
+    seasonsSaved: "Holiday dates saved; the site follows at once",
     brandingSaved: "Saved. The site shows the new values within about a minute.",
     brandingImageSaved: "Image saved: {width}×{height} px, {kb} KB",
     brandingImageReset: "Back to the built-in image",

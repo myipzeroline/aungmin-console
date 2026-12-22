@@ -356,6 +356,8 @@ export const errors: typeof th = {
     settingsSaved: "បានរក្សាទុកការកំណត់",
     themeNotFound: "រកមិនឃើញស្បែកនេះ",
     themeSaved: "បានប្តូរស្បែក គ្រប់ទំព័រប្រើពណ៌ថ្មីភ្លាមៗ",
+    seasonsInvalid: "កាលបរិច្ឆេទបុណ្យមិនត្រឹមត្រូវ",
+    seasonsSaved: "បានរក្សាទុកថ្ងៃបុណ្យ គេហទំព័រប្តូរតាមភ្លាមៗ",
     brandingSaved: "បានរក្សាទុក គេហទំព័រនឹងបង្ហាញតម្លៃថ្មីក្នុងរយៈពេលប្រហែល ១ នាទី",
     brandingImageSaved: "បានរក្សាទុករូបភាព {width}×{height} px, {kb} KB",
     brandingImageReset: "បានត្រឡប់ទៅរូបភាពដើម",

@@ -394,6 +394,7 @@ export const people: typeof th = {
       "withdraw.payout.reversed": "ច្រកទូទាត់ប្រាក់បានយកការដកត្រឡប់វិញ",
       "withdraw.payout.twice": "ការដកត្រូវបានបង់ស្ទួន",
       "settings.theme": "បានប្តូរស្បែកពណ៌",
+      "settings.seasons": "កំណត់ថ្ងៃរចនាបថបុណ្យ",
       "settings.branding": "បានកែឈ្មោះ ឡូហ្គោ ឬ meta",
       "staff.create": "បានបន្ថែមបុគ្គលិក",
       "staff.update": "បានកែព័ត៌មានបុគ្គលិក",

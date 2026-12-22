@@ -394,6 +394,7 @@ export const people: typeof th = {
       "withdraw.payout.reversed": "ငွေပေးချေမှုလမ်းကြောင်းက ငွေထုတ်မှုကို ပြန်ယူခဲ့",
       "withdraw.payout.twice": "ငွေထုတ်မှု နှစ်ကြိမ်ပေးမိ",
       "settings.theme": "အရောင်အပြင်အဆင် ပြောင်းခဲ့",
+      "settings.seasons": "ပွဲတော် အပြင်အဆင် ရက်များ သတ်မှတ်",
       "settings.branding": "အမည်၊ လိုဂို သို့မဟုတ် meta ပြင်ခဲ့",
       "staff.create": "ဝန်ထမ်း ထည့်ခဲ့",
       "staff.update": "ဝန်ထမ်း ပြင်ခဲ့",

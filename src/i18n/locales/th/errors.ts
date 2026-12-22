@@ -355,6 +355,8 @@ export const errors = {
     settingsSaved: "บันทึกการตั้งค่าแล้ว",
     themeNotFound: "ไม่พบธีมนี้",
     themeSaved: "เปลี่ยนธีมแล้ว ทุกหน้าใช้สีใหม่ทันที",
+    seasonsInvalid: "ช่วงวันเทศกาลไม่ถูกต้อง",
+    seasonsSaved: "บันทึกช่วงเทศกาลแล้ว หน้าเว็บเปลี่ยนตามทันที",
     brandingSaved: "บันทึกแล้ว หน้าเว็บใช้ค่าใหม่ภายในประมาณ 1 นาที",
     brandingImageSaved: "บันทึกรูปแล้ว {width}×{height} พิกเซล {kb} KB",
     brandingImageReset: "กลับไปใช้รูปเดิมแล้ว",

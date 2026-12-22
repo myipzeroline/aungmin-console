@@ -422,13 +422,15 @@ export const manual: Manual = {
           id: "theme",
           href: "/theme",
           title: "Colour theme",
-          what: "Choose the member site's colours from 23 themes. Every painted icon and picture on the site (the bottom menu, the shortcuts, the kinds of game, the activity center, the section signs, the tournament stage, the welcome on the sign-up card and the skyline at the foot) takes the theme's colour by itself; the back office takes the theme's colours too.",
+          what: "Choose the member site's main theme from 11 that look clearly apart, each with its own colours and moving light (twinkling stars, bubbles, rising lanterns and more). The painted icons and pictures take the theme's colour by themselves, and the Christmas and New Year themes show by themselves on their dates; the back office takes the theme's colours too.",
           steps: [
-            "Look at the preview on each theme's card, then press the theme you want and confirm.",
+            "Look at each theme's preview and its light, then press the theme you want and confirm.",
+            "Holiday themes: turn on “Show automatically”, pick the days from and to, then press “Save holiday dates”. Set it once and it comes round every year.",
             "The member site follows at once, within about a minute at most; members with the page open see it when they load it again.",
           ],
           careful: [
-            "Gold, white and skin tones in the pictures stay the same in every theme; only the pictures' main colour changes.",
+            "During a holiday its theme shows instead of the main one, and the main theme returns by itself when it ends: nothing to switch back.",
+            "Gold, white and skin tones in the pictures stay the same in every theme; the moving light stops by itself for members who reduce motion.",
             "The emoji on the home slides and the pictures you upload (banners, popups, logos) keep their colours. After changing the theme, check they still suit it.",
           ],
         },

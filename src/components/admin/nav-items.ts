@@ -49,6 +49,7 @@ type ItemKey =
   | "ticker"
   | "popup"
   | "push"
+  | "campaigns"
   | "theme"
   | "branding"
   | "settings"
@@ -158,6 +159,8 @@ export const NAV: Section[] = [
       { href: "/banners", key: "banners", need: "content.manage" },
       { href: "/ticker", key: "ticker", need: "content.manage" },
       { href: "/push", key: "push", need: "promotions.manage" },
+      // A link per advert, and what each brought: sign-ups, bank accounts, first and repeat deposits per channel
+      { href: "/campaigns", key: "campaigns", need: "promotions.manage", also: ["reports.view"] },
     ],
   },
   {

@@ -40,6 +40,12 @@
   --color-viz-2: #eb6834;
   --color-viz-3: #1baf7a;
   --color-viz-4: #eda100;
+  /* A funnel's stages in order (sign-up, bank account, first deposit, repeat): one blue, light to dark,
+     validated as an ordinal ramp (the light end clears 2:1 on the chart surface) */
+  --color-funnel-1: #86b6ef;
+  --color-funnel-2: #5598e7;
+  --color-funnel-3: #2a78d6;
+  --color-funnel-4: #184f95;
   --color-viz-pos: #2a78d6;
   --color-viz-neg: #e34948;
   --color-viz-deemph: #b8b6ae;

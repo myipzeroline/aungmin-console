@@ -348,6 +348,21 @@ export const manual: Manual = {
           ],
           careful: ["Send only what's useful to members: those who get too many turn notifications off."],
         },
+        {
+          id: "campaigns",
+          href: "/campaigns",
+          title: "Campaign links",
+          what: "Links to put in each advert. Clicks are counted, and members who sign up through a link are followed: how many added a bank account, made a first deposit and deposited again, and how much they deposited, per channel (Facebook, TikTok, LINE and more), beside the members who came without one: which adverts bring members who really deposit.",
+          steps: [
+            "Press “New link”, name the campaign, choose its channel, and type a link code or keep the one suggested.",
+            "Press “Copy” and put the link in the advert: one link per advert, so their results can be compared.",
+            "Pick the dates at the top to see the members who signed up then; the chart puts the channels with the most first deposits first.",
+          ],
+          careful: [
+            "A visitor who follows a link is remembered for 30 days; after several links, the last one followed counts.",
+            "A link's code cannot change once made. To stop one, press “Put away”: the link stops counting, but the members it brought still count for it.",
+          ],
+        },
       ],
     },
     {

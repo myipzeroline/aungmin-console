@@ -72,6 +72,7 @@ export const shell = {
     ticker: "แถบข้อความเลื่อน",
     popup: "ป๊อปอัปประกาศ",
     push: "ส่งแจ้งเตือนถึงสมาชิก",
+    campaigns: "ลิงก์แคมเปญ",
     manual: "คู่มือการใช้งาน",
   },
   denied: {

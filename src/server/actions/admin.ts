@@ -17,6 +17,7 @@ import { pointRuleProblem, pointsAdjustProblem, type PointRule } from "@/domain/
 import { ADJUST_CEILING, adjustLimitError } from "@/core/rules/adjust";
 import { formatBaht } from "@/core/rules/money";
 import type { Permission } from "@/domain/permissions";
+import { readCampaign, type CampaignField } from "@/domain/campaigns";
 import { isDay, isSeasonTheme, SEASONS, type Seasons } from "@/domain/seasons";
 import { isMainThemeId } from "@/domain/themes";
 import { avatarOf, isAvatar } from "@/domain/avatar";
@@ -27,6 +28,7 @@ import type { RewardSettings, SiteSettings, WalletSettings } from "@/server/cata
 import { clientInfo } from "@/server/request";
 import { InsufficientPointsError, awardPoints, movePoints, pointsNotMigrated } from "@/server/services/points";
 import { audit, changes } from "@/server/services/audit";
+import { archiveCampaign, createCampaign, updateCampaign, type CampaignError } from "@/server/services/campaigns";
 import { hashPassword, type Employee } from "@/server/services/employee-auth";
 import { revokeAllMemberSessions } from "@/server/services/member-sessions";
 import { deleteBanner, moveBanner, saveBanner, setBannerImage } from "@/server/services/banners";
@@ -953,6 +955,57 @@ export async function saveSeasonsAction(input: unknown): Promise<ActionResult> {
   await audit(g.viewer.id, "settings.seasons", "theme", { before: current.seasons, after: seasons }, Date.now(), g.ip);
   updateTag("theme");
   return done(g.e.admin.seasonsSaved);
+}
+
+/* ---------- campaign links ---------- */
+
+/** The message for a campaign field staff got wrong, or for what the database said no to. */
+function campaignProblem(e: Dict["errors"], problem: CampaignField | CampaignError): ActionResult {
+  const message = {
+    name: e.admin.campaignName,
+    channel: e.admin.campaignChannel,
+    code: e.admin.campaignCode,
+    note: e.admin.campaignNote,
+    codeTaken: e.admin.campaignCodeTaken,
+    notFound: e.admin.campaignNotFound,
+  }[problem];
+  const field = problem === "codeTaken" ? "code" : problem === "notFound" ? null : problem;
+  return { ok: false, error: message, ...(field ? { fieldErrors: { [field]: message } } : {}) };
+}
+
+/** A new campaign link: its name, channel, code (fixed from now on) and note. */
+export async function createCampaignAction(input: unknown): Promise<ActionResult> {
+  const g = await gate("promotions.manage");
+  if ("refusal" in g) return g.refusal;
+  const read = readCampaign(input);
+  if (!read.ok) return campaignProblem(g.e, read.field);
+  const r = await createCampaign(read.value, g.viewer.id, Date.now(), g.ip);
+  if (!r.ok) return campaignProblem(g.e, r.error);
+  return done(g.e.admin.campaignCreated);
+}
+
+/** A link's name, channel and note; its code cannot change (adverts already carry it). */
+export async function updateCampaignAction(id: number, input: unknown): Promise<ActionResult> {
+  const g = await gate("promotions.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(id)) return campaignProblem(g.e, "notFound");
+  // The code is checked like a new one's but not used: the stored code stays.
+  const read = readCampaign({ ...(input as object), code: "KEEP" });
+  if (!read.ok) return campaignProblem(g.e, read.field);
+  const { name, channel, note } = read.value;
+  const r = await updateCampaign(id, { name, channel, note }, g.viewer.id, Date.now(), g.ip);
+  if (!r.ok) return campaignProblem(g.e, r.error);
+  return done(g.e.admin.campaignSaved);
+}
+
+/** Put a link away (it stops counting clicks and tagging sign-ups) or bring it back. */
+export async function archiveCampaignAction(id: number, archived: boolean): Promise<ActionResult> {
+  const g = await gate("promotions.manage");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(id) || typeof archived !== "boolean") return campaignProblem(g.e, "notFound");
+  const r = await archiveCampaign(id, archived, g.viewer.id, Date.now(), g.ip);
+  if (!r.ok) return campaignProblem(g.e, r.error);
+  return done(archived ? g.e.admin.campaignArchived : g.e.admin.campaignRestored);
 }
 
 /* ---------- site name, meta text and images ---------- */

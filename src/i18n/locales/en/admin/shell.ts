@@ -73,6 +73,7 @@ export const shell: typeof th = {
     ticker: "Ticker",
     popup: "Announcement popup",
     push: "Notify members",
+    campaigns: "Campaign links",
     manual: "User guide",
   },
   denied: {

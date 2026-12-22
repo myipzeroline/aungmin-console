@@ -73,6 +73,7 @@ export const shell: typeof th = {
     ticker: "ផ្ទាំងអក្សររត់",
     popup: "ផុបអាប់សេចក្តីប្រកាស",
     push: "ផ្ញើការជូនដំណឹងទៅសមាជិក",
+    campaigns: "តំណយុទ្ធនាការ",
     manual: "សៀវភៅណែនាំ",
   },
   denied: {

@@ -73,6 +73,7 @@ export const shell: typeof th = {
     ticker: "ရွေ့လျားစာတန်း",
     popup: "ကြေညာချက် Popup",
     push: "အဖွဲ့ဝင်များထံ အသိပေးချက် ပို့ရန်",
+    campaigns: "ကမ်ပိန်းလင့်ခ်များ",
     manual: "အသုံးပြုနည်းလမ်းညွှန်",
   },
   denied: {

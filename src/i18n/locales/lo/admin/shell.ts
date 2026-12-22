@@ -73,6 +73,7 @@ export const shell: typeof th = {
     ticker: "ແຖບຂໍ້ຄວາມເລື່ອນ",
     popup: "ປັອບອັບປະກາດ",
     push: "ສົ່ງແຈ້ງເຕືອນຫາສະມາຊິກ",
+    campaigns: "ລິ້ງແຄມເປນ",
     manual: "ຄູ່ມືການນຳໃຊ້",
   },
   denied: {

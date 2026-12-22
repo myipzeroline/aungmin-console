@@ -908,10 +908,54 @@ export const MIGRATIONS: Migration[] = [
       ) ${T}`,
     ],
   },
+  {
+    // Campaign links (/c/CODE on the member site): staff make one per advert, the member site counts its
+    // clicks per day (Bangkok) and remembers it for 30 days, and a member who signs up after it is tagged
+    // with it, so the campaigns page can follow sign-up, bank account, first and repeat deposit per advert.
+    // member_games: the games a member opened last and the ones they marked as favourites (home page rows).
+    version: 34,
+    name: "campaign links and members' recent and favourite games",
+    statements: [
+      `CREATE TABLE IF NOT EXISTS campaigns (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        code VARCHAR(24) NOT NULL,
+        name VARCHAR(80) NOT NULL,
+        channel VARCHAR(16) NOT NULL,
+        note VARCHAR(200) NULL,
+        created_at BIGINT NOT NULL,
+        created_by INT NULL,
+        archived_at BIGINT NULL,
+        UNIQUE KEY campaigns_code (code)
+      ) ${T}`,
+      `CREATE TABLE IF NOT EXISTS campaign_days (
+        campaign_id INT NOT NULL,
+        day_key CHAR(10) NOT NULL,
+        clicks INT NOT NULL DEFAULT 0,
+        PRIMARY KEY (campaign_id, day_key),
+        CONSTRAINT campaign_days_campaign_fk FOREIGN KEY (campaign_id) REFERENCES campaigns (id) ON DELETE CASCADE
+      ) ${T}`,
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS campaign_id INT NULL",
+      "ALTER TABLE users ADD KEY IF NOT EXISTS users_campaign (campaign_id, created_at)",
+      `CREATE TABLE IF NOT EXISTS member_games (
+        user_id INT NOT NULL,
+        product_id VARCHAR(40) NOT NULL,
+        game_code VARCHAR(120) NOT NULL,
+        played_at BIGINT NULL,
+        favorite_at BIGINT NULL,
+        PRIMARY KEY (user_id, product_id, game_code),
+        KEY member_games_played (user_id, played_at),
+        KEY member_games_favorite (user_id, favorite_at),
+        CONSTRAINT member_games_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      ) ${T}`,
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */
 export const APP_TABLES = [
+  "member_games",
+  "campaign_days",
+  "campaigns",
   "transfer_moves",
   "transfer_game_days",
   "transfer_accounts",

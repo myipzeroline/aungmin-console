@@ -69,6 +69,7 @@ export const manual: Manual = {
             "Start your shift at “Jobs to do now”: a yellow box has work waiting. Press it to go and do it on that page.",
             "Choose a period at the top to see another day's figures. The figures update by themselves every minute.",
             "Use the link at the end of each part to open its summary in full.",
+            "Check the Pussy888 and 918Kiss cards: the agent's credit and today's money moved in and out. A card turns red when the agent's credit is below the line you set; top it up in the game's own back office before it runs out.",
           ],
         },
         {
@@ -155,6 +156,16 @@ export const manual: Manual = {
           href: "/transactions",
           title: "Member wallet movements",
           what: "Money in and out of every member's wallets, newest first. Filter by date, kind of entry or wallet, or search by entry number, phone or name. Press a reference to see that entry in full.",
+        },
+        {
+          id: "lookup",
+          href: "/lookup",
+          title: "Look up a reference",
+          what: "Paste a reference a member sends (members copy it from the history on the member site) to see whose entry it is, the amount and where it stands. It takes deposit and withdrawal numbers, game move numbers and payment gateway numbers.",
+          steps: [
+            "Paste the whole number into “Reference” and press “Search”; with or without dashes, it's found.",
+            "Press the member or the entry in the results to open it in full, then answer the member from what you see.",
+          ],
         },
       ],
     },
@@ -411,13 +422,30 @@ export const manual: Manual = {
           id: "theme",
           href: "/theme",
           title: "Colour theme",
-          what: "Choose the member site's colours. The site changes within about a minute; the back office takes the theme's colours too.",
+          what: "Choose the member site's colours from 23 themes. Every painted icon and picture on the site (the bottom menu, the shortcuts, the kinds of game, the activity center, the section signs, the tournament stage, the welcome on the sign-up card and the skyline at the foot) takes the theme's colour by itself; the back office takes the theme's colours too.",
+          steps: [
+            "Look at the preview on each theme's card, then press the theme you want and confirm.",
+            "The member site follows at once, within about a minute at most; members with the page open see it when they load it again.",
+          ],
+          careful: [
+            "Gold, white and skin tones in the pictures stay the same in every theme; only the pictures' main colour changes.",
+            "The emoji on the home slides and the pictures you upload (banners, popups, logos) keep their colours. After changing the theme, check they still suit it.",
+          ],
         },
         {
           id: "telegram",
           href: "/telegram",
           title: "Telegram alerts",
-          what: "Sends deposits matched from LINE, and money to check, to the team's Telegram groups.",
+          what: "Sends messages to the team's Telegram groups: deposits matched from LINE, money to check, a Pussy888 / 918Kiss agent's credit below the line you set, and money moves the game hasn't confirmed for over 10 minutes.",
+          steps: [
+            "Make a bot with @BotFather and paste its token into “Bot token”.",
+            "Add the bot to your Telegram groups, then enter “Chat ID for deposits” and “Chat ID for alerts” (leave the alerts chat empty to use one group for both).",
+            "Turn on “Send messages to Telegram”, press “Save”, then “Send a test” to check the messages arrive.",
+          ],
+          careful: [
+            "The low agent credit line is set per game on the Pussy888 / 918Kiss page.",
+            "If messages are stuck in the queue, press “Send the failed ones again”.",
+          ],
         },
         {
           id: "chats-page",
@@ -502,6 +530,14 @@ export const manual: Manual = {
       {
         q: "I adjusted a balance by mistake",
         a: "Adjust back with the opposite entry and a reason saying which entry it corrects. Every adjustment is recorded.",
+      },
+      {
+        q: "A member asks where to see their deposits, withdrawals, moves and rewards",
+        a: "On the member site: Deposit-Withdraw, then the History tab, or their profile picture, then a history. There are four: deposits, withdrawals, game moves (Pussy888 / 918Kiss), and promotions & activities. Members can search by reference or amount, filter by status or time range, and turn pages; tapping an entry shows its details and lets them copy its reference for an admin.",
+      },
+      {
+        q: "A member sends a reference to check",
+        a: "Open Deposits & withdrawals › “Look up a reference”, paste the whole number and press “Search”: you see whose entry it is, the amount and where it stands. Answer the member from that.",
       },
       { q: "I can't see some menus", a: "Your role doesn't have the permission yet. Ask the owner or the person who manages staff." },
     ],

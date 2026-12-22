@@ -943,7 +943,7 @@ export const content: typeof th = {
   },
   telegram: {
     title: "Telegram",
-    description: "Deposits matched from the banks' LINE notifications, and money to check, sent to the team's Telegram groups.",
+    description: "Deposits matched from the banks' LINE notifications, money to check, and Pussy888 / 918Kiss alerts, sent to the team's Telegram groups.",
     enabled: "Send messages to Telegram",
     token: "Bot token",
     tokenHint: "Create a bot with @BotFather and paste its token. It is stored encrypted and never shown again.",
@@ -964,6 +964,7 @@ export const content: typeof th = {
     sendsMatched: "✅ Deposits credited automatically and 🔗 money matching an approved deposit → deposits chat",
     sendsReview: "⚠️ Money to check, with the reason and the likely deposit → alerts chat",
     sendsStaff: "🧾 Staff matching money → deposits chat · 🗂 staff closing a notice → alerts chat",
+    sendsGames: "🎮 A Pussy888 / 918Kiss agent's credit below the line you set, and a money move the game hasn't confirmed for over 10 minutes → alerts chat",
     queue: "Queue",
     waiting: "{n} waiting",
     failed: "{n} failed",
@@ -1087,7 +1088,7 @@ export const content: typeof th = {
   },
   theme: {
     title: "Site colour theme",
-    description: "Choose the member site's colours. Every theme keeps text just as readable; the gold of money and rewards, the pictures and the status colours stay the same in all of them. The site follows within about a minute. The back office takes the theme's colours too.",
+    description: "Choose the member site's colours. Every theme keeps text just as readable; the gold of money and rewards and the status colours stay the same in all of them, while the site's painted icons and pictures take the theme's colour by themselves (their gold, white and skin tones stay). The site follows within about a minute. The back office takes the theme's colours too.",
   },
   branding: {
     title: "Name, logo and meta",

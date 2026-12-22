@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useConfirm } from "@/components/admin/confirm";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
-import { DEFAULT_THEME, THEME_GROUPS, THEMES, themeColors, type ThemeId } from "@/domain/themes";
+import { DEFAULT_THEME, THEME_ART, THEME_GROUPS, THEMES, themeColors, type ThemeId } from "@/domain/themes";
 import { useI18n } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { cn } from "@/lib/cn";
@@ -22,7 +22,12 @@ function SitePreview({ id, label }: { id: ThemeId; label: string }) {
   const { t } = useI18n();
   const p = t.admin.shell.theme;
   const c = themeColors(id);
-  const tab = "grid h-7 flex-1 place-items-center rounded-[9px] text-[11px] font-semibold";
+  const tab = "flex h-7 flex-1 items-center justify-center gap-1 rounded-[9px] text-[11px] font-semibold";
+  // The theme's painted icons, as the member site draws them in this theme
+  const icon = (name: "slot-machine" | "wheel" | "calendar") => (
+    // eslint-disable-next-line @next/next/no-img-element -- a 192px painted icon shown at 16px, outside the sign-in check
+    <img src={`/static/theme-art/${THEME_ART[id]}/${name}.webp`} alt="" width={16} height={16} className="size-4 shrink-0" />
+  );
   return (
     <div
       role="img"
@@ -47,10 +52,17 @@ function SitePreview({ id, label }: { id: ThemeId; label: string }) {
         </span>
         <div className="flex gap-1.5">
           <span className={tab} style={{ color: c.gold300, border: `1px solid ${c.gold400}`, background: `radial-gradient(110% 90% at 50% 12%, ${c.ruby600}, ${c.ruby800})` }}>
+            {icon("slot-machine")}
             {p.previewGames}
           </span>
-          {[p.previewWheel, p.previewCheckin].map((word) => (
+          {(
+            [
+              [p.previewWheel, "wheel"],
+              [p.previewCheckin, "calendar"],
+            ] as const
+          ).map(([word, name]) => (
             <span key={word} className={tab} style={{ color: c.mist, border: `1px solid ${c.velvet700}`, background: c.velvet900 }}>
+              {icon(name)}
               {word}
             </span>
           ))}

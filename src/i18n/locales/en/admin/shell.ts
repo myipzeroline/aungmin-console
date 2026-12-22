@@ -44,6 +44,7 @@ export const shell: typeof th = {
     pussy888Report: "Pussy888 report",
     kiss918Report: "918Kiss report",
     transactions: "Member wallet movements",
+    lookup: "Look up a reference",
     referrals: "Referrals",
     games: "On-site game providers",
     transferGames: "Pussy888 / 918Kiss",

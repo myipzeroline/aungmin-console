@@ -22,12 +22,13 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(hrefs).not.toContain("/news");
   });
 
-  test("deposits and withdrawals: deposits (with money in from LINE), withdrawals, the account statement, each with its own count", () => {
+  test("deposits and withdrawals: deposits (with money in from LINE), withdrawals, the account statement, and looking up a reference a member sends; the first two with their own count", () => {
     const money = NAV.find((s) => s.key === "money")!;
     expect(money.items.map((i) => [i.href, i.badge])).toEqual([
       ["/deposits", "deposits"],
       ["/withdrawals", "withdrawals"],
       ["/transactions", undefined],
+      ["/lookup", undefined],
     ]);
     expect(sectionOf("/deposits")).toBe("money");
   });

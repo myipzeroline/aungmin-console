@@ -127,6 +127,39 @@ const CREAM = "oklch(0.96 0.012 80)";
 const n = (v: number) => String(Math.round(v * 10_000) / 10_000);
 
 /** The member site's colours under a theme (only those the back office's preview draws). */
+/**
+ * The painted icons and art follow the theme on the member site: one set per family of themes (its
+ * src/lib/theme-art.ts holds the same map; change both together). The previews draw three of them from
+ * public/static/theme-art/<family>.
+ */
+export const ART_FAMILIES = ["violet", "red", "pink", "green", "blue", "black"] as const;
+export type ArtFamily = (typeof ART_FAMILIES)[number];
+export const THEME_ART: Record<ThemeId, ArtFamily> = {
+  galaxy: "violet",
+  royal: "violet",
+  vegas: "violet",
+  cyber: "violet",
+  ruby: "red",
+  onyx: "red",
+  silk: "red",
+  gray: "red",
+  pink: "pink",
+  emerald: "green",
+  temple: "green",
+  lime: "green",
+  midnight: "blue",
+  sapphire: "blue",
+  arena: "blue",
+  ocean: "blue",
+  blue: "blue",
+  classic: "black",
+  champagne: "black",
+  royalgold: "black",
+  antique: "black",
+  modern: "black",
+  yellow: "black",
+};
+
 export function themeColors(id: ThemeId) {
   const t: (typeof THEMES)[number] & { cta?: Cta } = THEMES.find((x) => x.id === id) ?? THEMES[0];
   const velvet = (l: number, c: number) => `oklch(${n(l + t.velvet.l)} ${n(c * t.velvet.c)} ${t.velvet.h})`;

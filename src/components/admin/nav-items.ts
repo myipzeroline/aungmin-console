@@ -36,6 +36,7 @@ type ItemKey =
   | "deposits"
   | "withdrawals"
   | "transactions"
+  | "lookup"
   | "referrals"
   | "banks"
   | "bankList"
@@ -106,6 +107,8 @@ export const NAV: Section[] = [
       { href: "/deposits", key: "deposits", need: "finance.view", badge: "deposits" },
       { href: "/withdrawals", key: "withdrawals", need: "finance.view", badge: "withdrawals" },
       { href: "/transactions", key: "transactions", need: "finance.view" },
+      // Paste a reference a member sends (from the member site's history) to see whose it is and where it stands
+      { href: "/lookup", key: "lookup", need: "finance.view" },
     ],
   },
   {

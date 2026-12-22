@@ -43,6 +43,7 @@ export const shell = {
     pussy888Report: "รายงาน Pussy888",
     kiss918Report: "รายงาน 918Kiss",
     transactions: "เงินเข้า-ออกกระเป๋าสมาชิก",
+    lookup: "ค้นหารายการ",
     referrals: "แนะนำเพื่อน",
     games: "ค่ายเกมส์บนเว็บ",
     transferGames: "Pussy888 / 918Kiss",

@@ -128,6 +128,7 @@ export function TelegramForm({ view }: { view: TelegramPage }) {
           <li>{p.sendsMatched}</li>
           <li>{p.sendsReview}</li>
           <li>{p.sendsStaff}</li>
+          <li>{p.sendsGames}</li>
         </ul>
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-sm">
           <span className="font-medium">{p.queue}</span>

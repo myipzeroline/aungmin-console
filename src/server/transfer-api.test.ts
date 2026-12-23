@@ -76,7 +76,7 @@ describe("the transfer games' API basics", () => {
     expect(transferConfig("pussy888", { ...PUSSY, PUSSY888_API_URL: "https://x.test" })?.apiUrl).toBe("https://x.test/");
   });
 
-  test("918Kiss reads the names its agent's papers use; its report host is never guessed", () => {
+  test("918Kiss reads the names its agent's papers use; its reports default to its second address, port 9919", () => {
     expect(transferConfig("kiss918", {})).toBeNull();
     expect(transferConfig("kiss918", KISS)).toEqual({
       apiUrl: "http://api.918kiss.com:9991/",
@@ -91,7 +91,7 @@ describe("the transfer games' API basics", () => {
     expect(transferConfig("kiss918", { KISS918_AGENT: "a", KISS918_AUTHCODE: "b", KISS918_SECRET_KEY: "c" })).toMatchObject({
       agent: "a",
       apiUrl: "http://api.918kiss.com:9991/",
-      api2Url: null,
+      api2Url: "http://api.918kiss.com:9919/",
     });
     // The products never read each other's keys.
     expect(transferConfig("kiss918", PUSSY)).toBeNull();
@@ -296,7 +296,19 @@ describe("the transfer games' API calls", () => {
       total: 101,
       bet: 120_00,
       win: 305_00,
-      rows: [{ at: Date.UTC(2026, 11, 22, 2, 15, 30), game: "Great Blue", bet: 20_00, win: 305_00, before: 1000_00, after: 1285_00 }],
+      rows: [
+        {
+          at: Date.UTC(2026, 11, 22, 2, 15, 30),
+          kind: "round",
+          game: "Great Blue",
+          bet: 20_00,
+          win: 305_00,
+          before: 1000_00,
+          after: 1285_00,
+          amount: 0,
+          orderId: "",
+        },
+      ],
     });
     const { url, body } = calls[0];
     expect(url).toBe("http://api2.pussy888.com/ashx/GameLog.ashx");
@@ -331,6 +343,70 @@ describe("the transfer games' API calls", () => {
     await expect(gameLog("pussy888", "th1", DAY_START, DAY_END)).rejects.toThrow("sign error");
   });
 
+  test("918Kiss lists moves of credit among the rounds: amount and order id from LogDataStr, before worked out from after", async () => {
+    // 918Kiss's real answer for a test member (2026-12-23): a move out and a move in, then a round named only by its GameID.
+    const move = { ClassID: 0, GameID: -1, GameName: "", LineNum: 0, LogDataType: 1, RoundNO: 0, TableID: 0, Win: "0", bet: "0", cday: 0, cno: 0 };
+    answer = () =>
+      json({
+        ViewTYPE: 0,
+        bet: "5",
+        code: 0,
+        currMoney: "0",
+        fg: "",
+        getcount: 0,
+        msg: "linux.ok,get=33831723",
+        pageindex: 1,
+        pagesize: 5,
+        results: [
+          { ...move, BeginBlance: "0", EndBlance: "0", CreateTime: "2026-12-21 15:53:58", LogDataStr: "-1.0@01a29797cf4a79a8887300dcc6688771", Rownum: 1 },
+          { ...move, BeginBlance: "1", EndBlance: "1", CreateTime: "2026-12-21 15:53:53", LogDataStr: "1.0@01a29797b9fe71dcb60c31ef0cb6b3ce", Rownum: 2 },
+          {
+            ...move,
+            GameID: 21,
+            LogDataType: 0,
+            LogDataStr: "",
+            BeginBlance: "6",
+            EndBlance: "1",
+            bet: "5",
+            Win: "0",
+            CreateTime: "2026-12-21 15:52:40",
+            Rownum: 3,
+          },
+        ],
+        success: true,
+        total: 3,
+        win: "0",
+      });
+    const r = await gameLog("kiss918", "02795444305", DAY_START, DAY_END);
+    expect(r.rows).toEqual([
+      {
+        at: Date.UTC(2026, 11, 21, 7, 53, 58),
+        kind: "credit",
+        game: "",
+        bet: 0,
+        win: 0,
+        before: 10_00,
+        after: 0,
+        amount: -10_00,
+        orderId: "01a29797cf4a79a8887300dcc6688771",
+      },
+      {
+        at: Date.UTC(2026, 11, 21, 7, 53, 53),
+        kind: "credit",
+        game: "",
+        bet: 0,
+        win: 0,
+        before: 0,
+        after: 10_00,
+        amount: 10_00,
+        orderId: "01a29797b9fe71dcb60c31ef0cb6b3ce",
+      },
+      { at: Date.UTC(2026, 11, 21, 7, 52, 40), kind: "round", game: "#21", bet: 50_00, win: 0, before: 60_00, after: 10_00, amount: 0, orderId: "" },
+    ]);
+    expect(r).toMatchObject({ total: 3, bet: 50_00, win: 0 });
+    expect(calls[0].url).toBe("http://reports.918kiss.test/ashx/GameLog.ashx");
+  });
+
   test("the agents' names and keys are what staff screens must never show", () => {
     expect(transferHidden().sort()).toEqual(
       ["AUTHCODE01", "KISSAUTH01", "KISSSECRET01", "SECRETKEY01", "agent01", "agent01", "kissaction", "kissagent"].sort(),
@@ -338,7 +414,7 @@ describe("the transfer games' API calls", () => {
   });
 });
 
-test("without a report address, order lookups and reports say so instead of asking a guessed host", async () => {
+test("918Kiss's order lookups and reports go to its second address (port 9919), its accounts and credit to the first", async () => {
   vi.stubEnv("918KISS_AGENT", "kissagent");
   vi.stubEnv("918KISS_AUTHCODE", "KISSAUTH01");
   vi.stubEnv("918KISS_SECRET_KEY", "KISSSECRET01");
@@ -346,12 +422,17 @@ test("without a report address, order lookups and reports say so instead of aski
   const calls: string[] = [];
   const restore = setTransferTransport(async (url) => {
     calls.push(url);
-    return { status: 200, text: "{}" };
+    return { status: 200, text: JSON.stringify({ code: 1, OrderId: "o1", ScoreNum: "1", AfterNum: "1", success: true, results: [] }) };
   });
   try {
-    await expect(getOrder("kiss918", "o1")).rejects.toThrow("report address is not set");
-    await expect(playerDays("kiss918", "k1", "2026-12-10", "2026-12-11")).rejects.toThrow("report address is not set");
-    expect(calls).toEqual([]);
+    await getOrder("kiss918", "o1");
+    await playerDays("kiss918", "k1", "2026-12-10", "2026-12-11");
+    await setScore("kiss918", "k1", 10_00, "o2");
+    expect(calls).toEqual([
+      "http://api.918kiss.com:9919/ashx/getOrder.ashx",
+      "http://api.918kiss.com:9919/ashx/AccountReport.ashx",
+      "http://api.918kiss.com:9991/ashx/account/setScore.ashx",
+    ]);
   } finally {
     restore();
     vi.unstubAllEnvs();

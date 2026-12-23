@@ -30,7 +30,7 @@ export const PRODUCT_NAME: Readonly<Record<TransferProduct, string>> = { pussy88
 
 export interface TransferConfig {
   apiUrl: string;
-  /** reports and order lookups; null while it is not known (918Kiss's is not the API host) */
+  /** reports and order lookups: Pussy888's api2 host, 918Kiss's port 9919, unless the environment names another */
   api2Url: string | null;
   /** the agent new players are created under, and whose reports are read */
   agent: string;
@@ -49,15 +49,10 @@ const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
  * PUSSY888_*; 918Kiss reads the names its agent's papers use (918_API_URL, 918KISS_AGENT, …), or
  * KISS918_* for tools that refuse a name starting with a digit. A wrong credit rate would move ten times
  * too much or too little, so anything but a whole number from 1 to 1000 leaves the product off.
- * 918Kiss has one address, http://api.918kiss.com:9991/, for accounts and credit only: its report and
- * order paths answer "url error" there and no api2 host exists (checked 2026-12-21; the owner confirms
- * there is none). So it runs without reports: play is not counted and staff settle unanswered moves.
- * Checked again 2026-12-23, when the owner said 918Kiss takes every call on that one address: getUserInfo
- * answered, while GameLog, UserscoreLog, AccountReport and getOrder, under ashx/ and ashx/account/, by POST
- * and by GET, all got {"code":"-102","msg":"url error"}, the answer a made-up path gets. The owner's
- * example integration (Gametech's KissRepository.php) calls only account.ashx and setScore.ashx.
- * 918_API2_URL stays read, should 918Kiss ever give one: its reports, the check window and settling then
- * all work with no change here.
+ * 918Kiss has two addresses on one host, which the owner gave on 2026-12-23: http://api.918kiss.com:9991/
+ * for accounts and credit, and http://api.918kiss.com:9919/ (port 9919, not 9991) for reports and order
+ * lookups. The report paths answer "url error" on 9991, which is why 918Kiss first ran without reports
+ * (2026-12-21); on 9919 GameLog, UserscoreLog, AccountReport, AgentTotalReport and getOrder all answer.
  */
 export function transferConfig(product: TransferProduct, env: Record<string, string | undefined> = process.env): TransferConfig | null {
   const pick = (...names: string[]) => names.map((n) => env[n]?.trim()).find((v) => !!v) ?? "";
@@ -78,7 +73,7 @@ export function transferConfig(product: TransferProduct, env: Record<string, str
           secretKey: pick("918KISS_SECRET_KEY", "KISS918_SECRET_KEY"),
           actionUser: pick("918KISS_ACTION_USER", "KISS918_ACTION_USER"),
           apiUrl: pick("918_API_URL", "918KISS_API_URL", "KISS918_API_URL") || "http://api.918kiss.com:9991/",
-          api2Url: pick("918_API2_URL", "918KISS_API2_URL", "KISS918_API2_URL"),
+          api2Url: pick("918_API2_URL", "918KISS_API2_URL", "KISS918_API2_URL") || "http://api.918kiss.com:9919/",
           rate: pick("918KISS_BAHT_PER_CREDIT", "KISS918_BAHT_PER_CREDIT") || "10",
         };
   if (!p.agent || !p.authcode || !p.secretKey) return null;
@@ -519,8 +514,11 @@ export async function playerTotals(product: TransferProduct, fromDay: string, to
 }
 
 export interface GameLogRow {
-  /** when the round was played, epoch ms; null when the game sent no time */
+  /** when it happened, epoch ms; null when the game sent no time */
   at: number | null;
+  /** a round of a game, or a move of credit the game lists among the rounds (918Kiss does) */
+  kind: "round" | "credit";
+  /** the game's name, or "#" and its number when the game sent no name; "" for a move of credit */
   game: string;
   /** satang */
   bet: number;
@@ -528,13 +526,20 @@ export interface GameLogRow {
   win: number;
   before: number | null;
   after: number | null;
+  /** a move of credit: satang moved (positive into the game) and the order id it was sent under; 0 and "" for a round */
+  amount: number;
+  orderId: string;
 }
 
+/** A move of credit in the game log: LogDataStr "-1.0@<order id>" (credits, then the order id), GameID -1. */
+const MOVE_IN_LOG = /^\s*(-?\d+(?:\.\d+)?)@(.*)$/;
+
 /**
- * A player's game rounds between two times, a page at a time, with the period's bets and wins (satang).
- * The game may answer "try later" while it builds them: `busy`, not an error. Nobody had played on this
- * site's accounts when this was written, so a round's field names are the ones other integrations use;
- * the answer around them ({"bet","win","total","msg":"no log",…}) is Pussy888's own (2026-12-23).
+ * A player's rounds between two times, a page at a time, with the period's bets and wins (satang). The
+ * game may answer "try later" while it builds them: `busy`, not an error. 918Kiss's log (2026-12-23) lists
+ * each move of credit too: {"BeginBlance":"0","CreateTime":"2026-12-21 15:53:58","EndBlance":"0","GameID":-1,
+ * "GameName":"","LogDataStr":"-1.0@01a29797…","LogDataType":1,"Win":"0","bet":"0",…}, its Begin and End both
+ * the credit after it. A round carries the same fields with its game, bet and win.
  */
 export async function gameLog(
   product: TransferProduct,
@@ -560,14 +565,27 @@ export async function gameLog(
     total: Number(a.total ?? rows.length) || 0,
     bet: creditsToSatang(a.bet, rate) ?? 0,
     win: creditsToSatang(a.win, rate) ?? 0,
-    rows: rows.map((r) => ({
-      at: gameTime(r.CreateTime ?? r.createtime ?? r.time ?? r.EndTime),
-      game: text(r.GameName ?? r.gamename ?? r.GameID ?? r.gameid),
-      bet: creditsToSatang(r.bet ?? r.Bet ?? r.press, rate) ?? 0,
-      win: creditsToSatang(r.Win ?? r.win, rate) ?? 0,
-      before: creditsOrNull(r.BeginBlance ?? r.BeginBalance ?? r.beforeScore, rate),
-      after: creditsOrNull(r.EndBlance ?? r.EndBalance ?? r.afterScore, rate),
-    })),
+    rows: rows.map((r): GameLogRow => {
+      const at = gameTime(r.CreateTime ?? r.createtime ?? r.time ?? r.EndTime);
+      const after = creditsOrNull(r.EndBlance ?? r.EndBalance ?? r.afterScore, rate);
+      const move = Number(r.LogDataType) === 1 || Number(r.GameID) === -1 ? MOVE_IN_LOG.exec(text(r.LogDataStr)) : null;
+      if (move) {
+        const amount = creditsToSatang(move[1], rate) ?? 0;
+        return { at, kind: "credit", game: "", bet: 0, win: 0, before: after === null ? null : after - amount, after, amount, orderId: move[2].trim() };
+      }
+      const id = Number(r.GameID ?? r.gameid);
+      return {
+        at,
+        kind: "round",
+        game: text(r.GameName) || text(r.gamename) || (id > 0 ? `#${id}` : ""),
+        bet: creditsToSatang(r.bet ?? r.Bet ?? r.press, rate) ?? 0,
+        win: creditsToSatang(r.Win ?? r.win, rate) ?? 0,
+        before: creditsOrNull(r.BeginBlance ?? r.BeginBalance ?? r.beforeScore, rate),
+        after,
+        amount: 0,
+        orderId: "",
+      };
+    }),
   };
 }
 

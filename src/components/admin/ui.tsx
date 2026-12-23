@@ -30,9 +30,24 @@ export function Th({ children, align = "left", className }: { children?: ReactNo
   );
 }
 
-export function Td({ children, align = "left", className }: { children?: ReactNode; align?: "left" | "right" | "center"; className?: string }) {
+export function Td({
+  children,
+  align = "left",
+  className,
+  colSpan,
+}: {
+  children?: ReactNode;
+  align?: "left" | "right" | "center";
+  className?: string;
+  colSpan?: number;
+}) {
   return (
-    <td className={cn("px-3 py-3 align-middle", align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left", className)}>{children}</td>
+    <td
+      colSpan={colSpan}
+      className={cn("px-3 py-3 align-middle", align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left", className)}
+    >
+      {children}
+    </td>
   );
 }
 

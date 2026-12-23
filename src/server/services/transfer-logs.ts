@@ -1,6 +1,6 @@
 import "server-only";
 import { redact } from "@/domain/redact";
-import { checkMoves, type GameMoveLine, type MoveCheck, type SiteMove, type SiteMoveStatus } from "@/domain/transfer-audit";
+import { checkMoves, MATCH_AFTER_MS, MATCH_BEFORE_MS, type GameMoveLine, type MoveCheck, type SiteMove, type SiteMoveStatus } from "@/domain/transfer-audit";
 import { q, q1 } from "@/server/db";
 import {
   gameLog,
@@ -18,7 +18,7 @@ import {
  * A member's Pussy888 / 918Kiss as the game itself recorded it, for the check window on the member's page:
  * the rounds they played (GameLog) and every move of credit on their account (UserscoreLog), the latter set
  * against the website's own moves (domain/transfer-audit.ts). Read live from the game each time, never
- * stored. Both logs are on the report address: a game without one (918Kiss) has neither. Callers have
+ * stored. Both logs are on the report address: a game without one has neither. Callers have
  * checked who may see it.
  */
 
@@ -121,8 +121,9 @@ export async function memberCredit(userId: number, product: TransferProduct, per
      ORDER BY m.id DESC LIMIT 2000`,
     userId,
     product,
-    period.from,
-    period.to,
+    // A minute around the period: a line logged just after it starts may answer a move sent just before.
+    period.from - MATCH_AFTER_MS,
+    period.to + MATCH_BEFORE_MS,
     ...(orders.length ? [orders] : []),
   );
   const site: SiteMove[] = moves.map((m) => ({

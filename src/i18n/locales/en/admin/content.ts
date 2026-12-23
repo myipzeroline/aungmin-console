@@ -613,12 +613,13 @@ export const content: typeof th = {
         next: "Next",
         page: "Page {page} of {pages}",
         rounds: {
-          count: "Rounds",
+          count: "Entries",
           bet: "Bets",
           win: "Won",
           result: "Member's result",
           resultHint: "won less bets",
           empty: "No play in this period",
+          move: "Credit move",
           cols: { time: "Time", game: "Game", bet: "Bet", win: "Won", result: "Result", credit: "Credit before → after" },
         },
         credit: {
@@ -632,6 +633,7 @@ export const content: typeof th = {
           order: "Order",
           outside: "Not moved by this website",
           by: "By account: {name}",
+          byTime: "Matched by time and amount: the game logs no order number",
           problems: {
             returned: "The game added the credit, but the website also gave the money back to the main wallet: the member was paid twice",
             failed: "The game took the credit, but the website recorded a failure: the money never reached the main wallet",

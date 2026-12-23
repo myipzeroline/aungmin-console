@@ -249,7 +249,8 @@ const resultTone = (satang: number) => (satang > 0 ? "text-success" : satang < 0
 
 function Rounds({ data, retry, turn }: { data: RoundsPage; retry: () => void; turn: (page: number) => void }) {
   const { t } = useI18n();
-  const tc = t.admin.content.transferGames.member.check;
+  const tg = t.admin.content.transferGames;
+  const tc = tg.member.check;
   const tr = tc.rounds;
   const result = data.win - data.bet;
   if (data.busy)
@@ -291,24 +292,41 @@ function Rounds({ data, retry, turn }: { data: RoundsPage; retry: () => void; tu
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((r, i) => (
-              <tr key={i}>
-                <Td className="tnum whitespace-nowrap text-ink-2">{r.at === null ? "–" : formatStamp(r.at)}</Td>
-                <Td>{r.game || "–"}</Td>
-                <Td align="right">
-                  <Money satang={r.bet} decimals="auto" />
-                </Td>
-                <Td align="right">
-                  <Money satang={r.win} decimals="auto" />
-                </Td>
-                <Td align="right">
-                  <Money satang={r.win - r.bet} sign decimals="auto" className={cn("font-semibold", resultTone(r.win - r.bet))} />
-                </Td>
-                <Td align="right">
-                  <BeforeAfter before={r.before} after={r.after} />
-                </Td>
-              </tr>
-            ))}
+            {data.rows.map((r, i) =>
+              r.kind === "credit" ? (
+                // A move of credit the game lists among the rounds (918Kiss does): no bet, no win.
+                <tr key={i}>
+                  <Td className="tnum whitespace-nowrap text-ink-2">{r.at === null ? "–" : formatStamp(r.at)}</Td>
+                  <Td colSpan={4}>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Badge tone="outline">{tr.move}</Badge>
+                      <Money satang={r.amount} sign decimals="auto" className="font-semibold" />
+                      <span className="text-xs text-ink-3">{r.amount > 0 ? tg.into : tg.outOf}</span>
+                    </span>
+                  </Td>
+                  <Td align="right">
+                    <BeforeAfter before={r.before} after={r.after} />
+                  </Td>
+                </tr>
+              ) : (
+                <tr key={i}>
+                  <Td className="tnum whitespace-nowrap text-ink-2">{r.at === null ? "–" : formatStamp(r.at)}</Td>
+                  <Td>{r.game || "–"}</Td>
+                  <Td align="right">
+                    <Money satang={r.bet} decimals="auto" />
+                  </Td>
+                  <Td align="right">
+                    <Money satang={r.win} decimals="auto" />
+                  </Td>
+                  <Td align="right">
+                    <Money satang={r.win - r.bet} sign decimals="auto" className={cn("font-semibold", resultTone(r.win - r.bet))} />
+                  </Td>
+                  <Td align="right">
+                    <BeforeAfter before={r.before} after={r.after} />
+                  </Td>
+                </tr>
+              ),
+            )}
           </tbody>
         </Table>
       )}
@@ -447,8 +465,9 @@ function LineSource({ line }: { line: CheckedLine }) {
         </span>
       )}
       {problem && <span className={cn("font-medium", line.problem === "open" ? "text-warning" : "text-danger")}>{problem}</span>}
+      {line.matchedBy === "time" && <span className="text-xs text-ink-3">{tk.byTime}</span>}
       <span className="text-xs text-ink-3">
-        {tk.order} <span className="font-mono break-all">{line.orderId || "–"}</span>
+        {tk.order} <span className="font-mono break-all">{line.orderId || line.site?.orderId || "–"}</span>
         {line.ip && <span className="tnum"> · IP {line.ip}</span>}
       </span>
     </div>

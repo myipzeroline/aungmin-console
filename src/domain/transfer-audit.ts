@@ -3,7 +3,9 @@ import { addDays, dayKey, dayStartMs } from "@/core/rules/time";
 /**
  * Checking a member on Pussy888 / 918Kiss from the game's own logs (the member page's "check" window):
  * the game's record of every move of credit on the member's account, set against the website's own
- * moves (transfer_moves) by order id. Pure; the logs are read in server/services/transfer-logs.ts.
+ * moves (transfer_moves) by order id. 918Kiss's credit log carries no order id (its OrderId is always ""):
+ * a line without one is the website's move of the same amount sent just before it. Pure; the logs are
+ * read in server/services/transfer-logs.ts.
  *
  * What staff are told about:
  *  - outside: the game moved credit under an order the website never made (the agent's back office,
@@ -45,7 +47,15 @@ export interface SiteMove {
 
 export type MoveProblem = "returned" | "failed" | "open" | "amount";
 
-export type CheckedLine = GameMoveLine & ({ site: SiteMove; problem: MoveProblem | null } | { site: null; problem: "outside" });
+export type CheckedLine = GameMoveLine &
+  (
+    | {
+        site: SiteMove;
+        /** by the order id the line names, or by amount and time when it names none */ matchedBy: "order" | "time";
+        problem: MoveProblem | null;
+      }
+    | { site: null; matchedBy: null; problem: "outside" }
+  );
 
 export interface MoveCheck {
   /** the game's lines in its order, each with the website's move under the same order id */
@@ -64,6 +74,14 @@ export interface MoveCheck {
  */
 export const EDGE_MS = 60_000;
 
+/**
+ * A line without an order id is the website's move of the same amount sent at most MATCH_AFTER_MS before the
+ * game logged it, or MATCH_BEFORE_MS after (the two clocks may differ a little); the nearest when there are
+ * two. 918Kiss logs a move 0.3 to 0.8 seconds after the website sends it (2026-12-21).
+ */
+export const MATCH_AFTER_MS = 60_000;
+export const MATCH_BEFORE_MS = 5_000;
+
 function problemOf(line: GameMoveLine, move: SiteMove): MoveProblem | null {
   if (move.status === "returned") return "returned";
   if (move.status === "failed") return "failed";
@@ -73,17 +91,36 @@ function problemOf(line: GameMoveLine, move: SiteMove): MoveProblem | null {
 
 /**
  * The game's credit log for a period set against the website's moves: `site` holds the member's moves on
- * that game made in the period and any whose order id the log names. `complete` is false when only part of
- * the log could be read; nothing is then called missing.
+ * that game made in the period (and a minute around it) and any whose order id the log names. `complete` is
+ * false when only part of the log could be read; nothing is then called missing. Each move answers one line.
  */
 export function checkMoves(lines: GameMoveLine[], site: SiteMove[], period: { from: number; to: number }, complete: boolean): MoveCheck {
   const byOrder = new Map(site.map((m) => [m.orderId.toLowerCase(), m]));
   const seen = new Set<number>();
-  const checked: CheckedLine[] = lines.map((line) => {
+  // First the lines that name an order: an order id the website never made stays outside.
+  const found = lines.map((line): { move: SiteMove; by: "order" | "time" } | null => {
     const move = line.orderId ? byOrder.get(line.orderId.toLowerCase()) : undefined;
-    if (!move) return { ...line, site: null, problem: "outside" };
+    if (!move || seen.has(move.id)) return null;
     seen.add(move.id);
-    return { ...line, site: move, problem: problemOf(line, move) };
+    return { move, by: "order" };
+  });
+  // Then the lines that name none, by amount and time.
+  lines.forEach((line, i) => {
+    if (line.orderId || line.at === null) return;
+    const at = line.at;
+    let best: SiteMove | null = null;
+    for (const m of site) {
+      const lag = at - m.createdAt;
+      if (seen.has(m.id) || m.amount !== line.amount || lag > MATCH_AFTER_MS || lag < -MATCH_BEFORE_MS) continue;
+      if (!best || Math.abs(lag) < Math.abs(at - best.createdAt)) best = m;
+    }
+    if (!best) return;
+    seen.add(best.id);
+    found[i] = { move: best, by: "time" };
+  });
+  const checked: CheckedLine[] = lines.map((line, i) => {
+    const f = found[i];
+    return f ? { ...line, site: f.move, matchedBy: f.by, problem: problemOf(line, f.move) } : { ...line, site: null, matchedBy: null, problem: "outside" };
   });
   const missing = complete ? site.filter((m) => m.status === "done" && !seen.has(m.id) && m.createdAt >= period.from && m.createdAt < period.to - EDGE_MS) : [];
   const totals = { game: { into: 0, out: 0 }, site: { into: 0, out: 0 } };

@@ -31,19 +31,72 @@ const site = (o: Partial<SiteMove> = {}): SiteMove => ({
 describe("matching the game's credit log with the website's moves", () => {
   test("a line under the website's own order, for the same amount and done on both sides, needs nothing", () => {
     const r = checkMoves([line()], [site()], { from: FROM, to: TO }, true);
-    expect(r.lines).toEqual([{ ...line(), site: site(), problem: null }]);
+    expect(r.lines).toEqual([{ ...line(), site: site(), matchedBy: "order", problem: null }]);
     expect(r.missing).toEqual([]);
     expect(r.flagged).toBe(0);
   });
 
+  test("a line without an order id (918Kiss logs none) is the website's move of the same amount sent just before it", () => {
+    // 918Kiss's real log of a test member on 2026-12-21, against the website's moves (Bangkok 14:51:38.755 and 14:53:58.346).
+    const moveIn = site({ id: 1, orderId: "01a29795ae037b96bd6a746d7f3267dc", amount: 10_00, createdAt: Date.UTC(2026, 11, 21, 7, 51, 38, 755) });
+    const moveOut = site({
+      id: 6,
+      orderId: "01a29797cf4a79a8887300dcc6688771",
+      amount: -10_00,
+      reason: "staff",
+      createdAt: Date.UTC(2026, 11, 21, 7, 53, 58, 346),
+    });
+    const lines = [
+      line({ id: "210516866", orderId: "", amount: -10_00, at: Date.UTC(2026, 11, 21, 7, 53, 58, 673) }),
+      line({ id: "210514765", orderId: "", amount: 10_00, at: Date.UTC(2026, 11, 21, 7, 51, 39, 490) }),
+    ];
+    const r = checkMoves(lines, [moveIn, moveOut], { from: Date.UTC(2026, 11, 20, 17), to: Date.UTC(2026, 11, 21, 17) }, true);
+    expect(r.lines.map((l) => [l.site?.id, l.matchedBy, l.problem])).toEqual([
+      [6, "time", null],
+      [1, "time", null],
+    ]);
+    expect(r.missing).toEqual([]);
+    expect(r.flagged).toBe(0);
+  });
+
+  test("matching by time takes the nearest move of that amount, each move once, and only within a minute after it was sent", () => {
+    const first = site({ id: 1, orderId: "a", createdAt: NOON });
+    const second = site({ id: 2, orderId: "b", createdAt: NOON + 20_000 });
+    const r = checkMoves(
+      [
+        line({ id: "x", orderId: "", at: NOON + 20_600 }),
+        line({ id: "y", orderId: "", at: NOON + 700 }),
+        line({ id: "z", orderId: "", at: NOON + 1_500 }),
+        line({ id: "w", orderId: "", at: NOON + 5 * 60_000, amount: 100_00 }),
+        line({ id: "v", orderId: "", at: NOON + 900, amount: 70_00 }),
+      ],
+      [first, second],
+      { from: FROM, to: TO },
+      true,
+    );
+    expect(r.lines.map((l) => [l.id, l.site?.id ?? null, l.problem])).toEqual([
+      ["x", 2, null],
+      ["y", 1, null],
+      ["z", null, "outside"],
+      ["w", null, "outside"],
+      ["v", null, "outside"],
+    ]);
+  });
+
+  test("an order id the website never made is outside even when a move of that amount was sent at that moment", () => {
+    const r = checkMoves([line({ orderId: "theirs", at: NOON + 500 })], [site({ orderId: "ours" })], { from: FROM, to: TO }, true);
+    expect(r.lines[0]).toMatchObject({ site: null, matchedBy: null, problem: "outside" });
+    expect(r.missing.map((m) => m.orderId)).toEqual(["ours"]);
+  });
+
   test("order ids are matched whatever their case: the game may write them back in capitals", () => {
     const r = checkMoves([line({ orderId: "O1" })], [site()], { from: FROM, to: TO }, true);
-    expect(r.lines[0]).toMatchObject({ site: { id: 1 }, problem: null });
+    expect(r.lines[0]).toMatchObject({ site: { id: 1 }, matchedBy: "order", problem: null });
   });
 
   test("credit moved under an order the website never made is outside: someone moved it elsewhere", () => {
     const r = checkMoves([line({ orderId: "theirs", by: "someone" })], [], { from: FROM, to: TO }, true);
-    expect(r.lines).toEqual([{ ...line({ orderId: "theirs", by: "someone" }), site: null, problem: "outside" }]);
+    expect(r.lines).toEqual([{ ...line({ orderId: "theirs", by: "someone" }), site: null, matchedBy: null, problem: "outside" }]);
     expect(r.flagged).toBe(1);
   });
 

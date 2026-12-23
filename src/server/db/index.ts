@@ -89,15 +89,33 @@ function checkParams(params: readonly unknown[]): SqlParam[] {
 
 const LOST = new Set(["PROTOCOL_CONNECTION_LOST", "ECONNRESET", "EPIPE", "ETIMEDOUT"]);
 
+/** A query slower than this many ms goes to the server log (DB_SLOW_MS; 0 turns it off). */
+const SLOW_MS = Number(process.env.DB_SLOW_MS ?? 500);
+
+/**
+ * The server log's line for a slow query, null for one in time: its first 200 characters on one line, so the
+ * slow page can be found as the data grows. Never its values (they can be members' details).
+ */
+export function slowQueryLine(sql: string, ms: number, limit = SLOW_MS): string | null {
+  if (!(limit > 0) || ms < limit) return null;
+  return `[db] slow query ${Math.round(ms)} ms: ${sql.replace(/\s+/g, " ").trim().slice(0, 200)}`;
+}
+
 async function exec(sql: string, params: readonly unknown[], { retryLost = false } = {}) {
   const values = checkParams(params);
-  const tx = context.getStore();
-  if (tx) return tx.conn.query(sql, values);
+  const started = performance.now();
   try {
-    return await pool().query(sql, values);
-  } catch (error) {
-    if (retryLost && LOST.has((error as { code?: string }).code ?? "")) return pool().query(sql, values);
-    throw error;
+    const tx = context.getStore();
+    if (tx) return await tx.conn.query(sql, values);
+    try {
+      return await pool().query(sql, values);
+    } catch (error) {
+      if (retryLost && LOST.has((error as { code?: string }).code ?? "")) return await pool().query(sql, values);
+      throw error;
+    }
+  } finally {
+    const line = slowQueryLine(sql, performance.now() - started);
+    if (line) console.warn(line);
   }
 }
 

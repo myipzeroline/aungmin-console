@@ -20,6 +20,7 @@ import { cn } from "@/lib/cn";
 import { getMember } from "@/server/data/admin";
 import { BankLogo } from "@/components/admin/bank-logo";
 import { MemberTransferCard, TransferMovesTable } from "@/components/admin/transfer-games";
+import { GamePlayButton } from "@/components/admin/game-play-check";
 import { getMemberTransferGames } from "@/server/data/transfer-games";
 
 export const generateMetadata = () => titled((t) => t.admin.people.member.title);
@@ -132,6 +133,9 @@ async function MemberBody({ params }: Pick<PageProps<"/[lang]/members/[userId]">
               <CopyButton text={game.username} />
             </p>
             <p className="mt-1 max-w-prose text-xs text-ink-3">{ga.account.note}</p>
+            <div className="mt-3">
+              <GamePlayButton userId={user.id} username={game.username} />
+            </div>
           </div>
           <div className="text-right">
             <p className="text-sm text-ink-3">{ga.account.balance}</p>

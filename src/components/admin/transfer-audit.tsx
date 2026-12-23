@@ -1,14 +1,25 @@
 "use client";
 
-import { AlertTriangle, CalendarRange, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, ScanSearch } from "lucide-react";
-import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, RefreshCw, ScanSearch } from "lucide-react";
+import { useId, useRef, useState, useTransition } from "react";
+import {
+  checkable,
+  Loaded,
+  PageTurn,
+  PeriodPicker,
+  presetDays,
+  todayKey,
+  type Days,
+  type Load,
+  type Preset,
+  type PresetId,
+} from "@/components/admin/check-window";
 import { Figure, Table, Td, Th } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
-import { Badge, Money, Skeleton, type BadgeTone } from "@/components/ui/primitives";
+import { Badge, Money, type BadgeTone } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
-import { addDays, dayKey } from "@/core/rules/time";
 import { money } from "@/domain/confirm";
-import { LOG_MAX_DAYS, logPeriod, type CheckedLine, type SiteMove } from "@/domain/transfer-audit";
+import type { CheckedLine, SiteMove } from "@/domain/transfer-audit";
 import type { TransferGameId } from "@/domain/transfer-games";
 import { useI18n } from "@/i18n/client";
 import { fmt, formatStamp } from "@/i18n/format";
@@ -23,25 +34,9 @@ import type { CreditCheck, RoundsPage } from "@/server/services/transfer-logs";
  * (domain/transfer-audit.ts). Every read starts from a click, so the window holds its own state.
  */
 
-const PRESETS = ["today", "yesterday", "d7", "d30"] as const;
-type Preset = (typeof PRESETS)[number] | "custom";
-type Days = { from: string; to: string };
 type Tab = "rounds" | "credit";
-type Load<T> = { state: "loading" } | { state: "error"; error: string } | { state: "ready"; data: T };
-
-function presetDays(p: (typeof PRESETS)[number], today: string): Days {
-  if (p === "yesterday") return { from: addDays(today, -1), to: addDays(today, -1) };
-  if (p === "d7") return { from: addDays(today, -6), to: today };
-  if (p === "d30") return { from: addDays(today, -29), to: today };
-  return { from: today, to: today };
-}
 
 const STATUS_TONE: Record<SiteMove["status"], BadgeTone> = { pending: "warning", unknown: "warning", done: "success", failed: "danger", returned: "neutral" };
-
-// The clock is read when staff click, never while the window renders.
-const todayKey = () => dayKey(Date.now());
-/** The days make a period the check takes (the server holds the same rule). */
-const checkable = (d: Days) => logPeriod(d.from, d.to, Date.now()) !== null;
 
 export function TransferAuditButton({ userId, product, name, username }: { userId: number; product: TransferGameId; name: string; username: string }) {
   const { t } = useI18n();
@@ -94,7 +89,7 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
     setOpen(true);
     period(presetDays("today", now), "rounds");
   };
-  const pick = (p: (typeof PRESETS)[number]) => {
+  const pick = (p: PresetId) => {
     setPreset(p);
     period(presetDays(p, today));
   };
@@ -114,9 +109,6 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
   };
 
   const flagged = credit?.state === "ready" ? credit.data.flagged : 0;
-  // The inputs keep a period within LOG_MAX_DAYS days and not past today.
-  const span = LOG_MAX_DAYS - 1;
-  const toMax = days.from && addDays(days.from, span) < today ? addDays(days.from, span) : today;
 
   return (
     <>
@@ -126,48 +118,7 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} size="xl" title={fmt(tc.title, { game: name })} description={fmt(tc.description, { username })}>
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="no-scrollbar -mx-1 flex max-w-full gap-1 overflow-x-auto px-1">
-              {PRESETS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={preset === p}
-                  onClick={() => pick(p)}
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
-                    preset === p ? "bg-ink text-white" : "border border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
-                  )}
-                >
-                  {tc.presets[p]}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <CalendarRange className="size-4 text-ink-3" aria-hidden="true" />
-              <input
-                type="date"
-                aria-label={tc.from}
-                value={days.from}
-                min={addDays(days.to || today, -span)}
-                max={days.to || today}
-                onChange={(e) => custom({ from: e.target.value, to: days.to })}
-                className="h-9 rounded-control border border-line-strong bg-surface px-2 text-sm"
-              />
-              <span className="text-sm text-ink-3" aria-hidden="true">
-                –
-              </span>
-              <input
-                type="date"
-                aria-label={tc.to}
-                value={days.to}
-                min={days.from}
-                max={toMax}
-                onChange={(e) => custom({ from: days.from, to: e.target.value })}
-                className="h-9 rounded-control border border-line-strong bg-surface px-2 text-sm"
-              />
-            </div>
-          </div>
+          <PeriodPicker preset={preset} days={days} today={today} labels={tc} onPreset={pick} onDays={custom} />
 
           <div role="tablist" aria-label={fmt(tc.title, { game: name })} className="flex gap-1 border-b border-line">
             {(["rounds", "credit"] as const).map((id) => (
@@ -192,11 +143,11 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
 
           <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} aria-busy={(tab === "rounds" ? rounds : credit)?.state !== "ready"}>
             {tab === "rounds" ? (
-              <Loaded load={rounds ?? { state: "loading" }} retry={() => loadRounds(days, 1)}>
+              <Loaded load={rounds ?? { state: "loading" }} retry={() => loadRounds(days, 1)} retryLabel={tc.retry}>
                 {(data) => <Rounds data={data} retry={() => loadRounds(days, data.page)} turn={(p) => loadRounds(days, p)} />}
               </Loaded>
             ) : (
-              <Loaded load={credit ?? { state: "loading" }} retry={() => loadCredit(days)}>
+              <Loaded load={credit ?? { state: "loading" }} retry={() => loadCredit(days)} retryLabel={tc.retry}>
                 {(data) => <Credit data={data} />}
               </Loaded>
             )}
@@ -205,33 +156,6 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
       </Sheet>
     </>
   );
-}
-
-/** A tab's body: a placeholder while the game answers, the refusal with a way to ask again, or the data. */
-function Loaded<T>({ load, retry, children }: { load: Load<T>; retry: () => void; children: (data: T) => ReactNode }) {
-  const tc = useI18n().t.admin.content.transferGames.member.check;
-  if (load.state === "loading")
-    return (
-      <div className="flex flex-col gap-3">
-        <div className="grid gap-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[4.5rem]" />
-          ))}
-        </div>
-        <Skeleton className="h-56" />
-      </div>
-    );
-  if (load.state === "error")
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">
-        <p>{load.error}</p>
-        <Button size="sm" variant="secondary" onClick={retry}>
-          <RefreshCw className="size-4" aria-hidden="true" />
-          {tc.retry}
-        </Button>
-      </div>
-    );
-  return <>{children(load.data)}</>;
 }
 
 const credits = (satang: number | null) => (satang === null ? "–" : <Money satang={satang} decimals="auto" />);
@@ -330,19 +254,7 @@ function Rounds({ data, retry, turn }: { data: RoundsPage; retry: () => void; tu
           </tbody>
         </Table>
       )}
-      {data.pages > 1 && (
-        <nav className="flex items-center justify-end gap-2" aria-label={fmt(tc.page, { page: data.page, pages: data.pages })}>
-          <Button size="sm" variant="secondary" disabled={data.page <= 1} onClick={() => turn(data.page - 1)}>
-            <ChevronLeft className="size-4" aria-hidden="true" />
-            {tc.prev}
-          </Button>
-          <span className="tnum text-sm text-ink-2">{fmt(tc.page, { page: data.page, pages: data.pages })}</span>
-          <Button size="sm" variant="secondary" disabled={data.page >= data.pages} onClick={() => turn(data.page + 1)}>
-            {tc.next}
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </Button>
-        </nav>
-      )}
+      <PageTurn page={data.page} pages={data.pages} onTurn={turn} labels={tc} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { addBlock, blockMember, removeBlock, type BlockError, removeBlocks } fro
 import type { Dict } from "@/i18n/dictionaries";
 import { fmt } from "@/i18n/format";
 import { payPlace, settleWeek, skipPlace } from "@/server/services/tournament";
-import { serverI18n } from "@/i18n/server";
+import { serverI18n, serverLocale } from "@/i18n/server";
 import { cleanContentI18n } from "@/server/content-i18n";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
@@ -94,6 +94,8 @@ import {
 } from "@/server/services/transfer-games";
 import { syncTransferStats } from "@/server/services/transfer-stats";
 import { memberCredit, memberRounds, type CreditCheck, type LogFailure, type RoundsPage } from "@/server/services/transfer-logs";
+import { memberPlay, memberReplay, type PlayPage } from "@/server/services/game-play";
+import { betSearch, isPlayFocus } from "@/domain/game-play";
 import { LOG_MAX_DAYS, logPeriod } from "@/domain/transfer-audit";
 import type { MoneyAlert } from "@/domain/money-alerts";
 import { waitingAlerts } from "@/server/services/money-alerts";
@@ -1840,6 +1842,46 @@ export async function transferCreditAction(userId: number, product: string, from
   if ("refusal" in t) return t.refusal;
   const r = await memberCredit(t.userId, t.product, t.period);
   return r.ok ? { ok: true, data: r.data } : t.fail(r.error);
+}
+
+/*
+ * The AMB games' check window on a member's page: what the games did to the member's balance, bet by bet, and
+ * the provider's own replay of a bet, asked of AMB. Staff who may see members may look (each action passes
+ * gate("members.view") first).
+ */
+
+/** A page of the member's AMB game transactions in the period (Bangkok days "YYYY-MM-DD"), with the period's figures. */
+export async function gamePlayAction(
+  userId: number,
+  input: { from: string; to: string; product: string; focus: string; search: string; page: number },
+): Promise<ActionResult<PlayPage>> {
+  const g = await gate("members.view");
+  if ("refusal" in g) return g.refusal;
+  const page = input?.page;
+  const product = input?.product ?? "";
+  const focus = input?.focus;
+  if (!isId(userId) || !Number.isInteger(page) || page < 1 || page > 100_000 || (product !== "" && !isProductId(product)) || !isPlayFocus(focus))
+    return { ok: false, error: g.e.generic.invalid };
+  const period = logPeriod(input.from, input.to, Date.now());
+  if (!period) return { ok: false, error: fmt(g.e.transfer.logPeriod, { n: LOG_MAX_DAYS }) };
+  if (!limitLocal(`game-play:${g.viewer.id}`, 60, 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
+  const member = await q1<{ role: string }>("SELECT role FROM users WHERE id = ?", userId);
+  if (member?.role !== "member") return { ok: false, error: g.e.admin.memberNotFound };
+  const data = await memberPlay(userId, { ...period, product: product || null, focus, search: betSearch(input.search), page }, await serverLocale());
+  return { ok: true, data };
+}
+
+/** A link to the provider's replay of one of the member's bets (our id of it), asked of AMB for staff to open. */
+export async function gameReplayAction(userId: number, txnId: number): Promise<ActionResult<{ url: string }>> {
+  const g = await gate("members.view");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(userId) || !isId(txnId)) return { ok: false, error: g.e.generic.invalid };
+  if (!limitLocal(`game-replay:${g.viewer.id}`, 20, 60_000).ok) return { ok: false, error: g.e.generic.tooFast };
+  const r = await memberReplay(userId, txnId);
+  if (r.ok) return { ok: true, data: { url: r.url } };
+  const e = g.e.games;
+  if (r.error === "ipRefused") return { ok: false, error: fmt(e.replayIpRefused, { ip: r.ip ?? "-" }) };
+  return { ok: false, error: { notFound: e.replayNotFound, noReplay: e.replayNone, notReady: e.replayNotReady, api: e.replayFailed }[r.error] };
 }
 
 /** Show a game on the member site or take it off, where members download its app, and the agent's low-credit line (whole baht). */

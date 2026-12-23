@@ -975,6 +975,13 @@ export const MIGRATIONS: Migration[] = [
       ) ${T}`,
     ],
   },
+  {
+    // The check window on a member's page (services/game-play.ts) reads one member's game transactions by when
+    // they were placed: a member who plays a lot has far too many to sift by the member alone.
+    version: 36,
+    name: "game transactions by member and time",
+    statements: ["ALTER TABLE game_txns ADD KEY IF NOT EXISTS game_txn_user_time (user_id, created_at)"],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */

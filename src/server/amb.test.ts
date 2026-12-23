@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { ambAllowUnsigned, ambBetLimits, ambCallbackUrl, ambGames, ambHidden, ambLogin, ambPrefix, ambProducts, ambReady, ambStatus } from "./amb";
+import { ambAllowUnsigned, ambBetLimits, ambCallbackUrl, ambGames, ambHidden, ambLogin, ambPrefix, ambProducts, ambReady, ambReplay, ambStatus } from "./amb";
 
 const KEY = "secret-key-123";
 const fetch = vi.fn();
@@ -154,5 +154,29 @@ describe("AMB client", () => {
     ]);
     fetch.mockResolvedValueOnce(ok(null));
     expect(await ambBetLimits("SAGAME")).toEqual([]);
+  });
+  test("asks for a bet's replay with the product, the player and the bet, and PG Soft's round and game when given", async () => {
+    fetch.mockImplementation(async () => ok({ url: "https://replay.test/r?t=1" }));
+    expect(await ambReplay({ productId: "SEXY", username: "gz000001", betId: "B 1&2" })).toBe("https://replay.test/r?t=1");
+    expect(fetch.mock.calls[0][0]).toBe("https://amb.test/seamless/betTransactionReplay?productId=SEXY&username=gz000001&betId=B+1%262");
+    expect(fetch.mock.calls[0][1].method).toBe("GET");
+    await ambReplay({ productId: "PGSOFT", username: "gz000001", betId: "9", parentBetId: "1a2b-3c4d-106-0", gameCode: "lucky-neko" });
+    expect(fetch.mock.calls[1][0]).toBe(
+      "https://amb.test/seamless/betTransactionReplay?productId=PGSOFT&username=gz000001&betId=9&parentBetId=1a2b-3c4d-106-0&gameCode=lucky-neko",
+    );
+  });
+
+  test("takes only a web link as the replay, and never puts the bet or the player in an error", async () => {
+    fetch.mockResolvedValueOnce(ok({ url: "http://replay.test/r" }));
+    expect(await ambReplay({ productId: "SEXY", username: "gz000001", betId: "1" })).toBe("http://replay.test/r");
+    for (const url of ["javascript:alert(1)", "", null, "replay.test/r"]) {
+      fetch.mockResolvedValueOnce(ok({ url }));
+      await expect(ambReplay({ productId: "SEXY", username: "gz000001", betId: "1" })).rejects.toThrow("no replay link");
+    }
+    fetch.mockResolvedValueOnce(Response.json({ code: 1004, message: "bet not found" }));
+    const error = await ambReplay({ productId: "SEXY", username: "gz000777", betId: "bet-555" }).catch((e: Error) => e);
+    expect(error).toMatchObject({ name: "AmbError" });
+    expect(String(error)).toContain("/seamless/betTransactionReplay failed");
+    expect(String(error)).not.toMatch(/gz000777|bet-555/);
   });
 });

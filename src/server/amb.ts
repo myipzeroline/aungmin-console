@@ -204,3 +204,24 @@ export async function ambBetLimits(productId: string): Promise<AmbBetLimit[]> {
   }
   return [...groups.values()].sort((a, b) => a.limit - b.limit);
 }
+
+/**
+ * A link to the provider's own replay of one bet (what the member saw), for staff checking a member's play.
+ * Not every product has one (SIMPLEPLAY, AGGAME, EVOPLAY, ALLBET and GOLDY have none); PG Soft also needs the
+ * round as `parentBetId` and the game. Only a web link is taken: staff open it.
+ */
+export async function ambReplay(input: { productId: string; username: string; betId: string; parentBetId?: string; gameCode?: string }): Promise<string> {
+  const query = new URLSearchParams({ productId: input.productId, username: input.username, betId: input.betId });
+  if (input.parentBetId) query.set("parentBetId", input.parentBetId);
+  if (input.gameCode) query.set("gameCode", input.gameCode);
+  const data = await call<{ url?: unknown }>("GET", `/seamless/betTransactionReplay?${query}`);
+  const url = typeof data?.url === "string" ? data.url.trim() : "";
+  let web = false;
+  try {
+    web = /^https?:$/.test(new URL(url).protocol);
+  } catch {
+    web = false;
+  }
+  if (!web) throw new AmbError("AMB replay returned no replay link");
+  return url;
+}

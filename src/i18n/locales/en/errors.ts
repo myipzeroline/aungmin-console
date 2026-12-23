@@ -448,6 +448,11 @@ export const errors: typeof th = {
     betLimitNotReady: "Can't set limits yet: update the database first (npm run db -- migrate)",
     betLimitListFailed: "Couldn't load the provider's limit groups. You can type a group number.",
     betLimitIpRefused: "The game system refuses this server's IP ({ip}). Add it to the agent's IP list in the game system's back office.",
+    replayNotFound: "This member has no such transaction.",
+    replayNone: "This provider has no replay of this transaction.",
+    replayNotReady: "The game system connection is not set up on this server, so no replay can be asked for.",
+    replayIpRefused: "The game system refuses this server's IP ({ip}), so no replay can be asked for. Add it to the agent's IP list in the game system's back office.",
+    replayFailed: "The game system did not give the replay. The provider may not have one for this round yet. Try again.",
   },
   transfer: {
     off: "{game} isn't connected on this server yet",

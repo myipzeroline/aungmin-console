@@ -179,12 +179,14 @@ export const manual: Manual = {
             "“Edit details”: change the name, phone or bank account. A reason is always required. The birthday changes with “Edit birthday” (members enter theirs once).",
             "“Set password”: set a new site password for a member who forgot theirs.",
             "The games part: see the game username, bets waiting for a result, and the latest games. Members have no separate game account or password: the game system makes the player on their first game.",
+            "Check a member's game play: in the games part press “Check play”, then pick the days (31 at most), a provider, or “Wins”, “Waiting” or “Refunded/voided”. Every transaction the game system took from or paid into the member's balance is listed, with the balance before and after; find one by its bet or round number. Press “Replay”, then “Open replay”, to see that round in the provider's own records.",
             "“Manage account”: suspend or reactivate, block, or close the account.",
           ],
           careful: [
             "Make sure it really is the member before you change their phone or bank account.",
             "Use “Close member account” instead of deleting: there must be no balance, no bets waiting for a result and nothing pending, and that phone and bank account can't sign up again.",
             "If you adjusted by mistake, adjust back with the opposite entry and a reason. Never fix it any other way.",
+            "A replay can be asked of the game system only while the back office server's IP is on the agent's IP list there. If it says the IP is refused, have an administrator add the IP it names. Some providers have no replays: their rows show no button.",
           ],
         },
         {

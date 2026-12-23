@@ -5,7 +5,8 @@ import { json, q, tolerateMissingTable } from "@/server/db";
 
 /** A member's game transactions for the back office: a read-only view of what AMB's callbacks wrote. */
 
-const localName = (names: string | null, fallback: string, lang: Locale) => {
+/** A game's name in the page's language from the catalog's names, else its own. */
+export const localName = (names: string | null, fallback: string, lang: Locale) => {
   const n = json.parse<{ th?: string; en?: string; cn?: string }>(names, {});
   return (lang === "th" ? n.th || n.en : n.en || n.th) || fallback;
 };

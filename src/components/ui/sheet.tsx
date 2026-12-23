@@ -24,7 +24,8 @@ export function Sheet({
   description?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  size?: "md" | "lg";
+  /** md and lg for forms and lists; xl for wide tables (a member's game logs) */
+  size?: "md" | "lg" | "xl";
 }) {
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
@@ -48,7 +49,7 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className={cn("sheet", size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}
+      className={cn("sheet", size === "xl" ? "sm:max-w-4xl" : size === "lg" ? "sm:max-w-2xl" : "sm:max-w-lg")}
     >
       {open && (
         <div className="flex max-h-[inherit] flex-col">

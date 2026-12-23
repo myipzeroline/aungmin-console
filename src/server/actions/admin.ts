@@ -93,6 +93,8 @@ import {
   type MoveError,
 } from "@/server/services/transfer-games";
 import { syncTransferStats } from "@/server/services/transfer-stats";
+import { memberCredit, memberRounds, type CreditCheck, type LogFailure, type RoundsPage } from "@/server/services/transfer-logs";
+import { LOG_MAX_DAYS, logPeriod } from "@/domain/transfer-audit";
 import { PRODUCT_NAME, transferReady, type TransferProduct } from "@/server/transfer-api";
 
 const done = (message: string): ActionResult => {
@@ -1792,6 +1794,45 @@ export async function checkTransferGamesAction(): Promise<ActionResult> {
     console.error("[transfer] manual check failed:", error instanceof Error ? error.message : error);
     return { ok: false, error: g.e.transfer.checkFailed };
   }
+}
+
+/*
+ * The check window on a member's page: what the game itself recorded about the member, read live. Staff
+ * who may see members may look (each action passes gate("members.view") first); the game is asked on every
+ * call, so each person gets a modest number a minute.
+ */
+async function logTarget(g: { viewer: Employee; e: Dict["errors"] }, userId: number, product: string, from: unknown, to: unknown) {
+  const target = await transferTarget(g, userId, product);
+  if ("refusal" in target) return target;
+  const period = logPeriod(from, to, Date.now());
+  if (!period) return { refusal: { ok: false as const, error: fmt(g.e.transfer.logPeriod, { n: LOG_MAX_DAYS }) } };
+  if (!limitLocal(`transfer-log:${g.viewer.id}`, 40, 60_000).ok) return { refusal: { ok: false as const, error: g.e.generic.tooFast } };
+  const fail = (error: LogFailure) => ({
+    ok: false as const,
+    error: fmt(error === "noAccount" ? g.e.transfer.noAccount : error === "noReports" ? g.e.transfer.noReports : g.e.transfer.logFailed, { game: target.game }),
+  });
+  return { ...target, period, fail };
+}
+
+/** A page of the rounds the member played on the game in the period (Bangkok days "YYYY-MM-DD"). */
+export async function transferRoundsAction(userId: number, product: string, from: string, to: string, page: number): Promise<ActionResult<RoundsPage>> {
+  const g = await gate("members.view");
+  if ("refusal" in g) return g.refusal;
+  if (!Number.isInteger(page) || page < 1 || page > 100_000) return { ok: false, error: g.e.generic.invalid };
+  const t = await logTarget(g, userId, product, from, to);
+  if ("refusal" in t) return t.refusal;
+  const r = await memberRounds(t.userId, t.product, t.period, page);
+  return r.ok ? { ok: true, data: r.data } : t.fail(r.error);
+}
+
+/** Every move of credit on the member's game account in the period, by the game, matched with the website's moves. */
+export async function transferCreditAction(userId: number, product: string, from: string, to: string): Promise<ActionResult<CreditCheck>> {
+  const g = await gate("members.view");
+  if ("refusal" in g) return g.refusal;
+  const t = await logTarget(g, userId, product, from, to);
+  if ("refusal" in t) return t.refusal;
+  const r = await memberCredit(t.userId, t.product, t.period);
+  return r.ok ? { ok: true, data: r.data } : t.fail(r.error);
 }
 
 /** Show a game on the member site or take it off, where members download its app, and the agent's low-credit line (whole baht). */

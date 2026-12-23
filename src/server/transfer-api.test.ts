@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   creditsToSatang,
+  gameLog,
   getOrder,
   getUser,
   hundredths,
@@ -8,6 +9,7 @@ import {
   newOrderId,
   playerDays,
   satangToCredits,
+  scoreLog,
   setScore,
   setTransferTransport,
   signOf,
@@ -193,6 +195,140 @@ describe("the transfer games' API calls", () => {
     expect(await playerDays("pussy888", "th123", "2026-12-10", "2026-12-11")).toEqual([{ day: "2026-12-10", bets: 1500_00, houseWin: -200_50 }]);
     expect(calls[0].body.get("sDate")).toBe("2026-12-10 00:00:00");
     expect(calls[0].body.get("eDate")).toBe("2026-12-11 23:59:59");
+  });
+
+  // 2026-12-22 00:00 and 2026-12-23 00:00 in Bangkok (UTC+7): on the games' clock (UTC+8) an hour later.
+  const DAY_START = Date.UTC(2026, 11, 21, 17, 0, 0);
+  const DAY_END = Date.UTC(2026, 11, 22, 17, 0, 0);
+
+  test("the credit log is asked on the games' clock and read in website money, before worked out from after", async () => {
+    // Pussy888's real answer for a test member (2026-12-23), the agent's name swapped for the test's.
+    answer = () =>
+      json({
+        dbScoreNum: "0",
+        dbcount: 0,
+        msg: "ns2023.1",
+        results: [
+          {
+            Account: "agent01",
+            ActionIP: "172.33.13.147",
+            Action_Type: 0,
+            AfterNum: "0",
+            C_DateTime: "2026-12-21 15:53:01.077",
+            Index_NO: 2857807,
+            OrderId: "01a29796ee5b7a65bef86041ce4d22f5",
+            Rownum: 1,
+            ScoreNum: "-1",
+            UserName: "th299424477",
+          },
+          {
+            Account: "agent01",
+            ActionIP: "172.33.13.147",
+            Action_Type: 0,
+            AfterNum: "1",
+            C_DateTime: "2026-12-21 15:51:50.823",
+            Index_NO: 2857805,
+            OrderId: "01a29795da4d73f0b4ed03d8866d5955",
+            Rownum: 2,
+            ScoreNum: "1",
+            UserName: "th299424477",
+          },
+        ],
+        success: true,
+        total: 2,
+        totalScore: "0",
+      });
+    const r = await scoreLog("pussy888", "th299424477", DAY_START, DAY_END, 2);
+    expect(r).toEqual({
+      total: 2,
+      rows: [
+        // Logged 15:53:01.077 on the games' clock: 14:53:01.077 in Bangkok, when the website took 1 credit (฿10) out.
+        {
+          id: "2857807",
+          at: Date.UTC(2026, 11, 21, 7, 53, 1, 77),
+          amount: -10_00,
+          before: 10_00,
+          after: 0,
+          orderId: "01a29796ee5b7a65bef86041ce4d22f5",
+          by: "agent01",
+          ip: "172.33.13.147",
+        },
+        {
+          id: "2857805",
+          at: Date.UTC(2026, 11, 21, 7, 51, 50, 823),
+          amount: 10_00,
+          before: 0,
+          after: 10_00,
+          orderId: "01a29795da4d73f0b4ed03d8866d5955",
+          by: "agent01",
+          ip: "172.33.13.147",
+        },
+      ],
+    });
+    const { url, body } = calls[0];
+    expect(url).toBe("http://api2.pussy888.com/ashx/UserscoreLog.ashx");
+    expect(body.get("userName")).toBe("th299424477");
+    expect(body.get("sDate")).toBe("2026-12-22 01:00:00");
+    expect(body.get("eDate")).toBe("2026-12-23 01:00:00");
+    expect(body.get("pageIndex")).toBe("2");
+    expect(body.get("sign")).toBe(signOf("AUTHCODE01", "th299424477", Number(body.get("time")), "SECRETKEY01"));
+  });
+
+  test("a credit log line without a time or an after reads as unknown, not as zero", async () => {
+    answer = () => json({ results: [{ Account: "x", C_DateTime: "", Index_NO: 1, OrderId: "o", ScoreNum: "2.5" }], success: true, total: 1 });
+    expect((await scoreLog("pussy888", "th1", DAY_START, DAY_END)).rows[0]).toMatchObject({ at: null, amount: 25_00, before: null, after: null });
+  });
+
+  test("the game log is asked a page at a time on the games' clock, with the period's bets and wins", async () => {
+    answer = () =>
+      json({
+        bet: "12.00",
+        win: "30.50",
+        currMoney: "118.50",
+        msg: "ok",
+        results: [{ BeginBlance: "100.00", EndBlance: "128.50", bet: "2.00", Win: "30.50", CreateTime: "2026-12-22 10:15:30", GameName: "Great Blue" }],
+        success: true,
+        total: 101,
+      });
+    const r = await gameLog("pussy888", "th299424477", DAY_START, DAY_END, 2, 100);
+    expect(r).toEqual({
+      busy: false,
+      total: 101,
+      bet: 120_00,
+      win: 305_00,
+      rows: [{ at: Date.UTC(2026, 11, 22, 2, 15, 30), game: "Great Blue", bet: 20_00, win: 305_00, before: 1000_00, after: 1285_00 }],
+    });
+    const { url, body } = calls[0];
+    expect(url).toBe("http://api2.pussy888.com/ashx/GameLog.ashx");
+    expect(body.get("sDate")).toBe("2026-12-22 01:00:00");
+    expect(body.get("eDate")).toBe("2026-12-23 01:00:00");
+    expect(body.get("pageIndex")).toBe("2");
+    expect(body.get("pageSize")).toBe("100");
+  });
+
+  test("the game log: nothing played is an empty page, and 'try later' is busy rather than an error", async () => {
+    // Pussy888's real answer for a member who has not played (2026-12-23).
+    answer = () =>
+      json({
+        ViewTYPE: 0,
+        bet: "0",
+        code: 3,
+        currMoney: "0",
+        fg: "20241107",
+        getcount: 0,
+        msg: "no log",
+        pageindex: 0,
+        pagesize: 0,
+        results: [],
+        success: true,
+        total: 0,
+        win: "0",
+      });
+    expect(await gameLog("pussy888", "th1", DAY_START, DAY_END)).toEqual({ busy: false, total: 0, bet: 0, win: 0, rows: [] });
+    answer = () => json({ code: -3, msg: "please try later", success: false });
+    expect(await gameLog("pussy888", "th1", DAY_START, DAY_END)).toMatchObject({ busy: true, rows: [] });
+    answer = () => json({ code: -2, msg: "sign error", success: false });
+    await expect(gameLog("pussy888", "th1", DAY_START, DAY_END)).rejects.toThrow("sign error");
   });
 
   test("the agents' names and keys are what staff screens must never show", () => {

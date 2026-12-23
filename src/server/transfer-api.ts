@@ -52,7 +52,12 @@ const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
  * 918Kiss has one address, http://api.918kiss.com:9991/, for accounts and credit only: its report and
  * order paths answer "url error" there and no api2 host exists (checked 2026-12-21; the owner confirms
  * there is none). So it runs without reports: play is not counted and staff settle unanswered moves.
- * 918_API2_URL stays read, should 918Kiss ever give one.
+ * Checked again 2026-12-23, when the owner said 918Kiss takes every call on that one address: getUserInfo
+ * answered, while GameLog, UserscoreLog, AccountReport and getOrder, under ashx/ and ashx/account/, by POST
+ * and by GET, all got {"code":"-102","msg":"url error"}, the answer a made-up path gets. The owner's
+ * example integration (Gametech's KissRepository.php) calls only account.ashx and setScore.ashx.
+ * 918_API2_URL stays read, should 918Kiss ever give one: its reports, the check window and settling then
+ * all work with no change here.
  */
 export function transferConfig(product: TransferProduct, env: Record<string, string | undefined> = process.env): TransferConfig | null {
   const pick = (...names: string[]) => names.map((n) => env[n]?.trim()).find((v) => !!v) ?? "";
@@ -214,6 +219,9 @@ export const creditsToSatang = (v: unknown, rate: number): number | null => {
   const h = hundredths(v);
   return h === null ? null : h * rate;
 };
+
+/** creditsToSatang, but a field the game left out or blank is unknown (null) rather than zero. */
+const creditsOrNull = (v: unknown, rate: number): number | null => (text(v) === "" ? null : creditsToSatang(v, rate));
 
 /** Satang of website money as the credits the game expects ("10.00" for ฿100 at 10 baht a credit). */
 export function satangToCredits(satang: number, rate: number): string {
@@ -453,9 +461,24 @@ export async function getOrder(product: TransferProduct, orderId: string): Promi
 
 /* ---------- reports (api2) ---------- */
 
-/** Bangkok wall-clock "YYYY-MM-DD HH:mm:ss" of an epoch ms. */
-export function bkkStamp(ms: number): string {
-  return new Date(ms + 7 * 3_600_000).toISOString().replace("T", " ").slice(0, 19);
+/**
+ * The games keep time at UTC+8, an hour ahead of Bangkok: a move the website sent at 14:53:00 is logged
+ * "2026-12-21 15:53:01.077" (Pussy888's UserscoreLog and getOrder, checked 2026-12-23). Their logs are
+ * asked and read on that clock.
+ */
+const GAME_CLOCK = 8 * 3_600_000;
+
+/** The games' wall-clock "YYYY-MM-DD HH:mm:ss" of an epoch ms. */
+export function gameStamp(ms: number): string {
+  return new Date(ms + GAME_CLOCK).toISOString().replace("T", " ").slice(0, 19);
+}
+
+/** "2026-12-21 15:53:01.077" on the games' clock as epoch ms; null when it is not a time. */
+export function gameTime(v: unknown): number | null {
+  const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?/.exec(text(v));
+  if (!m) return null;
+  const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]), Number((m[7] ?? "0").padEnd(3, "0")));
+  return Number.isFinite(ms) ? ms - GAME_CLOCK : null;
 }
 
 export interface PlayerDay {
@@ -496,7 +519,8 @@ export async function playerTotals(product: TransferProduct, fromDay: string, to
 }
 
 export interface GameLogRow {
-  at: string;
+  /** when the round was played, epoch ms; null when the game sent no time */
+  at: number | null;
   game: string;
   /** satang */
   bet: number;
@@ -506,7 +530,12 @@ export interface GameLogRow {
   after: number | null;
 }
 
-/** A player's game rounds between two times (the game may answer "try later" while it builds them). */
+/**
+ * A player's game rounds between two times, a page at a time, with the period's bets and wins (satang).
+ * The game may answer "try later" while it builds them: `busy`, not an error. Nobody had played on this
+ * site's accounts when this was written, so a round's field names are the ones other integrations use;
+ * the answer around them ({"bet","win","total","msg":"no log",…}) is Pussy888's own (2026-12-23).
+ */
 export async function gameLog(
   product: TransferProduct,
   username: string,
@@ -514,27 +543,85 @@ export async function gameLog(
   to: number,
   page = 1,
   pageSize = 50,
-): Promise<{ rows: GameLogRow[]; total: number; busy: boolean }> {
+): Promise<{ rows: GameLogRow[]; total: number; bet: number; win: number; busy: boolean }> {
   const rate = bahtPerCredit(product);
   const a = await call(
     product,
     "api2",
     "ashx/GameLog.ashx",
-    { userName: username, sDate: bkkStamp(from), eDate: bkkStamp(to), pageIndex: page, pageSize: Math.min(Math.max(pageSize, 1), 1000) },
+    { userName: username, sDate: gameStamp(from), eDate: gameStamp(to), pageIndex: page, pageSize: Math.min(Math.max(pageSize, 1), 1000) },
     username,
   );
-  failIfNot(a, "GameLog");
   const rows = Array.isArray(a.results) ? (a.results as Answer[]) : [];
+  if (/try later/i.test(text(a.msg)) && rows.length === 0) return { busy: true, total: 0, bet: 0, win: 0, rows: [] };
+  failIfNot(a, "GameLog");
   return {
-    busy: /try later/i.test(text(a.msg)) && rows.length === 0,
+    busy: false,
     total: Number(a.total ?? rows.length) || 0,
+    bet: creditsToSatang(a.bet, rate) ?? 0,
+    win: creditsToSatang(a.win, rate) ?? 0,
     rows: rows.map((r) => ({
-      at: text(r.CreateTime ?? r.createtime ?? r.time ?? r.EndTime),
+      at: gameTime(r.CreateTime ?? r.createtime ?? r.time ?? r.EndTime),
       game: text(r.GameName ?? r.gamename ?? r.GameID ?? r.gameid),
       bet: creditsToSatang(r.bet ?? r.Bet ?? r.press, rate) ?? 0,
       win: creditsToSatang(r.Win ?? r.win, rate) ?? 0,
-      before: creditsToSatang(r.BeginBlance ?? r.BeginBalance ?? r.beforeScore, rate),
-      after: creditsToSatang(r.EndBlance ?? r.EndBalance ?? r.afterScore, rate),
+      before: creditsOrNull(r.BeginBlance ?? r.BeginBalance ?? r.beforeScore, rate),
+      after: creditsOrNull(r.EndBlance ?? r.EndBalance ?? r.afterScore, rate),
     })),
+  };
+}
+
+export interface ScoreLogRow {
+  /** the game's number for the line (Index_NO) */
+  id: string;
+  /** when the game applied it, epoch ms; null when it sent no time */
+  at: number | null;
+  /** satang of website money, signed: positive into the game */
+  amount: number;
+  /** the player's credit before and after it, satang (before is after less the amount: the game sends only after) */
+  before: number | null;
+  after: number | null;
+  /** the order id it was sent under: the website's own for the moves it made */
+  orderId: string;
+  /** the account that moved it: this site's agent or action user for the website's moves */
+  by: string;
+  ip: string;
+}
+
+/**
+ * Every move of credit on a player between two times, newest first, a page at a time (the game picks
+ * the page's size; `total` counts them all). Pussy888's lines, as it sent them on 2026-12-23:
+ * {"Account","ActionIP","Action_Type":0,"AfterNum":"0","C_DateTime":"2026-12-21 15:53:01.077",
+ * "Index_NO":2857807,"OrderId","Rownum":1,"ScoreNum":"-1","UserName"}.
+ */
+export async function scoreLog(
+  product: TransferProduct,
+  username: string,
+  from: number,
+  to: number,
+  page = 1,
+): Promise<{ rows: ScoreLogRow[]; total: number }> {
+  const rate = bahtPerCredit(product);
+  const a = failIfNot(
+    await call(product, "api2", "ashx/UserscoreLog.ashx", { userName: username, sDate: gameStamp(from), eDate: gameStamp(to), pageIndex: page }, username),
+    "UserscoreLog",
+  );
+  const rows = Array.isArray(a.results) ? (a.results as Answer[]) : [];
+  return {
+    total: Number(a.total ?? rows.length) || 0,
+    rows: rows.map((r) => {
+      const amount = creditsToSatang(r.ScoreNum, rate) ?? 0;
+      const after = creditsOrNull(r.AfterNum, rate);
+      return {
+        id: text(r.Index_NO),
+        at: gameTime(r.C_DateTime),
+        amount,
+        before: after === null ? null : after - amount,
+        after,
+        orderId: text(r.OrderId),
+        by: text(r.Account),
+        ip: text(r.ActionIP ?? r.ActionIp),
+      };
+    }),
   };
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useConfirm } from "@/components/admin/confirm";
 import { useRun } from "@/components/admin/forms";
+import { TransferAuditButton } from "@/components/admin/transfer-audit";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { CopyButton } from "@/components/ui/action-button";
 import { Button } from "@/components/ui/button";
@@ -403,6 +404,16 @@ export function MemberTransferCard({
               )}
             </div>
           </dl>
+
+          {/* What the game itself recorded: for every staff member who sees the member, a closed account too. */}
+          {product.configured &&
+            (product.reports ? (
+              <div>
+                <TransferAuditButton userId={userId} product={id} name={name} username={account.username} />
+              </div>
+            ) : (
+              <p className="text-xs text-ink-3">{fmt(tm.check.noReports, { game: name })}</p>
+            ))}
 
           {canGame && !closed && (
             <div className="flex flex-wrap items-center gap-2">

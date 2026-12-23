@@ -488,6 +488,9 @@ export const errors: typeof th = {
     shownOff: "{game} is hidden from the website. Members with credit left in it can still move it out.",
     saved: "{game} settings saved. The website updates right away.",
     lowCredit: "The alert level must be whole baht, from 0 to ฿{max}",
+    noReports: "{game} has no reports through its API, so a member's play and credit moves can't be read",
+    logFailed: "Couldn't read from {game}. Please try again.",
+    logPeriod: "Pick the dates in order, at most {n} days and not after today",
   },
   tournament: {
     early: "A week can be settled 6 hours after it ends, once its last day's bets have settled",

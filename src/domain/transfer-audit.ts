@@ -1,0 +1,117 @@
+import { addDays, dayKey, dayStartMs } from "@/core/rules/time";
+
+/**
+ * Checking a member on Pussy888 / 918Kiss from the game's own logs (the member page's "check" window):
+ * the game's record of every move of credit on the member's account, set against the website's own
+ * moves (transfer_moves) by order id. Pure; the logs are read in server/services/transfer-logs.ts.
+ *
+ * What staff are told about:
+ *  - outside: the game moved credit under an order the website never made (the agent's back office,
+ *    or anything else holding the agent's keys);
+ *  - returned / failed: the game applied a move the website gave up on. In and returned: the member has
+ *    the credit and got the money back too. Out and failed: the credit left the game, the main balance
+ *    never got it;
+ *  - open: the game applied it, the website is still waiting for the answer;
+ *  - amount: the game moved another amount than the website asked;
+ *  - missing: the website calls a move done, the game has no record of it.
+ */
+
+export type SiteMoveStatus = "pending" | "done" | "failed" | "unknown" | "returned";
+
+/** A line of the game's credit log (satang of website money, signed: positive into the game). */
+export interface GameMoveLine {
+  id: string;
+  at: number | null;
+  amount: number;
+  before: number | null;
+  after: number | null;
+  orderId: string;
+  /** the account that moved it; null when it is this site's own (its agent or action user, never shown) */
+  by: string | null;
+  ip: string;
+}
+
+/** One of the website's own moves for the member on that game. */
+export interface SiteMove {
+  id: number;
+  orderId: string;
+  amount: number;
+  status: SiteMoveStatus;
+  reason: "member" | "staff" | "close";
+  /** the staff member who moved it */
+  staff: string | null;
+  createdAt: number;
+}
+
+export type MoveProblem = "returned" | "failed" | "open" | "amount";
+
+export type CheckedLine = GameMoveLine & ({ site: SiteMove; problem: MoveProblem | null } | { site: null; problem: "outside" });
+
+export interface MoveCheck {
+  /** the game's lines in its order, each with the website's move under the same order id */
+  lines: CheckedLine[];
+  /** the website's done moves of the period the game does not list */
+  missing: SiteMove[];
+  /** lines with a problem, and missing moves */
+  flagged: number;
+  /** money in and out of the game, satang: by the game's log, and by the website's done moves it covers */
+  totals: { game: { into: number; out: number }; site: { into: number; out: number } };
+}
+
+/**
+ * A move made this near the period's end may be logged by the game after it: it is not called missing.
+ * The game logs a move within a second of the website sending it.
+ */
+export const EDGE_MS = 60_000;
+
+function problemOf(line: GameMoveLine, move: SiteMove): MoveProblem | null {
+  if (move.status === "returned") return "returned";
+  if (move.status === "failed") return "failed";
+  if (move.status === "pending" || move.status === "unknown") return "open";
+  return move.amount === line.amount ? null : "amount";
+}
+
+/**
+ * The game's credit log for a period set against the website's moves: `site` holds the member's moves on
+ * that game made in the period and any whose order id the log names. `complete` is false when only part of
+ * the log could be read; nothing is then called missing.
+ */
+export function checkMoves(lines: GameMoveLine[], site: SiteMove[], period: { from: number; to: number }, complete: boolean): MoveCheck {
+  const byOrder = new Map(site.map((m) => [m.orderId.toLowerCase(), m]));
+  const seen = new Set<number>();
+  const checked: CheckedLine[] = lines.map((line) => {
+    const move = line.orderId ? byOrder.get(line.orderId.toLowerCase()) : undefined;
+    if (!move) return { ...line, site: null, problem: "outside" };
+    seen.add(move.id);
+    return { ...line, site: move, problem: problemOf(line, move) };
+  });
+  const missing = complete ? site.filter((m) => m.status === "done" && !seen.has(m.id) && m.createdAt >= period.from && m.createdAt < period.to - EDGE_MS) : [];
+  const totals = { game: { into: 0, out: 0 }, site: { into: 0, out: 0 } };
+  const count = (side: { into: number; out: number }, amount: number) => {
+    if (amount > 0) side.into += amount;
+    else side.out -= amount;
+  };
+  for (const line of checked) {
+    count(totals.game, line.amount);
+    if (line.site?.status === "done") count(totals.site, line.site.amount);
+  }
+  for (const m of missing) count(totals.site, m.amount);
+  return { lines: checked, missing, flagged: checked.filter((l) => l.problem !== null).length + missing.length, totals };
+}
+
+/** The longest period checked at once, in days. */
+export const LOG_MAX_DAYS = 31;
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const realDay = (v: unknown): v is string => typeof v === "string" && DAY_RE.test(v) && addDays(v, 0) === v;
+
+/**
+ * The days staff picked ("YYYY-MM-DD", Bangkok) as times: the first day's start to the end of the last,
+ * or to now when the last is today. Null unless both are real days, in order, not after today, and at most
+ * LOG_MAX_DAYS days together.
+ */
+export function logPeriod(from: unknown, to: unknown, now: number): { from: number; to: number } | null {
+  if (!realDay(from) || !realDay(to) || from > to || to > dayKey(now)) return null;
+  if (addDays(from, LOG_MAX_DAYS - 1) < to) return null;
+  return { from: dayStartMs(from), to: Math.min(dayStartMs(addDays(to, 1)), now) };
+}

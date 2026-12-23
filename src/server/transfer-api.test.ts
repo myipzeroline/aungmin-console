@@ -8,6 +8,7 @@ import {
   movable,
   newOrderId,
   playerDays,
+  reportsReady,
   satangToCredits,
   scoreLog,
   setScore,
@@ -64,19 +65,20 @@ describe("the transfer games' API basics", () => {
     expect(Math.abs(parseInt(ids[0].slice(0, 12), 16) - Date.now())).toBeLessThan(60_000);
   });
 
-  test("Pussy888 reads PUSSY888_*; the addresses default to the documented hosts", () => {
+  test("Pussy888 reads PUSSY888_*; its API address defaults to the documented host, its report address is the environment's alone", () => {
     expect(transferConfig("pussy888", {})).toBeNull();
     expect(transferConfig("pussy888", PUSSY)).toMatchObject({
       agent: "agent01",
       actionUser: "agent01",
       apiUrl: "http://api.pussy888.com/",
-      api2Url: "http://api2.pussy888.com/",
+      api2Url: null,
       bahtPerCredit: 10,
     });
     expect(transferConfig("pussy888", { ...PUSSY, PUSSY888_API_URL: "https://x.test" })?.apiUrl).toBe("https://x.test/");
+    expect(transferConfig("pussy888", { ...PUSSY, PUSSY888_API2_URL: "http://api2.pussy888.com" })?.api2Url).toBe("http://api2.pussy888.com/");
   });
 
-  test("918Kiss reads the names its agent's papers use; its reports default to its second address, port 9919", () => {
+  test("918Kiss reads the names its agent's papers use; its report address is the environment's alone", () => {
     expect(transferConfig("kiss918", {})).toBeNull();
     expect(transferConfig("kiss918", KISS)).toEqual({
       apiUrl: "http://api.918kiss.com:9991/",
@@ -91,8 +93,11 @@ describe("the transfer games' API basics", () => {
     expect(transferConfig("kiss918", { KISS918_AGENT: "a", KISS918_AUTHCODE: "b", KISS918_SECRET_KEY: "c" })).toMatchObject({
       agent: "a",
       apiUrl: "http://api.918kiss.com:9991/",
-      api2Url: "http://api.918kiss.com:9919/",
+      api2Url: null,
     });
+    expect(transferConfig("kiss918", { ...KISS, "918_API2_URL": "", KISS918_API2_URL: "http://api.918kiss.com:9919" })?.api2Url).toBe(
+      "http://api.918kiss.com:9919/",
+    );
     // The products never read each other's keys.
     expect(transferConfig("kiss918", PUSSY)).toBeNull();
     expect(transferConfig("pussy888", KISS)).toBeNull();
@@ -112,7 +117,8 @@ describe("the transfer games' API calls", () => {
   let restore: () => void;
 
   beforeEach(() => {
-    for (const [k, v] of Object.entries({ ...PUSSY, ...KISS })) vi.stubEnv(k, v);
+    // A server with both products set up, each with its report address.
+    for (const [k, v] of Object.entries({ ...PUSSY, PUSSY888_API2_URL: "http://api2.pussy888.com/", ...KISS })) vi.stubEnv(k, v);
     calls = [];
     restore = setTransferTransport(async (url, body) => {
       calls.push({ url, body });
@@ -414,11 +420,11 @@ describe("the transfer games' API calls", () => {
   });
 });
 
-test("918Kiss's order lookups and reports go to its second address (port 9919), its accounts and credit to the first", async () => {
+test("918Kiss's order lookups and reports go to its second address (918_API2_URL, port 9919), its accounts and credit to the first", async () => {
   vi.stubEnv("918KISS_AGENT", "kissagent");
   vi.stubEnv("918KISS_AUTHCODE", "KISSAUTH01");
   vi.stubEnv("918KISS_SECRET_KEY", "KISSSECRET01");
-  vi.stubEnv("918_API2_URL", "");
+  vi.stubEnv("918_API2_URL", "http://api.918kiss.com:9919");
   const calls: string[] = [];
   const restore = setTransferTransport(async (url) => {
     calls.push(url);
@@ -433,6 +439,26 @@ test("918Kiss's order lookups and reports go to its second address (port 9919), 
       "http://api.918kiss.com:9919/ashx/AccountReport.ashx",
       "http://api.918kiss.com:9991/ashx/account/setScore.ashx",
     ]);
+  } finally {
+    restore();
+    vi.unstubAllEnvs();
+  }
+});
+
+test("without its report address a game has no reports: an order lookup is refused without asking the game", async () => {
+  vi.stubEnv("918KISS_AGENT", "kissagent");
+  vi.stubEnv("918KISS_AUTHCODE", "KISSAUTH01");
+  vi.stubEnv("918KISS_SECRET_KEY", "KISSSECRET01");
+  vi.stubEnv("918_API2_URL", "");
+  const calls: string[] = [];
+  const restore = setTransferTransport(async (url) => {
+    calls.push(url);
+    return { status: 200, text: "{}" };
+  });
+  try {
+    expect(reportsReady("kiss918")).toBe(false);
+    await expect(getOrder("kiss918", "o1")).rejects.toMatchObject({ kind: "config" });
+    expect(calls).toEqual([]);
   } finally {
     restore();
     vi.unstubAllEnvs();

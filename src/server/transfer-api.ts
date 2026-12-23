@@ -30,7 +30,7 @@ export const PRODUCT_NAME: Readonly<Record<TransferProduct, string>> = { pussy88
 
 export interface TransferConfig {
   apiUrl: string;
-  /** reports and order lookups: Pussy888's api2 host, 918Kiss's port 9919, unless the environment names another */
+  /** reports and order lookups (the environment's PUSSY888_API2_URL / 918_API2_URL); null without one: the product has neither */
   api2Url: string | null;
   /** the agent new players are created under, and whose reports are read */
   agent: string;
@@ -49,10 +49,12 @@ const withSlash = (url: string) => (url.endsWith("/") ? url : `${url}/`);
  * PUSSY888_*; 918Kiss reads the names its agent's papers use (918_API_URL, 918KISS_AGENT, …), or
  * KISS918_* for tools that refuse a name starting with a digit. A wrong credit rate would move ten times
  * too much or too little, so anything but a whole number from 1 to 1000 leaves the product off.
- * 918Kiss has two addresses on one host, which the owner gave on 2026-12-23: http://api.918kiss.com:9991/
- * for accounts and credit, and http://api.918kiss.com:9919/ (port 9919, not 9991) for reports and order
- * lookups. The report paths answer "url error" on 9991, which is why 918Kiss first ran without reports
- * (2026-12-21); on 9919 GameLog, UserscoreLog, AccountReport, AgentTotalReport and getOrder all answer.
+ * The second address, for reports and order lookups, comes from the environment alone (PUSSY888_API2_URL,
+ * 918_API2_URL): without it the product works but has neither. Pussy888's is http://api2.pussy888.com/;
+ * 918Kiss has both on one host, which the owner gave on 2026-12-23: http://api.918kiss.com:9991/ for
+ * accounts and credit, and http://api.918kiss.com:9919/ (port 9919, not 9991) for reports and order lookups.
+ * The report paths answer "url error" on 9991; on 9919 GameLog, UserscoreLog, AccountReport,
+ * AgentTotalReport and getOrder all answer.
  */
 export function transferConfig(product: TransferProduct, env: Record<string, string | undefined> = process.env): TransferConfig | null {
   const pick = (...names: string[]) => names.map((n) => env[n]?.trim()).find((v) => !!v) ?? "";
@@ -64,7 +66,7 @@ export function transferConfig(product: TransferProduct, env: Record<string, str
           secretKey: pick("PUSSY888_SECRET_KEY"),
           actionUser: pick("PUSSY888_ACTION_USER"),
           apiUrl: pick("PUSSY888_API_URL") || "http://api.pussy888.com/",
-          api2Url: pick("PUSSY888_API2_URL") || "http://api2.pussy888.com/",
+          api2Url: pick("PUSSY888_API2_URL"),
           rate: pick("PUSSY888_BAHT_PER_CREDIT") || "10",
         }
       : {
@@ -73,7 +75,7 @@ export function transferConfig(product: TransferProduct, env: Record<string, str
           secretKey: pick("918KISS_SECRET_KEY", "KISS918_SECRET_KEY"),
           actionUser: pick("918KISS_ACTION_USER", "KISS918_ACTION_USER"),
           apiUrl: pick("918_API_URL", "918KISS_API_URL", "KISS918_API_URL") || "http://api.918kiss.com:9991/",
-          api2Url: pick("918_API2_URL", "918KISS_API2_URL", "KISS918_API2_URL") || "http://api.918kiss.com:9919/",
+          api2Url: pick("918_API2_URL", "918KISS_API2_URL", "KISS918_API2_URL"),
           rate: pick("918KISS_BAHT_PER_CREDIT", "KISS918_BAHT_PER_CREDIT") || "10",
         };
   if (!p.agent || !p.authcode || !p.secretKey) return null;

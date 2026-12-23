@@ -7,6 +7,7 @@ import { BrandMark } from "@/components/brand/logo";
 import { ActiveMobileNav, MobileNav } from "@/components/admin/mobile-nav";
 import { ActiveAdminNav, AdminNav, type NavState } from "@/components/admin/nav";
 import { ConfirmProvider } from "@/components/admin/confirm";
+import { LiveCountsProvider } from "@/components/admin/live-counts";
 import { allowedHrefs } from "@/components/admin/nav-items";
 import { ProfileMenu } from "@/components/admin/profile-menu";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
@@ -22,6 +23,7 @@ import { getEmployee, needsTotpSetup } from "@/server/session";
 import { memberSiteUrl } from "@/server/member-site";
 import { StaffAlerts } from "@/components/admin/staff-alerts";
 import { STUCK_AFTER } from "@/server/services/transfer-stats";
+import { pendingCounts } from "@/server/services/finance";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -32,43 +34,29 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * What the frame needs about the signed-in employee: the pages they may open, what waits for them, and the
- * money the waiting deposits will take from the agent. Read once per request: the side menu, the drawer and
- * the header all ask for it.
+ * What the frame needs about the signed-in employee: the pages they may open and what waits for them. Read
+ * once per request: the side menu, the drawer and the header all ask for it.
  */
-const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number } | null> => {
+const panelState = cache(async (): Promise<{ nav: NavState } | null> => {
   const viewer = await getEmployee();
   if (!viewer) return null;
   await io();
   // Until the password is changed (or 2-step sign-in set up, when required) only the security page opens.
   if (viewer.mustChangePassword || (await needsTotpSetup(viewer)))
-    return { nav: { allowed: ["/security"], badges: { deposits: 0, withdrawals: 0, game: 0, transfer: 0 } }, depositSum: 0 };
+    return { nav: { allowed: ["/security"], badges: { deposits: 0, withdrawals: 0, game: 0, transfer: 0 }, at: 0 } };
   const allowed = allowedHrefs((p) => can(viewer, p), viewer.isOwner);
   const wantFinance = can(viewer, "finance.view");
   const wantGame = can(viewer, "games.manage");
-  // The games badge: money a game took back in the last 24 hours without the balance covering it all.
-  const [counts, notices, transfers] = await Promise.all([
-    wantFinance || wantGame
-      ? q1<{ d: number; ds: number | null; w: number; g: number }>(
-          `SELECT
-             ${wantFinance ? "(SELECT COUNT(*) FROM deposits WHERE status = 'pending')" : "0"} AS d,
-             ${wantFinance ? "(SELECT SUM(amount) FROM deposits WHERE status = 'pending')" : "NULL"} AS ds,
-             ${wantFinance ? "(SELECT COUNT(*) FROM withdrawals WHERE status = 'pending')" : "0"} AS w,
-             ${wantGame ? "(SELECT COUNT(*) FROM game_moves WHERE shortfall > 0 AND created_at >= ?)" : "0"} AS g`,
-          ...(wantGame ? [Date.now() - 24 * 60 * 60_000] : []),
-        )
-      : undefined,
-    // Money in from LINE no deposit took waits on the deposits list too (none before its table exists).
-    wantFinance
-      ? tolerateMissingTable(
-          () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM bank_notices WHERE status = 'review' AND deposit_id IS NULL AND kind = 'incoming'"),
-          null,
-        )
-      : null,
+  const at = Date.now();
+  const [finance, games, transfers] = await Promise.all([
+    // Deposits and withdrawals not finished, counted as their lists and the 15-second check count them.
+    wantFinance ? pendingCounts() : null,
+    // The games badge: money a game took back in the last 24 hours without the balance covering it all.
+    wantGame ? q1<{ n: number }>("SELECT COUNT(*) AS n FROM game_moves WHERE shortfall > 0 AND created_at >= ?", at - 24 * 60 * 60_000) : null,
     // Pussy888 / 918Kiss moves the game has not confirmed for 10 minutes: the checks could not settle them.
     wantGame
       ? tolerateMissingTable(
-          () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM transfer_moves WHERE status IN ('pending','unknown') AND created_at < ?", Date.now() - STUCK_AFTER),
+          () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM transfer_moves WHERE status IN ('pending','unknown') AND created_at < ?", at - STUCK_AFTER),
           null,
         )
       : null,
@@ -77,13 +65,13 @@ const panelState = cache(async (): Promise<{ nav: NavState; depositSum: number }
     nav: {
       allowed,
       badges: {
-        deposits: Number(counts?.d ?? 0) + Number(notices?.n ?? 0),
-        withdrawals: Number(counts?.w ?? 0),
-        game: Number(counts?.g ?? 0),
+        deposits: finance?.deposits ?? 0,
+        withdrawals: finance?.withdrawals ?? 0,
+        game: Number(games?.n ?? 0),
         transfer: Number(transfers?.n ?? 0),
       },
+      at,
     },
-    depositSum: Number(counts?.ds ?? 0),
   };
 });
 
@@ -124,6 +112,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]">) 
   return (
     <Provide ns={["admin"]}>
       <ConfirmProvider>
+        <LiveCountsProvider>
         <SessionWatch />
         <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
           <aside className="sticky top-0 hidden h-dvh flex-col bg-side text-white lg:flex">
@@ -174,6 +163,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[lang]">) 
             </main>
           </div>
         </div>
+        </LiveCountsProvider>
       </ConfirmProvider>
     </Provide>
   );

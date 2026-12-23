@@ -47,8 +47,8 @@ export const manual: Manual = {
     intro: "A checklist for your shift: go round it in this order all day.",
     steps: [
       "Open the Overview (the home page): look at “Jobs to do now”.",
-      "Deposits & withdrawals › Deposits, the “To check” tab: check and approve the deposits waiting, and match money in from LINE the system couldn't match by itself to the right deposit, or close it with a reason. The number on the menu is how many are waiting.",
-      "Deposits & withdrawals › Withdrawals, the “To pay” tab: pay or refuse every withdrawal waiting.",
+      "Deposits, the “To check” tab: check and approve the deposits waiting, and match money in from LINE the system couldn't match by itself to the right deposit, or close it with a reason. The number on the menu is how many aren't finished.",
+      "Withdrawals, the “To pay” tab: pay or refuse every withdrawal waiting. The number on the menu is how many aren't finished.",
       "Game providers: look at game amounts not fully taken back (the number on the Game providers menu) and follow up with the member.",
       "Settings › LINE messages: read what customers have sent, then reply in the LINE app.",
       "Before handing over your shift: compare the balances under Site bank accounts with the banking apps. If they don't match, tell your supervisor.",
@@ -113,7 +113,7 @@ export const manual: Manual = {
     },
     {
       id: "money",
-      title: "Deposits & withdrawals",
+      title: "Deposits, withdrawals and finance",
       pages: [
         {
           id: "deposits",
@@ -121,7 +121,7 @@ export const manual: Manual = {
           title: "Deposits",
           what: "Members' deposits on every channel in one table. Each row shows it all: the number, the status and how long it took, the channel and references, the payer, the account the money went into, the amount asked and what really came in, and the times. Money in from LINE that no deposit took is on this page too. QR deposits and deposits matched from LINE are credited by themselves without a check.",
           steps: [
-            "The “To check” tab has the deposits waiting to be checked and the money in from LINE not tied to a deposit yet, whenever they came. The page opens on it while anything waits.",
+            "The “To check” tab has the deposits waiting to be checked and the money in from LINE not tied to a deposit yet, whenever they came. The page opens on it while anything waits. The number on the “Deposits” menu is this tab's count: what is checked, matched or closed no longer counts, and it updates by itself every 15 seconds.",
             "A deposit to check: press “View slip”, then open the banking app and check the money really arrived in the account shown and matches to the satang. If it does, press “Approve”; if you can't find the money or the amount is different, press “Reject” with a reason (the member sees it).",
             "Money in without a deposit: check the amount, the payer and the account it came into. If it is a member's deposit, press “Match to a deposit” and choose it (the one the system thinks it is carries “Most likely”). If it isn't a deposit, or it was sent back, press “Close” with a reason.",
             "Search by deposit number, member name or phone, payer name or amount. A deposit number (pasted whole, with or without hyphens) is found in any period; anything else within the period chosen.",
@@ -140,7 +140,7 @@ export const manual: Manual = {
           title: "Withdrawals",
           what: "Every member's withdrawal: the number, the status, the account to pay, how it was paid (a payment gateway or by hand), the amount asked and what was paid, and the times. Pay or refuse right from the row.",
           steps: [
-            "The “To pay” tab has every withdrawal waiting; the page opens on it while anything waits. Check the name and number of the account to pay, the amount, and the member's history.",
+            "The “To pay” tab has every withdrawal waiting; the page opens on it while anything waits. Check the name and number of the account to pay, the amount, and the member's history. The number on the “Withdrawals” menu is this tab's count, a payout still out at a payment gateway included; paid or refused ones no longer count.",
             "Choose how to pay: the “Send via …” button (followed by the payment gateway's name) sends real money to the member's account at once and can't be undone; or “Pay by hand”: transfer in the banking app, then enter the account you paid from, the reference number from the slip, attach the slip picture, and press “Record as paid”.",
             "If the withdrawal can't be paid (for example the account doesn't match, or you suspect fraud), press “Reject” with a reason. The money goes back into the member's wallet by itself.",
             "Search by withdrawal number, member name or phone, account number, reference or amount.",
@@ -561,7 +561,7 @@ export const manual: Manual = {
       },
       {
         q: "A member sends a reference to check",
-        a: "Open Deposits & withdrawals › “Look up a reference”, paste the whole number and press “Search”: you see whose entry it is, the amount and where it stands. Answer the member from that.",
+        a: "Open Finance › “Look up a reference”, paste the whole number and press “Search”: you see whose entry it is, the amount and where it stands. Answer the member from that.",
       },
       { q: "I can't see some menus", a: "Your role doesn't have the permission yet. Ask the owner or the person who manages staff." },
     ],

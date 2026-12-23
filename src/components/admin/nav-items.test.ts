@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { REPORTS } from "@/domain/reports";
 import type { Permission } from "@/domain/permissions";
-import { allowedHrefs, landingPage, NAV, NAV_ITEMS, sectionBadge, sectionOf, visibleSections } from "./nav-items";
+import { allowedHrefs, landingPage, liveBadges, NAV, NAV_ITEMS, sectionBadge, sectionOf, visibleSections } from "./nav-items";
 
 describe("the back-office menu: main menus with their pages", () => {
-  test("ordered by how often staff need them: dashboard, deposits and withdrawals, members first", () => {
-    expect(NAV.slice(0, 3).map((s) => s.key)).toEqual(["dashboard", "money", "members"]);
+  test("ordered by how often staff need them: dashboard, deposits, withdrawals, the rest of the money, members first", () => {
+    expect(NAV.slice(0, 5).map((s) => s.key)).toEqual(["dashboard", "deposits", "withdrawals", "money", "members"]);
     expect(NAV.slice(-2).map((s) => s.key)).toEqual(["team", "manual"]);
   });
 
@@ -22,15 +22,36 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(hrefs).not.toContain("/news");
   });
 
-  test("deposits and withdrawals: deposits (with money in from LINE), withdrawals, the account statement, and looking up a reference a member sends; the first two with their own count", () => {
+  test("deposits and withdrawals are main menus of their own: one page each, with the count of what is not finished", () => {
+    const deposits = NAV.find((s) => s.key === "deposits")!;
+    const withdrawals = NAV.find((s) => s.key === "withdrawals")!;
+    // Their count shows at 0 too (nothing waiting), unlike the other menus' counts.
+    expect(deposits.items).toEqual([{ href: "/deposits", key: "deposits", need: "finance.view", badge: "deposits", showZero: true }]);
+    expect(withdrawals.items).toEqual([{ href: "/withdrawals", key: "withdrawals", need: "finance.view", badge: "withdrawals", showZero: true }]);
+    expect(NAV_ITEMS.filter((i) => i.showZero).map((i) => i.href)).toEqual(["/deposits", "/withdrawals"]);
+    expect(sectionOf("/deposits")).toBe("deposits");
+    expect(sectionOf("/withdrawals")).toBe("withdrawals");
+    const counts = { deposits: 21, withdrawals: 34, game: 2, transfer: 5 };
+    expect(sectionBadge(deposits, counts)).toBe(21);
+    expect(sectionBadge(withdrawals, counts)).toBe(34);
+  });
+
+  test("the rest of the money: the account statement, and looking up a reference a member sends", () => {
     const money = NAV.find((s) => s.key === "money")!;
     expect(money.items.map((i) => [i.href, i.badge])).toEqual([
-      ["/deposits", "deposits"],
-      ["/withdrawals", "withdrawals"],
       ["/transactions", undefined],
       ["/lookup", undefined],
     ]);
-    expect(sectionOf("/deposits")).toBe("money");
+    expect(sectionOf("/lookup")).toBe("money");
+  });
+
+  test("the menu's counts: the poll's deposits and withdrawals when it read them after the page did, the page's otherwise", () => {
+    const page = { badges: { deposits: 21, withdrawals: 34, game: 2, transfer: 5 }, at: 1_000 };
+    // A colleague finished three deposits and a withdrawal since the page was drawn.
+    expect(liveBadges(page, { deposits: 18, withdrawals: 33, at: 16_000 })).toEqual({ deposits: 18, withdrawals: 33, game: 2, transfer: 5 });
+    // A poll from before the page was drawn again (an approval refreshed it) is old news.
+    expect(liveBadges({ ...page, at: 20_000 }, { deposits: 18, withdrawals: 33, at: 16_000 })).toEqual(page.badges);
+    expect(liveBadges(page, null)).toEqual(page.badges);
   });
 
   test("members: all members, then blocking them", () => {
@@ -110,8 +131,8 @@ describe("the back-office menu: main menus with their pages", () => {
 
   test("a staff member sees only the pages they may open; a main menu with none left is gone", () => {
     const seen = visibleSections(["/", "/members", "/deposits", "/withdrawals"]);
-    expect(seen.map((s) => s.key)).toEqual(["dashboard", "money", "members"]);
-    expect(seen.find((s) => s.key === "money")!.items.map((i) => i.href)).toEqual(["/deposits", "/withdrawals"]);
+    expect(seen.map((s) => s.key)).toEqual(["dashboard", "deposits", "withdrawals", "members"]);
+    expect(visibleSections(["/transactions"]).map((s) => [s.key, s.items.map((i) => i.href)])).toEqual([["money", ["/transactions"]]]);
     expect(visibleSections([])).toEqual([]);
   });
 
@@ -125,8 +146,6 @@ describe("the back-office menu: main menus with their pages", () => {
   });
 
   test("a closed main menu still shows how many items wait inside it", () => {
-    const money = visibleSections(["/deposits", "/withdrawals", "/transactions"]).find((s) => s.key === "money")!;
-    expect(sectionBadge(money, { deposits: 3, withdrawals: 1, game: 2, transfer: 5 })).toBe(4);
     const games = visibleSections(["/games"]).find((s) => s.key === "games")!;
     expect(sectionBadge(games, { deposits: 3, withdrawals: 1, game: 2, transfer: 5 })).toBe(2);
     expect(sectionBadge(games, null)).toBe(0);

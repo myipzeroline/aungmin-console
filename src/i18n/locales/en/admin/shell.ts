@@ -32,7 +32,7 @@ export const shell: typeof th = {
     icon: "Icon",
     empty: "No game providers are on yet.",
   },
-  sections: { dashboard: "Overview", money: "Deposits & withdrawals", members: "Members", reports: "Reports", games: "Game providers", marketing: "Promotions & activities", banking: "Banks & payments", system: "Settings", team: "Staff", manual: "User guide" },
+  sections: { dashboard: "Overview", deposits: "Deposits", withdrawals: "Withdrawals", money: "Finance", members: "Members", reports: "Reports", games: "Game providers", marketing: "Promotions & activities", banking: "Banks & payments", system: "Settings", team: "Staff", manual: "User guide" },
   items: {
     dashboardOverview: "Full overview",
     dashboardBank: "Bank accounts summary",

@@ -15,10 +15,11 @@ import {
 } from "@/domain/money-lists";
 import { requestRef } from "@/domain/reference";
 import { canPayByHand, canRefund, leftToPay, payoutInFlight } from "@/domain/withdrawals";
-import { q, q1, tolerateMissingTable } from "@/server/db";
+import { q, tolerateMissingTable } from "@/server/db";
 import { activeGateways } from "@/server/payments/gateways";
 import { blockedAmong } from "@/server/services/blocklist";
 import { payoutAccounts } from "@/server/services/banks";
+import { depositsWaiting, withdrawalsWaiting } from "@/server/services/finance";
 import { can } from "@/server/services/employee-auth";
 import { payoutGateways } from "@/server/services/payouts";
 import { requireEmployee } from "@/server/session";
@@ -110,14 +111,8 @@ export async function getDepositsPage(params: Params) {
   const viewer = await requireEmployee("finance.view");
   await io();
   const now = Date.now();
-  const [waitingDeposits, waitingNotices] = await Promise.all([
-    q1<{ n: number }>("SELECT COUNT(*) AS n FROM deposits WHERE status = 'pending'"),
-    tolerateMissingTable(
-      () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM bank_notices WHERE status = 'review' AND deposit_id IS NULL AND kind = 'incoming'"),
-      null,
-    ),
-  ]);
-  const toCheck = Number(waitingDeposits?.n ?? 0) + Number(waitingNotices?.n ?? 0);
+  // What waits, counted as the menu counts it.
+  const toCheck = await depositsWaiting();
   const filter = parseMoneyList(params, DEPOSIT_VIEWS, toCheck > 0 ? "review" : "all", now);
   const w = depositWhere(filter);
   const keys = await pageOf(
@@ -335,8 +330,8 @@ export async function getWithdrawalsPage(params: Params) {
   const viewer = await requireEmployee("finance.view");
   await io();
   const now = Date.now();
-  const waiting = await q1<{ n: number }>("SELECT COUNT(*) AS n FROM withdrawals WHERE status = 'pending'");
-  const toPay = Number(waiting?.n ?? 0);
+  // What waits, counted as the menu counts it.
+  const toPay = await withdrawalsWaiting();
   const filter = parseMoneyList(params, WITHDRAWAL_VIEWS, toPay > 0 ? "pending" : "all", now);
   const keys = await pageOf(
     [{ k: "w" as const, sql: "w.id AS id, w.created_at AS at FROM withdrawals w JOIN users u ON u.id = w.user_id", where: withdrawalWhere(filter) }],

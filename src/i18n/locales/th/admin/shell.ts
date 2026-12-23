@@ -31,7 +31,7 @@ export const shell = {
     icon: "ไอคอน",
     empty: "ยังไม่มีค่ายเกมส์ที่เปิดอยู่",
   },
-  sections: { dashboard: "ภาพรวม", money: "ฝาก-ถอน", members: "สมาชิก", reports: "รายงาน", games: "ค่ายเกมส์", marketing: "โปรโมชั่นและกิจกรรม", banking: "ธนาคารและชำระเงิน", system: "ตั้งค่าระบบ", team: "พนักงาน", manual: "คู่มือการใช้งาน" },
+  sections: { dashboard: "ภาพรวม", deposits: "รายการฝาก", withdrawals: "รายการถอน", money: "การเงิน", members: "สมาชิก", reports: "รายงาน", games: "ค่ายเกมส์", marketing: "โปรโมชั่นและกิจกรรม", banking: "ธนาคารและชำระเงิน", system: "ตั้งค่าระบบ", team: "พนักงาน", manual: "คู่มือการใช้งาน" },
   items: {
     dashboardOverview: "ภาพรวมทั้งหมด",
     dashboardBank: "สรุปบัญชีธนาคาร",

@@ -524,11 +524,13 @@ export async function adjustBankAccountAction(id: number, amountBaht: number, re
  * What the back office's alert poller asks every 15 seconds: requests waiting for staff. The poller is
  * only mounted for staff who can open the finance page.
  */
-export async function staffAlertsAction(): Promise<{ ok: true; deposits: number; withdrawals: number } | { ok: false }> {
+/** What waits for finance staff, for the 15-second check: the menu's counts, with the server's time (as the menu's). */
+export async function staffAlertsAction(): Promise<{ ok: true; deposits: number; withdrawals: number; at: number } | { ok: false }> {
   const g = await gate("finance.view");
   if ("refusal" in g) return { ok: false };
+  const at = Date.now();
   const counts = await pendingCounts();
-  return { ok: true, deposits: counts.deposits, withdrawals: counts.withdrawals };
+  return { ok: true, deposits: counts.deposits, withdrawals: counts.withdrawals, at };
 }
 
 /* ---------- bank list ---------- */

@@ -2,7 +2,7 @@ import "server-only";
 import { fmt } from "@/i18n/format";
 import { errorsT } from "@/i18n/server";
 import { formatBaht } from "@/core/rules/money";
-import { json, q, q1, run, tx } from "@/server/db";
+import { json, q, q1, run, tolerateMissingTable, tx } from "@/server/db";
 import { audit } from "./audit";
 import { bankMove, payoutAccounts } from "./banks";
 import { move } from "./wallet";
@@ -363,13 +363,37 @@ export async function rejectWithdrawal(id: number, actorId: number, note: string
   });
 }
 
-/** Requests waiting for staff, and the money the waiting deposits will move into members' games (satang). One query. */
-export async function pendingCounts() {
-  const r = await q1<{ d: number; ds: number | null; w: number }>(
-    `SELECT (SELECT COUNT(*) FROM deposits WHERE status = 'pending') AS d, (SELECT SUM(amount) FROM deposits WHERE status = 'pending') AS ds,
-            (SELECT COUNT(*) FROM withdrawals WHERE status = 'pending') AS w`,
-  );
-  return { deposits: Number(r?.d ?? 0), depositSum: Number(r?.ds ?? 0), withdrawals: Number(r?.w ?? 0) };
+/**
+ * Deposits not finished, as the menu counts them and the deposits list shows them: deposits waiting to be
+ * checked, and money in from LINE that no deposit took yet (to match or to close). Credited, refused and
+ * expired ones are finished; a QR deposit the member has not paid yet (awaiting) gives staff nothing to do.
+ * Simulated members are left out, as the lists leave them out.
+ */
+export async function depositsWaiting(): Promise<number> {
+  const [d, n] = await Promise.all([
+    q1<{ n: number }>("SELECT COUNT(*) AS n FROM deposits d JOIN users u ON u.id = d.user_id WHERE d.status = 'pending' AND u.is_simulated = 0"),
+    // (none before the table of money in from LINE exists)
+    tolerateMissingTable(
+      () => q1<{ n: number }>("SELECT COUNT(*) AS n FROM bank_notices WHERE status = 'review' AND deposit_id IS NULL AND kind = 'incoming'"),
+      null,
+    ),
+  ]);
+  return Number(d?.n ?? 0) + Number(n?.n ?? 0);
+}
+
+/**
+ * Withdrawals not paid: all that are pending, one out at a payment gateway included (it is approved only
+ * once the gateway paid it, and goes back to pending when the payout fails). Simulated members left out.
+ */
+export async function withdrawalsWaiting(): Promise<number> {
+  const r = await q1<{ n: number }>("SELECT COUNT(*) AS n FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE w.status = 'pending' AND u.is_simulated = 0");
+  return Number(r?.n ?? 0);
+}
+
+/** What waits for finance staff: the menu's counts, the 15-second check's, the lists' tabs'. */
+export async function pendingCounts(): Promise<{ deposits: number; withdrawals: number }> {
+  const [deposits, withdrawals] = await Promise.all([depositsWaiting(), withdrawalsWaiting()]);
+  return { deposits, withdrawals };
 }
 
 export async function depositsForUser(userId: number, limit = 20) {

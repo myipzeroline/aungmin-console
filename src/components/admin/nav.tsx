@@ -4,7 +4,8 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { isUnder, sectionBadge, sectionOf, visibleSections, type Badges, type Section, type SectionKey } from "./nav-items";
+import { useLiveCounts } from "./live-counts";
+import { isUnder, liveBadges, sectionBadge, sectionOf, visibleSections, type Badges, type Section, type SectionKey } from "./nav-items";
 import { useI18n } from "@/i18n/client";
 import { stripLocale } from "@/i18n/config";
 import { fmt } from "@/i18n/format";
@@ -14,14 +15,23 @@ export interface NavState {
   /** hrefs this staff member may open */
   allowed: string[];
   badges: Badges;
+  /** when the counts were read, epoch ms: the 15-second check's newer ones replace them */
+  at: number;
 }
 
 const ROW = "flex w-full items-center gap-3 rounded-control px-3 text-sm font-medium transition-colors";
 const IDLE = "text-on-deep-2 hover:bg-white/6 hover:text-white";
 const HERE = "bg-white/12 text-white";
 
-function Count({ n, label }: { n: number; label: string }) {
-  if (!n) return null;
+/** What waits, in gold; a muted 0 for the menus that always show theirs (`showZero`), none for the others. */
+function Count({ n, label, zero = false }: { n: number | null; label: string; zero?: boolean }) {
+  if (n === null) return null;
+  if (n === 0)
+    return zero ? (
+      <span className="tnum rounded-full bg-white/10 px-1.5 text-xs font-semibold text-on-deep-2" aria-label={label}>
+        0
+      </span>
+    ) : null;
   return (
     <span className="tnum rounded-full bg-gold px-1.5 text-xs font-semibold text-ink" aria-label={label}>
       {n}
@@ -47,6 +57,8 @@ export function AdminNav({ pathname: raw, state }: { pathname: string | null; st
     setOpen(current);
   }
   const waiting = (n: number) => fmt(sh.pendingBadge, { n });
+  const live = useLiveCounts();
+  const badges = state ? liveBadges(state, live) : null;
 
   return (
     <nav aria-label={sh.menuLabel} className="flex-1 overflow-y-auto px-3 pt-1 pb-4">
@@ -54,7 +66,7 @@ export function AdminNav({ pathname: raw, state }: { pathname: string | null; st
         {sections.map((s) => (
           <li key={s.key}>
             {s.items.length === 1 ? (
-              <SingleLink section={s} pathname={pathname} label={sh.sections[s.key]} badge={sectionBadge(s, state?.badges ?? null)} badgeLabel={waiting} />
+              <SingleLink section={s} pathname={pathname} label={sh.sections[s.key]} badge={badges ? sectionBadge(s, badges) : null} badgeLabel={waiting} />
             ) : (
               <Group
                 section={s}
@@ -64,7 +76,7 @@ export function AdminNav({ pathname: raw, state }: { pathname: string | null; st
                 onToggle={() => setOpen((o) => (o === s.key ? null : s.key))}
                 label={sh.sections[s.key]}
                 itemLabel={(item) => (item.report ? t.admin.reports.list[item.report].title : sh.items[item.key])}
-                badges={state?.badges ?? null}
+                badges={badges}
                 badgeLabel={waiting}
               />
             )}
@@ -75,7 +87,20 @@ export function AdminNav({ pathname: raw, state }: { pathname: string | null; st
   );
 }
 
-function SingleLink({ section, pathname, label, badge, badgeLabel }: { section: Section; pathname: string | null; label: string; badge: number; badgeLabel: (n: number) => string }) {
+function SingleLink({
+  section,
+  pathname,
+  label,
+  badge,
+  badgeLabel,
+}: {
+  section: Section;
+  pathname: string | null;
+  label: string;
+  /** null until the counts are known (the menu drawn while the page loads) */
+  badge: number | null;
+  badgeLabel: (n: number) => string;
+}) {
   const item = section.items[0];
   const on = pathname !== null && isUnder(pathname, item.href);
   const Icon = section.icon;
@@ -83,7 +108,7 @@ function SingleLink({ section, pathname, label, badge, badgeLabel }: { section: 
     <Link href={item.href} aria-current={on ? "page" : undefined} className={cn(ROW, "h-10", on ? HERE : IDLE)}>
       <Icon className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
       <span className="flex-1 truncate">{label}</span>
-      <Count n={badge} label={badgeLabel(badge)} />
+      <Count n={badge} label={badgeLabel(badge ?? 0)} zero={item.showZero} />
     </Link>
   );
 }

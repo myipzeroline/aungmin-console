@@ -1,6 +1,7 @@
 /** Back-office menu data. Plain module so the server can read it to filter by permission. */
 import {
-  Banknote,
+  BanknoteArrowDown,
+  BanknoteArrowUp,
   BarChart3,
   BookOpen,
   Gamepad2,
@@ -10,6 +11,7 @@ import {
   Settings,
   UserCog,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/domain/permissions";
@@ -56,7 +58,19 @@ type ItemKey =
   | "staff"
   | "audit"
   | "manual";
-export type SectionKey = "dashboard" | "money" | "members" | "reports" | "games" | "marketing" | "banking" | "system" | "team" | "manual";
+export type SectionKey =
+  | "dashboard"
+  | "deposits"
+  | "withdrawals"
+  | "money"
+  | "members"
+  | "reports"
+  | "games"
+  | "marketing"
+  | "banking"
+  | "system"
+  | "team"
+  | "manual";
 /**
  * `also`: other permissions that each open the item on their own; `plus`: permissions it needs on top of
  * `need`. `report`: a report page, labelled with the report's title (admin.reports.list).
@@ -69,15 +83,29 @@ export type Item = {
   plus?: Permission[];
   ownerOnly?: boolean;
   badge?: "deposits" | "withdrawals" | "game" | "transfer";
+  /** the count shows at 0 too, muted: staff see at a glance that nothing waits (deposits and withdrawals) */
+  showZero?: boolean;
   report?: ReportId;
 };
 /** A main menu: its icon, and the pages under it (just one: the main menu is that page's link). */
 export type Section = { key: SectionKey; icon: LucideIcon; items: Item[] };
 /**
- * What waits: deposits to check (with money in from LINE to review), withdrawals to pay, game money not fully
- * taken back, and Pussy888 / 918Kiss moves the game has not confirmed for a while.
+ * What waits: deposits not finished (to check, and money in from LINE no deposit took), withdrawals not paid,
+ * game money not fully taken back, and Pussy888 / 918Kiss moves the game has not confirmed for a while.
+ * Finished, refused and expired ones are never counted (services/finance.ts, pendingCounts).
  */
 export type Badges = { deposits: number; withdrawals: number; game: number; transfer: number };
+
+/** Deposits and withdrawals waiting, as the finance staff's 15-second check last read them (staff-alerts.tsx). */
+export type LiveCounts = { deposits: number; withdrawals: number; at: number };
+
+/**
+ * The menu's counts: the page's, with the deposits and withdrawals of the last check when it read them after
+ * the page did (a colleague finished some since, or new ones came in). `at`: when each was read, epoch ms.
+ */
+export function liveBadges(page: { badges: Badges; at: number }, live: LiveCounts | null): Badges {
+  return live && live.at > page.at ? { ...page.badges, deposits: live.deposits, withdrawals: live.withdrawals } : page.badges;
+}
 
 /**
  * The back-office menu, the pages staff use most first. Labels come from the admin dictionary
@@ -100,13 +128,15 @@ export const NAV: Section[] = [
       { href: "/dashboard/tournament", key: "dashboardTournament", need: "promotions.manage", also: ["reports.view"], plus: ["dashboard.view"] },
     ],
   },
+  // Deposits and withdrawals, a main menu each, with the count of what is not finished: what finance staff
+  // open all day. Deposits come with the money that came in for them (QR, LINE notices) and money in no
+  // deposit took.
+  { key: "deposits", icon: BanknoteArrowDown, items: [{ href: "/deposits", key: "deposits", need: "finance.view", badge: "deposits", showZero: true }] },
+  { key: "withdrawals", icon: BanknoteArrowUp, items: [{ href: "/withdrawals", key: "withdrawals", need: "finance.view", badge: "withdrawals", showZero: true }] },
   {
     key: "money",
-    icon: Banknote,
+    icon: Wallet,
     items: [
-      // Deposits with the money that came in for them (QR, LINE notices) and money in no deposit took
-      { href: "/deposits", key: "deposits", need: "finance.view", badge: "deposits" },
-      { href: "/withdrawals", key: "withdrawals", need: "finance.view", badge: "withdrawals" },
       { href: "/transactions", key: "transactions", need: "finance.view" },
       // Paste a reference a member sends (from the member site's history) to see whose it is and where it stands
       { href: "/lookup", key: "lookup", need: "finance.view" },

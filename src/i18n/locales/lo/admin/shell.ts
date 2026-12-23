@@ -32,7 +32,7 @@ export const shell: typeof th = {
     icon: "Icon",
     empty: "No game providers are on yet.",
   },
-  sections: { dashboard: "ພາບລວມ", money: "ຝາກ-ຖອນ", members: "ສະມາຊິກ", reports: "ລາຍງານ", games: "ຄ່າຍເກມ", marketing: "ໂປຣໂມຊັນ ແລະ ກິດຈະກຳ", banking: "ທະນາຄານ ແລະ ການຊຳລະເງິນ", system: "ຕັ້ງຄ່າລະບົບ", team: "ພະນັກງານ", manual: "ຄູ່ມືການນຳໃຊ້" },
+  sections: { dashboard: "ພາບລວມ", deposits: "ລາຍການຝາກ", withdrawals: "ລາຍການຖອນ", money: "ການເງິນ", members: "ສະມາຊິກ", reports: "ລາຍງານ", games: "ຄ່າຍເກມ", marketing: "ໂປຣໂມຊັນ ແລະ ກິດຈະກຳ", banking: "ທະນາຄານ ແລະ ການຊຳລະເງິນ", system: "ຕັ້ງຄ່າລະບົບ", team: "ພະນັກງານ", manual: "ຄູ່ມືການນຳໃຊ້" },
   items: {
     dashboardOverview: "ພາບລວມທັງໝົດ",
     dashboardBank: "ສະຫຼຸບບັນຊີທະນາຄານ",

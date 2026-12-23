@@ -2,20 +2,24 @@
 import {
   BanknoteArrowDown,
   BanknoteArrowUp,
-  BarChart3,
   BookOpen,
+  ChartLine,
+  Dices,
+  Flag,
   Gamepad2,
   Gift,
+  IdCard,
   Landmark,
   LayoutDashboard,
+  ScanSearch,
   Settings,
+  TicketPercent,
   UserCog,
   Users,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import type { Permission } from "@/domain/permissions";
-import { REPORT_EXTRA, REPORTS, type ReportId } from "@/domain/reports";
+import { REPORT_EXTRA, REPORT_MENUS, type ReportId } from "@/domain/reports";
 import { TRANSFER_REPORT_SLUG } from "@/domain/transfer-games";
 
 type ItemKey =
@@ -62,9 +66,13 @@ export type SectionKey =
   | "dashboard"
   | "deposits"
   | "withdrawals"
-  | "money"
+  | "lookup"
   | "members"
-  | "reports"
+  | "reportsMoney"
+  | "reportsMembers"
+  | "reportsPromo"
+  | "reportsActivity"
+  | "reportsGames"
   | "games"
   | "marketing"
   | "banking"
@@ -107,6 +115,12 @@ export function liveBadges(page: { badges: Badges; at: number }, live: LiveCount
   return live && live.at > page.at ? { ...page.badges, deposits: live.deposits, withdrawals: live.withdrawals } : page.badges;
 }
 
+/** A report's page in a menu: labelled with the report's title (admin.reports.list), with what it needs besides reports.view. */
+function reportItem(id: ReportId): Item {
+  const extra = REPORT_EXTRA[id];
+  return { href: `/reports/${id}`, key: "reports", report: id, need: "reports.view", ...(extra ? { plus: [extra] } : {}) };
+}
+
 /**
  * The back-office menu, the pages staff use most first. Labels come from the admin dictionary
  * (`shell.sections`, `shell.items`). `need: null` items are open to every staff member; `ownerOnly`
@@ -133,15 +147,8 @@ export const NAV: Section[] = [
   // deposit took.
   { key: "deposits", icon: BanknoteArrowDown, items: [{ href: "/deposits", key: "deposits", need: "finance.view", badge: "deposits", showZero: true }] },
   { key: "withdrawals", icon: BanknoteArrowUp, items: [{ href: "/withdrawals", key: "withdrawals", need: "finance.view", badge: "withdrawals", showZero: true }] },
-  {
-    key: "money",
-    icon: Wallet,
-    items: [
-      { href: "/transactions", key: "transactions", need: "finance.view" },
-      // Paste a reference a member sends (from the member site's history) to see whose it is and where it stands
-      { href: "/lookup", key: "lookup", need: "finance.view" },
-    ],
-  },
+  // Paste a reference a member sends (from the member site's history) to see whose it is and where it stands
+  { key: "lookup", icon: ScanSearch, items: [{ href: "/lookup", key: "lookup", need: "finance.view" }] },
   {
     key: "members",
     icon: Users,
@@ -151,19 +158,29 @@ export const NAV: Section[] = [
       { href: "/referrals", key: "referrals", need: "members.view" },
     ],
   },
+  // The reports, in five menus (domain/reports.ts, REPORT_MENUS). Money: every money movement and the members'
+  // wallets first, searchable, for checking; then the money reports.
   {
-    key: "reports",
-    icon: BarChart3,
+    key: "reportsMoney",
+    icon: ChartLine,
     items: [
-      // Every money movement in the system, searchable, for checking
       { href: "/reports/all", key: "allTransactions", need: "reports.view" },
+      { href: "/transactions", key: "transactions", need: "finance.view" },
+      ...REPORT_MENUS.money.map(reportItem),
+    ],
+  },
+  { key: "reportsMembers", icon: IdCard, items: REPORT_MENUS.members.map(reportItem) },
+  { key: "reportsPromo", icon: TicketPercent, items: REPORT_MENUS.promotions.map(reportItem) },
+  // The activities' daily summary, then each activity's own records (the wheel's spins first), to check.
+  { key: "reportsActivity", icon: Flag, items: REPORT_MENUS.activities.map(reportItem) },
+  {
+    key: "reportsGames",
+    icon: Dices,
+    items: [
+      ...REPORT_MENUS.games.map(reportItem),
       // Pussy888 and 918Kiss, a report each (never the two together): money moves, totals, play per day, the CSV
       { href: `/reports/${TRANSFER_REPORT_SLUG.pussy888}`, key: "pussy888Report", need: "reports.view" },
       { href: `/reports/${TRANSFER_REPORT_SLUG.kiss918}`, key: "kiss918Report", need: "reports.view" },
-      ...REPORTS.map((id): Item => {
-        const extra = REPORT_EXTRA[id];
-        return { href: `/reports/${id}`, key: "reports", report: id, need: "reports.view", ...(extra ? { plus: [extra] } : {}) };
-      }),
     ],
   },
   {
@@ -223,6 +240,8 @@ export const NAV: Section[] = [
     items: [
       { href: "/staff", key: "staff", need: "staff.manage" },
       { href: "/audit", key: "audit", need: "audit.view" },
+      // What each staff member did and their sign-ins: the audit log's, as a report
+      ...REPORT_MENUS.team.map(reportItem),
     ],
   },
   // How to use the back office: for every staff member, last

@@ -114,7 +114,7 @@ export const manual: Manual = {
     },
     {
       id: "money",
-      title: "Deposits, withdrawals and finance",
+      title: "Deposits, withdrawals and look-up",
       pages: [
         {
           id: "deposits",
@@ -151,12 +151,6 @@ export const manual: Manual = {
             "If sending through a payment gateway fails, check with the provider that the money hasn't left before you send again or pay by hand, so the member isn't paid twice.",
             "Full account numbers show only to staff who pay withdrawals.",
           ],
-        },
-        {
-          id: "transactions",
-          href: "/transactions",
-          title: "Member wallet movements",
-          what: "Money in and out of every member's wallets, newest first. Filter by date, kind of entry or wallet, or search by entry number, phone or name. Press a reference to see that entry in full.",
         },
         {
           id: "lookup",
@@ -225,17 +219,23 @@ export const manual: Manual = {
           careful: ["The downloaded file holds member details: never pass it outside the team. Every download is recorded."],
         },
         {
+          id: "transactions",
+          href: "/transactions",
+          title: "Member wallet movements",
+          what: "Money in and out of every member's wallets, newest first. Filter by date, kind of entry or wallet, or search by entry number, phone or name. Press a reference to see that entry in full.",
+        },
+        {
           id: "reports-all",
           href: "/reports/daily",
           title: "All reports",
-          what: "Each report has its own page under the Reports menu: Daily profit and loss, Top players, Game bets, New members and first deposits, Deposits and withdrawals, Promotions and vouchers, Point activities, Weekly tournament, Cashback and referrals, Weekly cashback, Staff balance adjustments, and Staff activity.",
+          what: "The reports sit in five menus: Finance reports (All transactions, Member wallet movements, Daily profit and loss, Monthly summary, Promo & reward costs, Deposits and withdrawals, Top 100 depositors, Staff balance adjustments), Member reports (New members and first deposits, Sign-up sources, First-deposit members, Members who never deposited, Turnover still owed, Top players, Member edit history, Failed member sign-ins), Promotion reports (Promotions and vouchers, Promotions claimed, Coupons used, Cashback and referrals, Referral commission paid, Weekly cashback), Activity reports (the Daily activity summary, then each activity's own records to check: Wheel spins, Daily check-ins, Missions done, Point shop trades, VIP level-ups, Welcome rewards, Point movements, Weekly tournament) and Game reports (Game bets, By game provider, the Pussy888 and 918Kiss reports). Staff activity is under the Staff menu.",
           steps: [
-            "Open a report from the menu, then choose the period.",
+            "Open a report from the menu, then choose the period. The monthly summary opens on “This year”; the turnover still owed is as of now, with no period to choose.",
             "Each table has a totals row at the bottom.",
             "Press “Download CSV” to open it in Excel (needs the permission to export reports).",
           ],
           careful: [
-            "The Staff activity report also needs the permission to view the Activity log.",
+            "The Staff activity report also needs the permission to view the Activity log; the member edit history and failed sign-ins need the permission to view members.",
             "Report files hold member details: never pass them outside the team.",
           ],
         },
@@ -274,7 +274,7 @@ export const manual: Manual = {
             "Each member's page has a Pussy888 / 918Kiss box: “Open an account for the member”, “Show password”, “New password”, “Lock account”, or move money for the member with a reason and press “Move money”.",
             "Check a member against the game's own records: in the game's box on the member's page press “Check play” and pick the days (31 at most). “Play” lists every round with its bet, what it won and the credit before and after; “Credit in and out” lists every move the game recorded, matched with the website's money moves by order number.",
             "Set each game's “Alert when the agent credit is below”: the dashboard turns it red and an alert goes to Telegram (when Telegram is set up), as it does for moves the game hasn't confirmed for over 10 minutes",
-            "Each game has its own report of money moves and play per day, under Reports › “Pussy888 report” and “918Kiss report”, with search, filters and download",
+            "Each game has its own report of money moves and play per day, under Game reports › “Pussy888 report” and “918Kiss report”, with search, filters and download",
           ],
           careful: [
             "Members withdraw from the main wallet only: credit in a game must be moved out first, and a member can't be closed while they still have credit in a game.",
@@ -562,7 +562,7 @@ export const manual: Manual = {
       },
       {
         q: "A member sends a reference to check",
-        a: "Open Finance › “Look up a reference”, paste the whole number and press “Search”: you see whose entry it is, the amount and where it stands. Answer the member from that.",
+        a: "Open “Look up a reference”, paste the whole number and press “Search”: you see whose entry it is, the amount and where it stands. Answer the member from that.",
       },
       { q: "I can't see some menus", a: "Your role doesn't have the permission yet. Ask the owner or the person who manages staff." },
     ],

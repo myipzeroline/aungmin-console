@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { serverI18n } from "@/i18n/server";
 import { toCsv } from "@/server/csv";
-import { isReportId } from "@/domain/reports";
+import { isReportId, REPORT_EXTRA } from "@/domain/reports";
 import { getReport } from "@/server/data/reports";
 import { audit } from "@/server/services/audit";
 import { can } from "@/server/services/employee-auth";
@@ -18,7 +18,9 @@ export async function GET(request: Request, { params }: RouteContext<"/[lang]/re
   if (!viewer) return new Response("Forbidden", { status: 403 });
   const { report } = await params;
   if (!isReportId(report)) return new Response("Not found", { status: 404 });
-  if (report === "staff" && !can(viewer, "audit.view")) return new Response("Forbidden", { status: 403 });
+  // What a report needs besides exporting (the audit log for who did what, the members' pages for what they changed).
+  const extra = REPORT_EXTRA[report];
+  if (extra && !can(viewer, extra)) return new Response("Forbidden", { status: 403 });
   const url = new URL(request.url);
   const input = {
     period: url.searchParams.get("period") ?? undefined,

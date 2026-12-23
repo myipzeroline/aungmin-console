@@ -1,7 +1,7 @@
 import { BKK_OFFSET_MS, DAY, HOUR, addDays, bkkParts, dayKey, dayStartMs, parseDayKey } from "@/core/rules/time";
 
 /** Date ranges for the dashboard and reports, always in Bangkok calendar days. */
-export const PERIODS = [{ id: "today" }, { id: "yesterday" }, { id: "7d" }, { id: "30d" }, { id: "month" }, { id: "lastmonth" }] as const;
+export const PERIODS = [{ id: "today" }, { id: "yesterday" }, { id: "7d" }, { id: "30d" }, { id: "month" }, { id: "lastmonth" }, { id: "year" }] as const;
 
 export type PeriodId = (typeof PERIODS)[number]["id"];
 
@@ -35,7 +35,12 @@ function make(from: string, to: string, period: DateRange["period"]): DateRange 
   return { from, to, startMs, endMs, days, bucket: days <= 1 ? "hour" : "day", period };
 }
 
-export function resolveRange(input: { period?: string; from?: string; to?: string }, now: number): DateRange | null {
+/**
+ * The range asked for: a custom one (from–to), or a preset. `opening`: the preset to use when neither was
+ * picked (a report that opens on a period of its own, such as the monthly summary on this year); today
+ * otherwise.
+ */
+export function resolveRange(input: { period?: string; from?: string; to?: string }, now: number, opening?: PeriodId): DateRange | null {
   if (input.from !== undefined || input.to !== undefined) {
     if (!validKey(input.from) || !validKey(input.to) || input.from > input.to) return null;
     const r = make(input.from, input.to, "custom");
@@ -43,7 +48,7 @@ export function resolveRange(input: { period?: string; from?: string; to?: strin
   }
   const today = dayKey(now);
   const p = bkkParts(now);
-  switch (input.period) {
+  switch (input.period ?? opening) {
     case "yesterday":
       return make(addDays(today, -1), addDays(today, -1), "yesterday");
     case "7d":
@@ -58,6 +63,8 @@ export function resolveRange(input: { period?: string; from?: string; to?: strin
       const { y, m } = parseDayKey(lastDay);
       return make(`${y}-${String(m).padStart(2, "0")}-01`, lastDay, "lastmonth");
     }
+    case "year":
+      return make(`${p.y}-01-01`, today, "year");
     default:
       return make(today, today, "today");
   }

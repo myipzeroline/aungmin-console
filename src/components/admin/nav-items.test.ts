@@ -1,11 +1,22 @@
 import { describe, expect, test } from "vitest";
-import { REPORTS } from "@/domain/reports";
+import { REPORT_MENUS } from "@/domain/reports";
 import type { Permission } from "@/domain/permissions";
 import { allowedHrefs, landingPage, liveBadges, NAV, NAV_ITEMS, sectionBadge, sectionOf, visibleSections } from "./nav-items";
 
 describe("the back-office menu: main menus with their pages", () => {
-  test("ordered by how often staff need them: dashboard, deposits, withdrawals, the rest of the money, members first", () => {
-    expect(NAV.slice(0, 5).map((s) => s.key)).toEqual(["dashboard", "deposits", "withdrawals", "money", "members"]);
+  test("ordered by how often staff need them: dashboard, deposits, withdrawals, looking up a reference, members first, then the reports", () => {
+    expect(NAV.slice(0, 10).map((s) => s.key)).toEqual([
+      "dashboard",
+      "deposits",
+      "withdrawals",
+      "lookup",
+      "members",
+      "reportsMoney",
+      "reportsMembers",
+      "reportsPromo",
+      "reportsActivity",
+      "reportsGames",
+    ]);
     expect(NAV.slice(-2).map((s) => s.key)).toEqual(["team", "manual"]);
   });
 
@@ -36,13 +47,9 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(sectionBadge(withdrawals, counts)).toBe(34);
   });
 
-  test("the rest of the money: the account statement, and looking up a reference a member sends", () => {
-    const money = NAV.find((s) => s.key === "money")!;
-    expect(money.items.map((i) => [i.href, i.badge])).toEqual([
-      ["/transactions", undefined],
-      ["/lookup", undefined],
-    ]);
-    expect(sectionOf("/lookup")).toBe("money");
+  test("looking up a reference a member sends: a main menu of its own, beside deposits and withdrawals", () => {
+    expect(NAV.find((s) => s.key === "lookup")!.items).toEqual([{ href: "/lookup", key: "lookup", need: "finance.view" }]);
+    expect(sectionOf("/lookup")).toBe("lookup");
   });
 
   test("the menu's counts: the poll's deposits and withdrawals when it read them after the page did, the page's otherwise", () => {
@@ -104,16 +111,25 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(visibleSections(allowedHrefs(only("dashboard.view"), false))[0].items.map((i) => i.href)).toEqual(["/", "/dashboard/bank"]);
   });
 
-  test("reports: every money movement first, a report for each of Pussy888 and 918Kiss, then every report as its own page, in the reports' order, named by its title", () => {
-    const reports = NAV.find((s) => s.key === "reports")!;
-    expect(reports.items[0]).toMatchObject({ href: "/reports/all", key: "allTransactions", need: "reports.view" });
-    expect(reports.items.slice(1, 3).map((i) => [i.href, i.key, i.need])).toEqual([
-      ["/reports/pussy888", "pussy888Report", "reports.view"],
-      ["/reports/918kiss", "kiss918Report", "reports.view"],
-    ]);
-    expect(reports.items.slice(3).map((i) => i.href)).toEqual(REPORTS.map((id) => `/reports/${id}`));
-    expect(reports.items.slice(3).map((i) => i.report)).toEqual([...REPORTS]);
-    expect(sectionOf("/reports/staff")).toBe("reports");
+  test("the reports in five menus: money, members, promotions, activities, games; who did what with the audit log", () => {
+    const hrefs = (key: string) => NAV.find((s) => s.key === key)!.items.map((i) => i.href);
+    const pages = (ids: readonly string[]) => ids.map((id) => `/reports/${id}`);
+    // Money: every movement and the members' wallets first, then the money reports.
+    expect(hrefs("reportsMoney")).toEqual(["/reports/all", "/transactions", ...pages(REPORT_MENUS.money)]);
+    expect(hrefs("reportsMembers")).toEqual(pages(REPORT_MENUS.members));
+    expect(hrefs("reportsPromo")).toEqual(pages(REPORT_MENUS.promotions));
+    // Activities: the daily summary, then each activity's own records (the wheel's spins first), to check.
+    expect(hrefs("reportsActivity")).toEqual(pages(REPORT_MENUS.activities));
+    expect(sectionOf("/reports/wheel")).toBe("reportsActivity");
+    // Games: the AMB reports, then a report for each of Pussy888 and 918Kiss.
+    expect(hrefs("reportsGames")).toEqual([...pages(REPORT_MENUS.games), "/reports/pussy888", "/reports/918kiss"]);
+    expect(hrefs("team")).toEqual(["/staff", "/audit", "/reports/staff"]);
+    // A report page is named by its report's title, and opens with reports.view.
+    expect(NAV_ITEMS.find((i) => i.href === "/reports/monthly")).toMatchObject({ key: "reports", report: "monthly", need: "reports.view" });
+    expect(sectionOf("/reports/daily")).toBe("reportsMoney");
+    expect(sectionOf("/reports/signins")).toBe("reportsMembers");
+    expect(sectionOf("/reports/918kiss")).toBe("reportsGames");
+    expect(sectionOf("/reports/staff")).toBe("team");
   });
 
   test("the pages a staff member may open follow their permissions", () => {
@@ -124,6 +140,9 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(reportsOnly).not.toContain("/reports/staff");
     expect(allowedHrefs(only("reports.view", "audit.view"), false)).toContain("/reports/staff");
     expect(allowedHrefs(only("audit.view"), false).filter((h) => h.startsWith("/reports"))).toEqual([]);
+    // what members changed and how they signed in: the members' pages too
+    expect(reportsOnly).not.toContain("/reports/memberedits");
+    expect(allowedHrefs(only("reports.view", "members.view"), false)).toEqual(expect.arrayContaining(["/reports/memberedits", "/reports/signins"]));
     // owner-only pages
     expect(allowedHrefs(() => true, false)).not.toContain("/line");
     expect(allowedHrefs(() => true, true)).toContain("/line");
@@ -132,7 +151,7 @@ describe("the back-office menu: main menus with their pages", () => {
   test("a staff member sees only the pages they may open; a main menu with none left is gone", () => {
     const seen = visibleSections(["/", "/members", "/deposits", "/withdrawals"]);
     expect(seen.map((s) => s.key)).toEqual(["dashboard", "deposits", "withdrawals", "members"]);
-    expect(visibleSections(["/transactions"]).map((s) => [s.key, s.items.map((i) => i.href)])).toEqual([["money", ["/transactions"]]]);
+    expect(visibleSections(["/transactions"]).map((s) => [s.key, s.items.map((i) => i.href)])).toEqual([["reportsMoney", ["/transactions"]]]);
     expect(visibleSections([])).toEqual([]);
   });
 
@@ -140,7 +159,7 @@ describe("the back-office menu: main menus with their pages", () => {
     expect(sectionOf("/")).toBe("dashboard");
     expect(sectionOf("/members/12")).toBe("members");
     expect(sectionOf("/blocklist")).toBe("members");
-    expect(sectionOf("/reports/daily")).toBe("reports");
+    expect(sectionOf("/reports/daily")).toBe("reportsMoney");
     expect(sectionOf("/profile")).toBeNull();
     expect(sectionOf(null)).toBeNull();
   });

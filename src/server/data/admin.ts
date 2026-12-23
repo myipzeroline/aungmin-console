@@ -3,7 +3,7 @@ import "server-only";
 // so the admin layout gate alone does not stop a page from reading admin data.
 import { io } from "next/cache";
 import { ageOn, isBirthdayScope } from "@/domain/promo-rules";
-import { bankList, maskAccount, maskPhone } from "@/domain/banks";
+import { bankList } from "@/domain/banks";
 import { tickerNotes } from "@/domain/ticker";
 import { readLoginPopup } from "@/domain/login-popup";
 import { PROVIDER_IDS, providerOf } from "@/server/payments/providers";
@@ -11,7 +11,7 @@ import { memberSearchWhere, type MemberListView, type MemberSort } from "@/domai
 import { MEMBER_EDIT_ACTIONS, memberEditOf } from "@/domain/member-edits";
 import { addDays, dayKey, dayStartMs } from "@/core/rules/time";
 import { json, q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
-import { can, type Employee } from "@/server/services/employee-auth";
+import { can } from "@/server/services/employee-auth";
 import { listBanners } from "@/server/services/banners";
 import { pointsOf } from "@/server/services/points";
 import { blockedAmong, blocksFor, listBlocks, othersBlocked, type BlockRow } from "@/server/services/blocklist";
@@ -41,14 +41,10 @@ const smsConfigured = () => {
   return p === "log" && process.env.NODE_ENV !== "production";
 };
 
-/** Phone and bank numbers in full only for staff allowed to contact members or pay them. */
-export const contactView = (viewer: Employee) => {
-  const full = can(viewer, "members.contact");
-  return {
-    phone: (p: string | null) => (full ? p : p ? maskPhone(p) : null),
-    account: (a: string | null) => (full ? a : a ? maskAccount(a) : null),
-  };
-};
+// Phone and bank numbers as this viewer may see them: in a module of its own, so the reports' builders can use it
+// without this one's sessions and requests.
+import { contactView } from "@/server/contact-view";
+export { contactView };
 
 /** The order of the member list; the id breaks ties so a member never shows on two pages. */
 const MEMBER_ORDER: Record<MemberSort, string> = {

@@ -13,7 +13,30 @@ import { fmt, formatDayMonth, formatNumber } from "@/i18n/format";
 import { serverI18n } from "@/i18n/server";
 import { requireEmployee } from "@/server/session";
 import { requestRef } from "@/domain/reference";
-import { REPORT_EXTRA, type ReportId } from "@/domain/reports";
+import { NOW_REPORTS, OPENING_PERIOD, REPORT_EXTRA, type ReportId } from "@/domain/reports";
+import {
+  checkins,
+  commissions,
+  expenses,
+  firstDeposits,
+  levelUps,
+  memberEdits,
+  missions,
+  monthly,
+  noDeposit,
+  points,
+  promoClaims,
+  providers,
+  redemptions,
+  signIns,
+  sources,
+  topMoney,
+  turnover,
+  vouchers,
+  welcome,
+  wheel,
+} from "./reports-more";
+import { getSettings } from "@/server/services/settings";
 import { ambPrefix } from "@/server/amb";
 import { ambUsername, productName } from "@/domain/game-products";
 import { addDays, dayStartMs } from "@/core/rules/time";
@@ -568,7 +591,10 @@ export async function getReport(id: ReportId, input: { period?: string; from?: s
   if (extra) await requireEmployee(extra);
   await io();
   const now = Date.now();
-  const range = resolveRange(input, now) ?? resolveRange({ period: "7d" }, now)!;
+  // A report opens on its own period when none is picked (the monthly summary on this year); a broken
+  // custom range falls back to it too.
+  const opening = OPENING_PERIOD[id];
+  const range = resolveRange(input, now, opening) ?? resolveRange({}, now, opening ?? "7d")!;
   const { lang, t } = await serverI18n();
   const R: ReportsDict = { ...t.admin.reports, lang, t };
   const meta = { id, ...t.admin.reports.list[id] };
@@ -599,9 +625,59 @@ export async function getReport(id: ReportId, input: { period?: string; from?: s
         return adjustments(range, viewer, R);
       case "staff":
         return staff(range, R);
+      case "monthly":
+        return monthly(range, await stats(), R);
+      case "expenses":
+        return expenses(range, await stats(), R);
+      case "topmoney":
+        return topMoney(range, viewer, R);
+      case "sources":
+        return sources(range, R);
+      case "firstdeposits":
+        return firstDeposits(range, viewer, R);
+      case "nodeposit":
+        return noDeposit(range, viewer, R);
+      case "turnover":
+        return turnover(viewer, R);
+      case "memberedits":
+        return memberEdits(range, viewer, R);
+      case "signins":
+        return signIns(range, viewer, R);
+      case "points":
+        return points(range, viewer, R);
+      case "providers":
+        return providers(range, R);
+      case "wheel":
+        return wheel(range, viewer, R);
+      case "checkins":
+        return checkins(range, viewer, R);
+      case "missions":
+        // Named from the missions as set now (a record keeps only the mission's id).
+        return missions(range, viewer, R, (await getSettings()).activities.missions.missions);
+      case "redemptions":
+        return redemptions(range, viewer, R);
+      case "levelups":
+        return levelUps(range, viewer, R);
+      case "welcome":
+        return welcome(range, viewer, R);
+      case "promoclaims":
+        return promoClaims(range, viewer, R);
+      case "vouchers":
+        return vouchers(range, viewer, R);
+      case "commissions":
+        return commissions(range, viewer, R);
     }
   })();
   const totals: Record<string, number> = {};
   for (const c of table.columns) if (c.total) totals[c.key] = table.rows.reduce((s, r) => s + (Number(r[c.key]) || 0), 0);
-  return { meta, range, table, totals, canExport: can(viewer, "reports.export"), viewerId: viewer.id };
+  return {
+    meta,
+    range,
+    /** about now, not a period: the page offers no period to pick */
+    now: NOW_REPORTS.includes(id),
+    table,
+    totals,
+    canExport: can(viewer, "reports.export"),
+    viewerId: viewer.id,
+  };
 }

@@ -58,7 +58,7 @@ export const shell: typeof th = {
     icon: "Icon",
     empty: "No game providers are on yet.",
   },
-  sections: { dashboard: "ခြုံငုံသုံးသပ်ချက်", deposits: "ငွေသွင်း စာရင်း", withdrawals: "ငွေထုတ် စာရင်း", money: "ငွေကြေး", members: "အဖွဲ့ဝင်", reports: "အစီရင်ခံစာ", games: "ဂိမ်းကုမ္ပဏီများ", marketing: "ပရိုမိုးရှင်းနှင့် လှုပ်ရှားမှုများ", banking: "ဘဏ်နှင့် ငွေပေးချေမှု", system: "စနစ် ဆက်တင်", team: "ဝန်ထမ်း", manual: "အသုံးပြုနည်းလမ်းညွှန်" },
+  sections: { dashboard: "ခြုံငုံသုံးသပ်ချက်", deposits: "ငွေသွင်း စာရင်း", withdrawals: "ငွေထုတ် စာရင်း", lookup: "ငွေစာရင်း ရှာဖွေရန်", members: "အဖွဲ့ဝင်", reportsMoney: "ငွေကြေး အစီရင်ခံစာ", reportsMembers: "အဖွဲ့ဝင် အစီရင်ခံစာ", reportsPromo: "ပရိုမိုးရှင်း အစီရင်ခံစာ", reportsActivity: "လှုပ်ရှားမှု အစီရင်ခံစာ", reportsGames: "ဂိမ်း အစီရင်ခံစာ", games: "ဂိမ်းကုမ္ပဏီများ", marketing: "ပရိုမိုးရှင်းနှင့် လှုပ်ရှားမှုများ", banking: "ဘဏ်နှင့် ငွေပေးချေမှု", system: "စနစ် ဆက်တင်", team: "ဝန်ထမ်း", manual: "အသုံးပြုနည်းလမ်းညွှန်" },
   items: {
     dashboardOverview: "ခြုံငုံသုံးသပ်ချက် အားလုံး",
     dashboardBank: "ဘဏ်အကောင့် အနှစ်ချုပ်",
@@ -111,7 +111,7 @@ export const shell: typeof th = {
   },
   period: {
     label: "ကာလ",
-    presets: { today: "ယနေ့", yesterday: "မနေ့က", "7d": "7 ရက်", "30d": "30 ရက်", month: "ဤလ", lastmonth: "ယခင်လ" },
+    presets: { today: "ယနေ့", yesterday: "မနေ့က", "7d": "7 ရက်", "30d": "30 ရက်", month: "ဤလ", lastmonth: "ယခင်လ", year: "ယခုနှစ်" },
     from: "စတင်ရက်",
     to: "မှ",
     toLabel: "ပြီးဆုံးရက်",

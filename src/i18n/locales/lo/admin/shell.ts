@@ -58,7 +58,7 @@ export const shell: typeof th = {
     icon: "Icon",
     empty: "No game providers are on yet.",
   },
-  sections: { dashboard: "ພາບລວມ", deposits: "ລາຍການຝາກ", withdrawals: "ລາຍການຖອນ", money: "ການເງິນ", members: "ສະມາຊິກ", reports: "ລາຍງານ", games: "ຄ່າຍເກມ", marketing: "ໂປຣໂມຊັນ ແລະ ກິດຈະກຳ", banking: "ທະນາຄານ ແລະ ການຊຳລະເງິນ", system: "ຕັ້ງຄ່າລະບົບ", team: "ພະນັກງານ", manual: "ຄູ່ມືການນຳໃຊ້" },
+  sections: { dashboard: "ພາບລວມ", deposits: "ລາຍການຝາກ", withdrawals: "ລາຍການຖອນ", lookup: "ຄົ້ນຫາລາຍການ", members: "ສະມາຊິກ", reportsMoney: "ລາຍງານການເງິນ", reportsMembers: "ລາຍງານສະມາຊິກ", reportsPromo: "ລາຍງານໂປຣໂມຊັນ", reportsActivity: "ລາຍງານກິດຈະກຳ", reportsGames: "ລາຍງານເກມ", games: "ຄ່າຍເກມ", marketing: "ໂປຣໂມຊັນ ແລະ ກິດຈະກຳ", banking: "ທະນາຄານ ແລະ ການຊຳລະເງິນ", system: "ຕັ້ງຄ່າລະບົບ", team: "ພະນັກງານ", manual: "ຄູ່ມືການນຳໃຊ້" },
   items: {
     dashboardOverview: "ພາບລວມທັງໝົດ",
     dashboardBank: "ສະຫຼຸບບັນຊີທະນາຄານ",
@@ -111,7 +111,7 @@ export const shell: typeof th = {
   },
   period: {
     label: "ຊ່ວງເວລາ",
-    presets: { today: "ມື້ນີ້", yesterday: "ມື້ວານ", "7d": "7 ມື້", "30d": "30 ມື້", month: "ເດືອນນີ້", lastmonth: "ເດືອນແລ້ວ" },
+    presets: { today: "ມື້ນີ້", yesterday: "ມື້ວານ", "7d": "7 ມື້", "30d": "30 ມື້", month: "ເດືອນນີ້", lastmonth: "ເດືອນແລ້ວ", year: "ປີນີ້" },
     from: "ຕັ້ງແຕ່ວັນທີ",
     to: "ຫາ",
     toLabel: "ຫາວັນທີ",

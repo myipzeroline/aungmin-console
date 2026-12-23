@@ -53,7 +53,7 @@ async function ReportBody({ params, searchParams }: { params: PageProps<"/[lang]
   if (!isReportId(report)) notFound();
   const sp = await searchParams;
   const input = { period: one(sp.period), from: one(sp.from), to: one(sp.to) };
-  const [{ meta, range, table, totals, canExport }, { lang, t }] = await Promise.all([getReport(report, input), getI18n()]);
+  const [{ meta, range, now, table, totals, canExport }, { lang, t }] = await Promise.all([getReport(report, input), getI18n()]);
   const rp = t.admin.reports;
   const per = t.admin.shell.period;
   const query = new URLSearchParams(range.period === "custom" ? { from: range.from, to: range.to } : { period: range.period });
@@ -75,10 +75,13 @@ async function ReportBody({ params, searchParams }: { params: PageProps<"/[lang]
           ) : null
         }
       />
-      <PeriodFilter basePath={`/reports/${report}`} range={range} />
-      <p className="-mt-4 mb-4 text-sm text-ink-2">
-        {rangeLabel(range, per)} · {range.from === range.to ? formatDate(range.startMs, lang, "long") : fmt(per.range, { from: formatDate(range.startMs, lang), to: formatDate(range.endMs - 1, lang) })} ·{" "}
-        {fmt(rp.rows, { n: formatNumber(table.rows.length) })}
+      {/* A report about now (the turnover still owed) has no period to pick. */}
+      {!now && <PeriodFilter basePath={`/reports/${report}`} range={range} />}
+      <p className={cn("mb-4 text-sm text-ink-2", !now && "-mt-4")}>
+        {now
+          ? rp.turnover.now
+          : `${rangeLabel(range, per)} · ${range.from === range.to ? formatDate(range.startMs, lang, "long") : fmt(per.range, { from: formatDate(range.startMs, lang), to: formatDate(range.endMs - 1, lang) })}`}{" "}
+        · {fmt(rp.rows, { n: formatNumber(table.rows.length) })}
         {table.truncated && rp.truncated}
       </p>
       <Table minWidth={Math.max(640, table.columns.length * 110)}>

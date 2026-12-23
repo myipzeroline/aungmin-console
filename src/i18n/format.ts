@@ -52,6 +52,12 @@ export function formatDate(ms: number, lang: Locale, style: "short" | "long" = "
   return style === "short" ? `${day} ${MONTHS[lang].short[month]} ${String(year % 100).padStart(2, "0")}` : `${day} ${MONTHS[lang].long[month]} ${year}`;
 }
 
+/** "พฤศจิกายน 2569", "November 2026": a month of a report, in Bangkok time. */
+export function formatMonth(ms: number, lang: Locale): string {
+  const { month, year } = bangkokDate(ms, lang);
+  return `${MONTHS[lang].long[month]} ${year}`;
+}
+
 export function formatDayMonth(ms: number, lang: Locale): string {
   const { day, month } = bangkokDate(ms, lang);
   return `${day} ${MONTHS[lang].short[month]}`;

@@ -58,7 +58,7 @@ export const shell: typeof th = {
     icon: "Icon",
     empty: "No game providers are on yet.",
   },
-  sections: { dashboard: "Overview", deposits: "Deposits", withdrawals: "Withdrawals", money: "Finance", members: "Members", reports: "Reports", games: "Game providers", marketing: "Promotions & activities", banking: "Banks & payments", system: "Settings", team: "Staff", manual: "User guide" },
+  sections: { dashboard: "Overview", deposits: "Deposits", withdrawals: "Withdrawals", lookup: "Look up a reference", members: "Members", reportsMoney: "Finance reports", reportsMembers: "Member reports", reportsPromo: "Promotion reports", reportsActivity: "Activity reports", reportsGames: "Game reports", games: "Game providers", marketing: "Promotions & activities", banking: "Banks & payments", system: "Settings", team: "Staff", manual: "User guide" },
   items: {
     dashboardOverview: "Full overview",
     dashboardBank: "Bank accounts summary",
@@ -111,7 +111,7 @@ export const shell: typeof th = {
   },
   period: {
     label: "Period",
-    presets: { today: "Today", yesterday: "Yesterday", "7d": "7 days", "30d": "30 days", month: "This month", lastmonth: "Last month" },
+    presets: { today: "Today", yesterday: "Yesterday", "7d": "7 days", "30d": "30 days", month: "This month", lastmonth: "Last month", year: "This year" },
     from: "From date",
     to: "to",
     toLabel: "To date",

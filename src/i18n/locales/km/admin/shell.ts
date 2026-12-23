@@ -58,7 +58,7 @@ export const shell: typeof th = {
     icon: "Icon",
     empty: "No game providers are on yet.",
   },
-  sections: { dashboard: "ទិដ្ឋភាពទូទៅ", deposits: "បញ្ជីដាក់ប្រាក់", withdrawals: "បញ្ជីដកប្រាក់", money: "ហិរញ្ញវត្ថុ", members: "សមាជិក", reports: "របាយការណ៍", games: "អ្នកផ្តល់ហ្គេម", marketing: "ប្រូម៉ូសិន និងសកម្មភាព", banking: "ធនាគារ និងការទូទាត់", system: "ការកំណត់ប្រព័ន្ធ", team: "បុគ្គលិក", manual: "សៀវភៅណែនាំ" },
+  sections: { dashboard: "ទិដ្ឋភាពទូទៅ", deposits: "បញ្ជីដាក់ប្រាក់", withdrawals: "បញ្ជីដកប្រាក់", lookup: "ស្វែងរកប្រតិបត្តិការ", members: "សមាជិក", reportsMoney: "របាយការណ៍ហិរញ្ញវត្ថុ", reportsMembers: "របាយការណ៍សមាជិក", reportsPromo: "របាយការណ៍ប្រូម៉ូសិន", reportsActivity: "របាយការណ៍សកម្មភាព", reportsGames: "របាយការណ៍ហ្គេម", games: "អ្នកផ្តល់ហ្គេម", marketing: "ប្រូម៉ូសិន និងសកម្មភាព", banking: "ធនាគារ និងការទូទាត់", system: "ការកំណត់ប្រព័ន្ធ", team: "បុគ្គលិក", manual: "សៀវភៅណែនាំ" },
   items: {
     dashboardOverview: "ទិដ្ឋភាពទូទៅទាំងអស់",
     dashboardBank: "សង្ខេបគណនីធនាគារ",
@@ -111,7 +111,7 @@ export const shell: typeof th = {
   },
   period: {
     label: "រយៈពេល",
-    presets: { today: "ថ្ងៃនេះ", yesterday: "ម្សិលមិញ", "7d": "7 ថ្ងៃ", "30d": "30 ថ្ងៃ", month: "ខែនេះ", lastmonth: "ខែមុន" },
+    presets: { today: "ថ្ងៃនេះ", yesterday: "ម្សិលមិញ", "7d": "7 ថ្ងៃ", "30d": "30 ថ្ងៃ", month: "ខែនេះ", lastmonth: "ខែមុន", year: "ឆ្នាំនេះ" },
     from: "ចាប់ពីថ្ងៃ",
     to: "ដល់",
     toLabel: "ដល់ថ្ងៃ",

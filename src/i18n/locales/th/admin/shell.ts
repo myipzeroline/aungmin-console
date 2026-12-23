@@ -57,7 +57,7 @@ export const shell = {
     icon: "ไอคอน",
     empty: "ยังไม่มีค่ายเกมส์ที่เปิดอยู่",
   },
-  sections: { dashboard: "ภาพรวม", deposits: "รายการฝาก", withdrawals: "รายการถอน", money: "การเงิน", members: "สมาชิก", reports: "รายงาน", games: "ค่ายเกมส์", marketing: "โปรโมชั่นและกิจกรรม", banking: "ธนาคารและชำระเงิน", system: "ตั้งค่าระบบ", team: "พนักงาน", manual: "คู่มือการใช้งาน" },
+  sections: { dashboard: "ภาพรวม", deposits: "รายการฝาก", withdrawals: "รายการถอน", lookup: "ค้นหารายการ", members: "สมาชิก", reportsMoney: "รายงานการเงิน", reportsMembers: "รายงานสมาชิก", reportsPromo: "รายงานโปรโมชั่น", reportsActivity: "รายงานกิจกรรม", reportsGames: "รายงานเกมส์", games: "ค่ายเกมส์", marketing: "โปรโมชั่นและกิจกรรม", banking: "ธนาคารและชำระเงิน", system: "ตั้งค่าระบบ", team: "พนักงาน", manual: "คู่มือการใช้งาน" },
   items: {
     dashboardOverview: "ภาพรวมทั้งหมด",
     dashboardBank: "สรุปบัญชีธนาคาร",
@@ -110,7 +110,7 @@ export const shell = {
   },
   period: {
     label: "ช่วงเวลา",
-    presets: { today: "วันนี้", yesterday: "เมื่อวาน", "7d": "7 วัน", "30d": "30 วัน", month: "เดือนนี้", lastmonth: "เดือนที่แล้ว" },
+    presets: { today: "วันนี้", yesterday: "เมื่อวาน", "7d": "7 วัน", "30d": "30 วัน", month: "เดือนนี้", lastmonth: "เดือนที่แล้ว", year: "ปีนี้" },
     from: "ตั้งแต่วันที่",
     to: "ถึง",
     toLabel: "ถึงวันที่",

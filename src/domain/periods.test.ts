@@ -15,6 +15,15 @@ test("presets count today as the last day", () => {
   expect(resolveRange({ period: "yesterday" }, now)).toMatchObject({ from: "2026-11-03", to: "2026-11-03", bucket: "hour" });
   expect(resolveRange({ period: "month" }, now)).toMatchObject({ from: "2026-11-01", to: "2026-11-04", days: 4 });
   expect(resolveRange({ period: "lastmonth" }, now)).toMatchObject({ from: "2026-10-01", to: "2026-10-31", days: 31 });
+  // This year: 1 January to today, both counted (304 days to the end of October, 4 in November).
+  expect(resolveRange({ period: "year" }, now)).toMatchObject({ from: "2026-01-01", to: "2026-11-04", days: 308, bucket: "day", period: "year" });
+});
+
+test("a report may open on a period of its own; a period picked, or a custom range, always wins", () => {
+  expect(resolveRange({}, now, "year")).toMatchObject({ from: "2026-01-01", period: "year" });
+  expect(resolveRange({}, now)).toMatchObject({ from: "2026-11-04", period: "today" });
+  expect(resolveRange({ period: "7d" }, now, "year")).toMatchObject({ period: "7d" });
+  expect(resolveRange({ from: "2026-10-01", to: "2026-10-03" }, now, "year")).toMatchObject({ period: "custom" });
 });
 
 test("a custom range is inclusive, validated, and capped at 366 days", () => {

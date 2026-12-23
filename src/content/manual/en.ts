@@ -49,6 +49,7 @@ export const manual: Manual = {
       "Open the Overview (the home page): look at “Jobs to do now”.",
       "Deposits, the “To check” tab: check and approve the deposits waiting, and match money in from LINE the system couldn't match by itself to the right deposit, or close it with a reason. The number on the menu is how many aren't finished.",
       "Withdrawals, the “To pay” tab: pay or refuse every withdrawal waiting. The number on the menu is how many aren't finished.",
+      "When a deposit or withdrawal comes in, an alert shows at the top right of every page, with a sound (deposits and withdrawals sound different). Press its button, such as “Check it” or “Pay it”, to open it at once; the alert goes by itself once the item is handled. Turn the sound off, turn on desktop notifications, or press “Try an alert” from the bell button at the top.",
       "Game providers: look at game amounts not fully taken back (the number on the Game providers menu) and follow up with the member.",
       "Settings › LINE messages: read what customers have sent, then reply in the LINE app.",
       "Before handing over your shift: compare the balances under Site bank accounts with the banking apps. If they don't match, tell your supervisor.",

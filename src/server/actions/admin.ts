@@ -95,6 +95,8 @@ import {
 import { syncTransferStats } from "@/server/services/transfer-stats";
 import { memberCredit, memberRounds, type CreditCheck, type LogFailure, type RoundsPage } from "@/server/services/transfer-logs";
 import { LOG_MAX_DAYS, logPeriod } from "@/domain/transfer-audit";
+import type { MoneyAlert } from "@/domain/money-alerts";
+import { waitingAlerts } from "@/server/services/money-alerts";
 import { PRODUCT_NAME, transferReady, type TransferProduct } from "@/server/transfer-api";
 
 const done = (message: string): ActionResult => {
@@ -524,13 +526,16 @@ export async function adjustBankAccountAction(id: number, amountBaht: number, re
  * What the back office's alert poller asks every 15 seconds: requests waiting for staff. The poller is
  * only mounted for staff who can open the finance page.
  */
-/** What waits for finance staff, for the 15-second check: the menu's counts, with the server's time (as the menu's). */
-export async function staffAlertsAction(): Promise<{ ok: true; deposits: number; withdrawals: number; at: number } | { ok: false }> {
+/**
+ * What waits for finance staff, for the alerts' check every few seconds: the menu's counts (with the server's
+ * time, as the menu's) and the items the alert cards are made of.
+ */
+export async function staffAlertsAction(): Promise<{ ok: true; deposits: number; withdrawals: number; at: number; items: MoneyAlert[] } | { ok: false }> {
   const g = await gate("finance.view");
   if ("refusal" in g) return { ok: false };
   const at = Date.now();
-  const counts = await pendingCounts();
-  return { ok: true, deposits: counts.deposits, withdrawals: counts.withdrawals, at };
+  const [counts, items] = await Promise.all([pendingCounts(), waitingAlerts(at)]);
+  return { ok: true, deposits: counts.deposits, withdrawals: counts.withdrawals, at, items };
 }
 
 /* ---------- bank list ---------- */

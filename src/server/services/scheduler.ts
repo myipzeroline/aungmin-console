@@ -5,6 +5,7 @@ import { outsideTx, q1, run, tolerateMissingColumn, tolerateMissingTable, withLo
 import { pruneEmployeeSessions } from "./employee-auth";
 import { expireDeposits } from "./finance";
 import { syncIfDue } from "./game-sync";
+import { ambCreditAlert } from "./amb-credit";
 import { payReferralCommission, SYNC_EVERY, syncGameStats } from "./game-stats";
 import { promoteMembers } from "./levels";
 import { pruneRateLimits } from "./ratelimit";
@@ -35,6 +36,7 @@ type State = {
   lastVerify?: number;
   lastGameStats?: number;
   lastTransferStats?: number;
+  lastAmbCredit?: number;
   ticking: boolean;
   gaming: boolean;
   paying?: boolean;
@@ -57,6 +59,8 @@ const BANK_LOCK = "genz-console:bank-notices";
 const TELEGRAM_LOCK = "genz-console:telegram";
 const PUSH_LOCK = "genz-console:push";
 const TRANSFER_LOCK = "genz-console:transfer-games";
+/** How often the AMB agent's credit is checked against the line staff set (games page). */
+const AMB_CREDIT_EVERY = 10 * 60_000;
 /** Set SCHEDULER=off to run this instance without background work. */
 export const schedulerEnabled = () => process.env.SCHEDULER !== "off";
 
@@ -104,6 +108,11 @@ export async function tick(now = Date.now()) {
         state.lastStats = now;
         // Summaries are rebuilt on read when stale, so a failure here only costs speed, never numbers.
         await job("stats rollup", () => rollupStats(now));
+      }
+      if (now - (state.lastAmbCredit ?? 0) >= AMB_CREDIT_EVERY) {
+        state.lastAmbCredit = now;
+        // The AMB agent's credit against the line staff set (games page): the team's Telegram hears when it runs low.
+        await job("amb credit alert", () => ambCreditAlert(now));
       }
       await run(
         "INSERT INTO system_status (name, `value`, updated_at) VALUES ('scheduler', ?, ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), updated_at = VALUES(updated_at)",

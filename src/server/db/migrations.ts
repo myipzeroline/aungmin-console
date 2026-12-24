@@ -990,10 +990,48 @@ export const MIGRATIONS: Migration[] = [
     name: "providers the catalog sync switched off",
     statements: ["ALTER TABLE game_products ADD COLUMN IF NOT EXISTS auto_off_at BIGINT NULL"],
   },
+  {
+    // The credit guard (domain/credit-guard.ts). On the member: the condition they are under (promotion, cashback or
+    // activity), what it came from and since when; and the credit waiting for them while they are ("เครดิตรอเติม":
+    // deposits, prizes), with the turnover and the condition it brings along when they top it up. member_conditions
+    // keeps every condition, how and when it ended. A deposit credited to held credit, and when it was topped up.
+    // The ledger's wallet for held credit. The member site reads and writes them too, and tolerates their absence.
+    version: 38,
+    name: "the credit guard: conditions and held credit",
+    statements: [
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS condition_source VARCHAR(20) NULL",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS condition_note VARCHAR(120) NULL",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS condition_since BIGINT NULL",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS held_balance BIGINT NOT NULL DEFAULT 0",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS held_turnover BIGINT NOT NULL DEFAULT 0",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS held_source VARCHAR(20) NULL",
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS held_note VARCHAR(120) NULL",
+      `CREATE TABLE IF NOT EXISTS member_conditions (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        source VARCHAR(20) NOT NULL,
+        note VARCHAR(120) NULL,
+        ref VARCHAR(40) NULL,
+        started_at BIGINT NOT NULL,
+        ended_at BIGINT NULL,
+        ended_by VARCHAR(10) NULL,
+        credit_left BIGINT NULL,
+        turnover_cleared BIGINT NULL,
+        actor_id INT NULL,
+        KEY member_conditions_user (user_id, started_at),
+        KEY member_conditions_open (ended_at, started_at),
+        CONSTRAINT member_conditions_user_fk FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+      ) ${T}`,
+      "ALTER TABLE deposits ADD COLUMN IF NOT EXISTS held_at BIGINT NULL",
+      "ALTER TABLE deposits ADD COLUMN IF NOT EXISTS released_at BIGINT NULL",
+      "ALTER TABLE transactions MODIFY COLUMN wallet ENUM('balance','cashback','affiliate','held') COLLATE utf8mb4_unicode_ci NOT NULL",
+    ],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */
 export const APP_TABLES = [
+  "member_conditions",
   "member_welcome",
   "member_games",
   "campaign_days",

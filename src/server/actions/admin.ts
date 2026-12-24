@@ -15,7 +15,7 @@ import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
 import { pointRuleProblem, pointsAdjustProblem, type PointRule } from "@/domain/points";
 import { ADJUST_CEILING, adjustLimitError } from "@/core/rules/adjust";
-import { formatBaht } from "@/core/rules/money";
+import { formatBaht, satangOfTyped } from "@/core/rules/money";
 import type { Permission } from "@/domain/permissions";
 import { readCampaign, type CampaignField } from "@/domain/campaigns";
 import { isDay, isSeasonTheme, SEASONS, type Seasons } from "@/domain/seasons";
@@ -53,6 +53,8 @@ import { saveActivity } from "@/server/services/activity-settings";
 import { getSetting, getSettings, setSetting } from "@/server/services/settings";
 import { createStaff, deleteRole, deleteStaff, resetStaffPassword, resetStaffTotp, saveRole, updateStaff } from "@/server/services/employees";
 import { InsufficientFundsError, move } from "@/server/services/wallet";
+import { giveCredit, guarded, releaseHeld } from "@/server/services/credit-guard";
+import { GUARD_SOURCES, GUARD_THRESHOLD_MAX, readGuard, type GuardSettings } from "@/domain/credit-guard";
 import { removeImage, saveImage } from "@/server/uploads";
 import { updateBranding } from "@/server/services/branding";
 import { invalidate } from "@/server/cache";
@@ -168,13 +170,16 @@ export async function adjustBalanceAction(userId: number, amountBaht: number, no
     }
     return done(fmt(g.e.admin.adjusted, { amount: formatBaht(amount) }));
   }
-  await tx(async () => {
-    await move(userId, "balance", amount, "adjust", { note: reason, actorId: g.viewer.id });
+  // A member under a condition gets it as held credit, topped up once they are free (credit-guard.ts).
+  const into = await guarded(userId, async (guard) => {
+    const to = await giveCredit(guard, userId, amount, "adjust", { note: reason, actorId: g.viewer.id });
     // Credit added through the back office earns points like a deposit (a deduction takes none back).
     earned = await awardPoints(userId, amount, "topup", { note: reason, actorId: g.viewer.id });
-    await audit(g.viewer.id, "member.adjust", `user:${userId}`, { amount, note: reason, points: earned }, Date.now(), g.ip);
+    await audit(g.viewer.id, "member.adjust", `user:${userId}`, { amount, note: reason, points: earned, ...(to === "held" ? { held: true } : {}) }, guard.now, g.ip);
+    return to;
   });
-  const message = fmt(g.e.admin.adjusted, { amount: `+${formatBaht(amount)}` });
+  const message =
+    into === "held" ? fmt(g.e.admin.adjustedHeld, { amount: `฿${formatBaht(amount)}` }) : fmt(g.e.admin.adjusted, { amount: `+${formatBaht(amount)}` });
   return done(earned > 0 ? `${message} ${fmt(g.e.admin.pointsEarned, { n: earned.toLocaleString("en-US") })}` : message);
 }
 
@@ -313,6 +318,33 @@ export async function reopenMemberAction(userId: number, reason: string): Promis
   if (why.length < 3) return { ok: false, error: g.e.admin.reasonRequired };
   const r = await reopenMember(userId, why, { id: g.viewer.id, ip: g.ip });
   return r.ok ? done(g.e.admin.memberReopened) : { ok: false, error: g.e.admin.memberNotClosed };
+}
+
+/**
+ * Lift a member's credit-guard condition by hand and top their held credit up into their main balance (members.adjust:
+ * it moves money), clearing the turnover left when asked, with the reason for the audit log.
+ */
+export async function releaseGuardAction(userId: unknown, input: unknown): Promise<ActionResult> {
+  const g = await gate("members.adjust");
+  if ("refusal" in g) return g.refusal;
+  if (!isId(userId)) return { ok: false, error: g.e.admin.memberNotFound };
+  const v = (input ?? {}) as { reason?: unknown; clearTurnover?: unknown };
+  const why = reasonOf(v.reason);
+  if (why.length < 3) return { ok: false, error: g.e.admin.reasonRequired };
+  const target = await q1<{ role: string; status: string }>("SELECT role, status FROM users WHERE id = ?", userId);
+  if (target?.role !== "member") return { ok: false, error: g.e.admin.memberNotFound };
+  if (target.status === "closed") return { ok: false, error: g.e.admin.memberAlreadyClosed };
+  const clearTurnover = v.clearTurnover === true;
+  const now = Date.now();
+  const r = await releaseHeld(userId, {
+    force: true,
+    clearTurnover,
+    actorId: g.viewer.id,
+    now,
+    record: (d) => audit(g.viewer.id, "member.guard_release", `user:${userId}`, { amount: d.amount, turnover: d.turnover, lifted: d.lifted, clearTurnover, reason: why }, now, g.ip),
+  });
+  if (!r.ok) return { ok: false, error: g.e.admin.guardNothing };
+  return done(r.amount > 0 ? fmt(g.e.admin.guardReleased, { amount: `฿${formatBaht(r.amount)}` }) : g.e.admin.guardLifted);
 }
 
 /* ---------- website bank accounts ---------- */
@@ -678,8 +710,8 @@ export async function reviewDepositAction(id: number, approve: boolean, note = "
   }
   const r = await approveDeposit(id, g.viewer.id, Date.now(), g.ip);
   if (!r.ok) return { ok: false, error: r.error };
-  // Credited to the main balance, which the games play with: nothing moves anywhere else.
-  return done(g.e.admin.depositApproved);
+  // Credited to the main balance, which the games play with; or held for a member under a condition.
+  return done(r.held ? g.e.admin.depositApprovedHeld : g.e.admin.depositApproved);
 }
 
 /** Send a pending withdrawal to a payment gateway, which pays the member's account. */
@@ -967,6 +999,35 @@ export async function saveSettingsAction(input: {
     );
   });
   return done(g.e.admin.settingsSaved);
+}
+
+/**
+ * The credit guard (domain/credit-guard.ts): on or off, the line a member's credit must fall under (baht typed),
+ * which credit puts a member under a condition, and whether a promotion's or activity's turnover done frees them.
+ */
+export async function saveGuardAction(input: unknown): Promise<ActionResult> {
+  const g = await gate("settings.manage");
+  if ("refusal" in g) return g.refusal;
+  const v = (input ?? {}) as { enabled?: unknown; line?: unknown; sources?: unknown; turnoverFrees?: unknown };
+  const threshold = satangOfTyped(v.line);
+  if (threshold === null || threshold <= 0 || threshold > GUARD_THRESHOLD_MAX) return { ok: false, error: g.e.admin.guardLine };
+  const given = (v.sources && typeof v.sources === "object" ? v.sources : {}) as Record<string, unknown>;
+  const next: GuardSettings = {
+    enabled: v.enabled === true,
+    threshold,
+    sources: Object.fromEntries(GUARD_SOURCES.map((k) => [k, given[k] === true])) as GuardSettings["sources"],
+    turnoverFrees: v.turnoverFrees === true,
+  };
+  if (next.enabled && !GUARD_SOURCES.some((k) => next.sources[k])) return { ok: false, error: g.e.admin.guardSources };
+  const current = readGuard(await getSetting("guard"));
+  const diff = changes(flat({ guard: current }), flat({ guard: next }));
+  if (Object.keys(diff.after).length > 0) {
+    await tx(async () => {
+      await setSetting("guard", next);
+      await audit(g.viewer.id, "settings.guard", "guard", diff, Date.now(), g.ip);
+    });
+  }
+  return done(g.e.admin.guardSaved);
 }
 
 /** The site's main theme; the holiday dates kept with it stay as they are. A holiday theme shows by date only. */
@@ -1291,6 +1352,22 @@ export async function setGameIconAction(productId: string, formData: FormData | 
 }
 
 const SYNC_NAMED = 10;
+/** The highest AMB alert line: a hundred million baht. */
+const AMB_LOW_MAX = 100_000_000_00;
+
+/** The AMB agent's credit below which the team's Telegram is told (baht typed; 0 turns the alert off). */
+export async function saveAmbLowCreditAction(baht: unknown): Promise<ActionResult> {
+  const g = await gate("games.manage");
+  if ("refusal" in g) return g.refusal;
+  const lowCredit = satangOfTyped(baht);
+  if (lowCredit === null || lowCredit > AMB_LOW_MAX) return { ok: false, error: g.e.games.ambLowLine };
+  const amb = await getSetting("amb");
+  if (amb.lowCredit !== lowCredit) {
+    await setSetting("amb", { ...amb, lowCredit });
+    await audit(g.viewer.id, "settings.amb", "amb", { before: { lowCredit: amb.lowCredit }, after: { lowCredit } }, Date.now(), g.ip);
+  }
+  return done(lowCredit > 0 ? g.e.games.ambLowSaved : g.e.games.ambLowOff);
+}
 
 /** Pull the catalog from the aggregator now (the scheduler also does it daily). */
 export async function syncGamesAction(): Promise<ActionResult> {
@@ -1627,8 +1704,8 @@ export async function payTournamentAction(id: number): Promise<ActionResult> {
   if ("refusal" in g) return g.refusal;
   const r = await payPlace(Number(id), g.viewer.id);
   if (!r.ok) return { ok: false, error: g.e.tournament[r.error] };
-  await audit(g.viewer.id, "tournament.pay", `user:${r.userId}`, { week: r.week, place: r.rank, prize: r.prize }, Date.now(), g.ip);
-  return done(g.e.tournament.paid);
+  await audit(g.viewer.id, "tournament.pay", `user:${r.userId}`, { week: r.week, place: r.rank, prize: r.prize, ...(r.held ? { held: true } : {}) }, Date.now(), g.ip);
+  return done(r.held ? g.e.tournament.paidHeld : g.e.tournament.paid);
 }
 
 /** Decide not to pay a settled place, with the reason. Needs members.adjust. */

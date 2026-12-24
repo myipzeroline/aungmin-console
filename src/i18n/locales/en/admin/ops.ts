@@ -20,7 +20,7 @@ export const ops: typeof th = {
     newer: "Newer",
     older: "Older",
     page: "Page {n}",
-    wallets: { balance: "Main wallet", cashback: "Cashback", affiliate: "Referral" },
+    wallets: { balance: "Main wallet", cashback: "Cashback", affiliate: "Referral", held: "Held credit" },
   },
   money: {
     perPage: "Per page",
@@ -69,6 +69,7 @@ export const ops: typeof th = {
         rejected: "Refused",
         expired: "Expired",
       },
+      held: { waiting: "Held credit", released: "Held, topped up" },
       noticeStatus: {
         review: "To check",
         ignored: "Closed",

@@ -160,6 +160,8 @@ export async function closeMember(userId: number, reason: string, actor: Actor, 
     );
     if (!u) return { ok: false, error: "notFound" };
     if (u.status === "closed") return { ok: false, error: "already" };
+    // Credit the guard holds for the member (migration 38) is theirs too.
+    const held = await tolerateMissingColumn(async () => Number((await q1<{ h: number }>("SELECT held_balance AS h FROM users WHERE id = ?", userId))?.h ?? 0), 0);
     const open = await q1<{ b: number; d: number; w: number }>(
       `SELECT (SELECT COUNT(*) FROM game_txns WHERE user_id = ? AND status IN ('OPEN','WAITING') AND debited > 0) AS b,
               (SELECT COUNT(*) FROM deposits WHERE user_id = ? AND status IN ('awaiting','pending')) AS d,
@@ -174,6 +176,7 @@ export async function closeMember(userId: number, reason: string, actor: Actor, 
       balance: Number(u.balance),
       cashback: Number(u.cashback_balance),
       affiliate: Number(u.affiliate_balance),
+      held,
       openBets: Number(open?.b ?? 0),
       openDeposits: Number(open?.d ?? 0),
       pendingWithdrawals: Number(open?.w ?? 0),

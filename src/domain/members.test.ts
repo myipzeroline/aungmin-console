@@ -11,6 +11,8 @@ test("money left in any wallet blocks closing, not just the main balance", () =>
   expect(closeBlockers({ ...clear, cashback: 1 })).toEqual(["cashback"]);
   expect(closeBlockers({ ...clear, affiliate: 5 })).toEqual(["affiliate"]);
   expect(closeBlockers({ ...clear, balance: -1 })).toEqual(["balance"]);
+  // Credit the credit guard holds for the member is theirs too.
+  expect(closeBlockers({ ...clear, held: 500 })).toEqual(["held"]);
 });
 
 test("game bets still in play, open deposits, and withdrawals block closing", () => {

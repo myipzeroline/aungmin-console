@@ -133,6 +133,7 @@ export const manual: Manual = {
             "Approved money lands in the member's main balance at once and can be played straight away: nothing is moved into a game separately.",
             "A member with a red “Blocked” badge matches the blocklist: make sure before you do anything.",
             "A deposit that was already approved is only matched to money in later: it is never credited twice.",
+            "A deposit marked “Held credit” came in while the customer was under a condition: the money is in, waiting for them to top it up on their home page.",
           ],
         },
         {
@@ -181,6 +182,7 @@ export const manual: Manual = {
             "The games part: see the game username, bets waiting for a result, and the latest games. Members have no separate game account or password: the game system makes the player on their first game.",
             "Check a member's game play: in the games part press “Check play”, then pick the days (31 at most), a provider, or “Wins”, “Waiting” or “Refunded/voided”. Every transaction the game system took from or paid into the member's balance is listed, with the balance before and after; find one by its bet or round number. Press “Replay”, then “Open replay”, to see that round in the provider's own records.",
             "“Manage account”: suspend or reactivate, block, or close the account.",
+            "The credit guard on a member's page: the condition they are under, their held credit and their conditions so far. Press “Lift condition / top up held credit” with a reason to free them and put the held credit into their balance at once (the turnover left can be cleared too).",
           ],
           careful: [
             "Make sure it really is the member before you change their phone or bank account.",
@@ -263,6 +265,7 @@ export const manual: Manual = {
             "A provider turned off disappears for members, but rounds already in play still settle as usual.",
             "A provider whose games a sync cannot fetch is turned off by the system, marked “Off automatically”, and turned back on by the sync that gets them. A provider staff turned off is never turned on. When more than half fail at once, the system takes it for a connection problem and turns none off.",
             "A bet limit applies the next time a member opens a game; a game already open keeps its limit. An amount outside what the provider accepts stops members opening that provider's games, so open one of its games after every change.",
+            "The AMB credit left shows on this page and on the overview. Always set the Telegram alert line: when the credit runs out, members can't play AMB's games. If it says AMB won't give the credit, add the server's IP shown to the agent's IP list in AMB's back office.",
           ],
         },
         {
@@ -424,7 +427,16 @@ export const manual: Manual = {
           id: "settings",
           href: "/settings",
           title: "Site settings",
-          what: "Contact channels, whether sign-ups are open, minimum and maximum deposits and withdrawals, the cashback rate, and referral commission.",
+          what: "Contact channels, whether sign-ups are open, minimum and maximum deposits and withdrawals, the cashback rate, referral commission, and the credit guard.",
+          steps: [
+            "Credit guard (bottom of the page): tick “Credit guard on”, enter in baht the line a customer's credit must fall under to be free, and choose which credit puts a customer under a condition: deposit promotion bonuses and coupons, claimed cashback, activities.",
+            "While a customer is under a condition, deposits (automatic or approved by staff), credit added by staff, VIP bonuses and tournament prizes wait as “Held credit” on their home page, and they top it up themselves once their credit is under the line. Claiming cashback or referral earnings, coupons, the wheel, the point shop and the welcome reward wait until they are free.",
+            "Tick “Turnover done also frees the member” to free customers who finish a promotion's or an activity's turnover without waiting for their credit to fall under the line.",
+          ],
+          careful: [
+            "Freed by falling under the line, the turnover left is cleared. Credit in Pussy888 / 918Kiss counts too; while a game's credit can't be read, the customer stays under the condition.",
+            "Once the credit guard is off, customers with held credit can top it up at once; nothing is lost.",
+          ],
         },
         {
           id: "popup",

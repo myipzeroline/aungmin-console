@@ -19,7 +19,7 @@ export const ops = {
     newer: "ใหม่กว่า",
     older: "เก่ากว่า",
     page: "หน้า {n}",
-    wallets: { balance: "กระเป๋าหลัก", cashback: "ยอดเสียคืน", affiliate: "ค่าแนะนำ" },
+    wallets: { balance: "กระเป๋าหลัก", cashback: "ยอดเสียคืน", affiliate: "ค่าแนะนำ", held: "เครดิตรอเติม" },
   },
   money: {
     perPage: "ต่อหน้า",
@@ -70,6 +70,7 @@ export const ops = {
         rejected: "ปฏิเสธ",
         expired: "หมดเวลา",
       },
+      held: { waiting: "เครดิตรอเติม", released: "เติมจากรอเติมแล้ว" },
       noticeStatus: {
         review: "รอตรวจ",
         ignored: "ปิดแล้ว",

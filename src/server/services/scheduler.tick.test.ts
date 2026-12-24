@@ -14,6 +14,7 @@ const jobs = vi.hoisted(() => {
     syncIfDue: fail(),
     syncGameStats: fail(),
     promoteMembers: ok(),
+    ambCreditAlert: ok(),
   };
 });
 
@@ -32,6 +33,7 @@ vi.mock("./employee-auth", () => ({ pruneEmployeeSessions: vi.fn(async () => {})
 vi.mock("./ratelimit", () => ({ pruneRateLimits: vi.fn(async () => {}) }));
 vi.mock("@/server/stats/rollup", () => ({ rollupStats: vi.fn(async () => {}) }));
 vi.mock("./audit", () => ({ sealAudit: jobs.sealAudit, verifyAudit: vi.fn(async () => {}) }));
+vi.mock("./amb-credit", () => ({ ambCreditAlert: jobs.ambCreditAlert }));
 
 import { gameTick, tick } from "./scheduler";
 
@@ -43,6 +45,7 @@ describe("scheduler tick", () => {
     expect(jobs.payReferralCommission).toHaveBeenCalled();
     expect(jobs.expireDeposits).toHaveBeenCalled();
     expect(jobs.sealAudit).toHaveBeenCalled();
+    expect(jobs.ambCreditAlert).toHaveBeenCalled();
     expect(jobs.run).toHaveBeenCalled();
   });
 

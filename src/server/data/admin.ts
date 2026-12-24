@@ -10,6 +10,7 @@ import { PROVIDER_IDS, providerOf } from "@/server/payments/providers";
 import { memberSearchWhere, type MemberListView, type MemberSort } from "@/domain/member-list";
 import { MEMBER_EDIT_ACTIONS, memberEditOf } from "@/domain/member-edits";
 import { addDays, dayKey, dayStartMs } from "@/core/rules/time";
+import { guardState, readGuard } from "@/domain/credit-guard";
 import { json, q, q1, tolerateMissingColumn, tolerateMissingTable } from "@/server/db";
 import { can } from "@/server/services/employee-auth";
 import { listBanners } from "@/server/services/banners";
@@ -185,6 +186,7 @@ export async function getMember(userId: number) {
     undefined,
   );
   const since = addDays(dayKey(Date.now()), -29);
+  const guard = await memberGuard(userId, Number(user.balance), Number(user.turnover_required));
   const [totals, money, days, tx, upline, adjustments, closedBy, openBets] = await Promise.all([
     q1<{ bets: number | null; house: number | null; n: number }>(
       "SELECT SUM(bets) AS bets, SUM(house_win) AS house, COUNT(*) AS n FROM game_daily_stats WHERE user_id = ?",
@@ -321,6 +323,8 @@ export async function getMember(userId: number) {
     },
     tx,
     upline: upline ? { ...upline, phone: view.phone(upline.phone) } : null,
+    /** the credit guard: the condition the member is under, their held credit, their conditions so far (null before migration 38) */
+    guard,
     can: {
       manage: can(viewer, "members.manage"),
       adjust: can(viewer, "members.adjust"),
@@ -395,6 +399,85 @@ export async function getPopupPage() {
   await io();
   const s = await getSettings();
   return { popup: readLoginPopup(s.loginPopup), theme: s.theme.id };
+}
+
+/**
+ * The member under the credit guard (domain/credit-guard.ts, migration 38): the condition they are under and whether
+ * it still binds by the main balance alone (the games' credit counts only when an action is decided), their held
+ * credit with the turnover and condition it brings along, and their latest conditions with how each ended.
+ */
+async function memberGuard(userId: number, balance: number, turnover: number) {
+  type Row = {
+    condition_source: string | null;
+    condition_note: string | null;
+    condition_since: number | null;
+    held_balance: number;
+    held_turnover: number;
+    held_source: string | null;
+    held_note: string | null;
+  };
+  const [row, history, settings, games] = await Promise.all([
+    tolerateMissingColumn(
+      () => q1<Row>("SELECT condition_source, condition_note, condition_since, held_balance, held_turnover, held_source, held_note FROM users WHERE id = ?", userId),
+      undefined,
+    ),
+    tolerateMissingTable(
+      () =>
+        q<{ id: number; source: string; note: string | null; started_at: number; ended_at: number | null; ended_by: string | null; credit_left: number | null; turnover_cleared: number | null; actor: string | null }>(
+          `SELECT c.id, c.source, c.note, c.started_at, c.ended_at, c.ended_by, c.credit_left, c.turnover_cleared, COALESCE(e.username, e.name) AS actor
+           FROM member_conditions c LEFT JOIN employees e ON e.id = c.actor_id
+           WHERE c.user_id = ? ORDER BY c.started_at DESC, c.id DESC LIMIT 10`,
+          userId,
+        ),
+      [],
+    ),
+    getSetting("guard").then(readGuard),
+    tolerateMissingTable(async () => !!(await q1("SELECT 1 AS x FROM transfer_accounts WHERE user_id = ? LIMIT 1", userId)), false),
+  ]);
+  if (!row) return null;
+  const state = guardState(settings, { source: row.condition_source, credit: balance, turnover });
+  return {
+    on: settings.enabled,
+    line: settings.threshold,
+    condition: row.condition_source
+      ? {
+          source: row.condition_source,
+          note: row.condition_note,
+          since: row.condition_since === null ? null : Number(row.condition_since),
+          /** bound: the main balance alone keeps them under it; games: under the line, Pussy888 / 918Kiss credit decides; over: already free (bust, turnover done, switched off), cleared at their next credit */
+          status: state.bound ? ("bound" as const) : state.release === "bust" && games ? ("games" as const) : ("over" as const),
+        }
+      : null,
+    held: { amount: Number(row.held_balance), turnover: Number(row.held_turnover), source: row.held_source, note: row.held_note },
+    history: history.map((c) => ({
+      id: Number(c.id),
+      source: c.source,
+      note: c.note,
+      startedAt: Number(c.started_at),
+      endedAt: c.ended_at === null ? null : Number(c.ended_at),
+      endedBy: c.ended_by,
+      creditLeft: c.credit_left === null ? null : Number(c.credit_left),
+      turnoverCleared: Number(c.turnover_cleared ?? 0),
+      actor: c.actor,
+    })),
+  };
+}
+
+/** The credit guard's settings, and how many members it holds now (settings page). */
+export async function getGuardOverview() {
+  await requireEmployee("settings.manage");
+  await io();
+  const [settings, row] = await Promise.all([
+    getSetting("guard").then(readGuard),
+    tolerateMissingColumn(
+      () =>
+        q1<{ bound: number | string | null; held: number | string | null; amount: number | string | null }>(
+          "SELECT SUM(condition_source IS NOT NULL) AS bound, SUM(held_balance > 0) AS held, SUM(held_balance) AS amount FROM users WHERE role = 'member'",
+        ),
+      undefined,
+    ),
+  ]);
+  return { settings, now: { bound: Number(row?.bound ?? 0), held: Number(row?.held ?? 0), amount: Number(row?.amount ?? 0) } };
 }
 
 export async function getAllSettings() {

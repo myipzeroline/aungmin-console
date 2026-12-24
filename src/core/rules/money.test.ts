@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatBaht, formatCompactBaht } from "./money";
+import { formatBaht, formatCompactBaht, satangOfTyped } from "./money";
 
 describe("formatBaht", () => {
   test("always shows two decimals by default", () => {
@@ -43,5 +43,18 @@ describe("formatCompactBaht in the hundreds of millions", () => {
     expect(formatCompactBaht(-1_000_000_000_00)).toBe("-1000M");
     expect(formatCompactBaht(10_000_000_00)).toBe("10M");
     expect(formatCompactBaht(10_000_00)).toBe("10K");
+  });
+});
+
+describe("satangOfTyped", () => {
+  test("baht as staff type them, exactly, without floating-point slips", () => {
+    expect(satangOfTyped("10")).toBe(1_000);
+    expect(satangOfTyped("1.1")).toBe(110);
+    expect(satangOfTyped(" ฿1,500.05 ")).toBe(150_005);
+    expect(satangOfTyped(10.5)).toBe(1_050);
+    expect(satangOfTyped("0")).toBe(0);
+  });
+  test("anything else is refused", () => {
+    for (const v of ["", "abc", "-5", "1.234", "1e3", "1.", ".5", null, undefined, {}]) expect(satangOfTyped(v), String(v)).toBeNull();
   });
 });

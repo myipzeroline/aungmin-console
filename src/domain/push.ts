@@ -5,8 +5,10 @@
 
 export const PUSH_LANGS = ["th", "en", "km", "lo"] as const;
 export type PushLang = (typeof PUSH_LANGS)[number];
-export type PushKind = "deposit_ok" | "deposit_no" | "withdraw_ok" | "withdraw_no";
-export type PushVars = { amount: number; bonus?: number };
+/** deposit_held: credited to held credit while the member is under a condition (credit-guard), topped up once free */
+export type PushKind = "deposit_ok" | "deposit_held" | "deposit_no" | "withdraw_ok" | "withdraw_no";
+/** `line`: deposit_held, the credit the member must fall under before topping it up */
+export type PushVars = { amount: number; bonus?: number; line?: number };
 export interface PushMessage {
   title: string;
   body: string;
@@ -42,6 +44,12 @@ const WORDS: Record<PushKind, Record<PushLang, Words>> = {
     },
     lo: { title: "ເງິນເຂົ້າແລ້ວ {amount}", body: "ເຄຣດິດເຂົ້າຮຽບຮ້ອຍ ພ້ອມຫຼິ້ນທຸກຄ່າຍ", bodyBonus: "ເຄຣດິດເຂົ້າຮຽບຮ້ອຍ ພ້ອມໂບນັດ {bonus} ຫຼິ້ນໄດ້ທຸກຄ່າຍ" },
   },
+  deposit_held: {
+    th: { title: "เงินเข้าแล้ว {amount} (เครดิตรอเติม)", body: "คุณติดเงื่อนไขอยู่ กดเติมได้ที่หน้าแรกเมื่อยอดเงินเหลือน้อยกว่า {line}" },
+    en: { title: "Deposit received: {amount} (credit on hold)", body: "You're under a condition. Top it up on the home page once your balance is under {line}." },
+    km: { title: "ប្រាក់ចូលហើយ {amount} (ក្រេឌីតរង់ចាំបញ្ចូល)", body: "អ្នកកំពុងជាប់លក្ខខណ្ឌ បញ្ចូលបាននៅទំព័រដើម ពេលសមតុល្យនៅសល់តិចជាង {line}" },
+    lo: { title: "ເງິນເຂົ້າແລ້ວ {amount} (ເຄຣດິດລໍຖ້າເຕີມ)", body: "ທ່ານຕິດເງື່ອນໄຂຢູ່ ກົດເຕີມໄດ້ທີ່ໜ້າທຳອິດເມື່ອຍອດເງິນເຫຼືອໜ້ອຍກວ່າ {line}" },
+  },
   deposit_no: {
     th: { title: "รายการฝาก {amount} ไม่ผ่าน", body: "แตะเพื่อดูเหตุผลและสิ่งที่ต้องทำในหน้ากระเป๋าเงิน" },
     en: { title: "Deposit of {amount} not accepted", body: "Tap to see why and what to do, in your wallet." },
@@ -62,12 +70,16 @@ const WORDS: Record<PushKind, Record<PushLang, Words>> = {
   },
 };
 
-const PAGE: Record<PushKind, string> = { deposit_ok: "/", deposit_no: "/wallet", withdraw_ok: "/wallet", withdraw_no: "/wallet" };
-const TAG: Record<PushKind, string> = { deposit_ok: "deposit", deposit_no: "deposit", withdraw_ok: "withdraw", withdraw_no: "withdraw" };
+const PAGE: Record<PushKind, string> = { deposit_ok: "/", deposit_held: "/", deposit_no: "/wallet", withdraw_ok: "/wallet", withdraw_no: "/wallet" };
+const TAG: Record<PushKind, string> = { deposit_ok: "deposit", deposit_held: "deposit", deposit_no: "deposit", withdraw_ok: "withdraw", withdraw_no: "withdraw" };
 
 export function pushMessage(kind: PushKind, vars: PushVars, lang: PushLang): PushMessage {
   const w = WORDS[kind][lang];
-  const fill = (s: string) => s.replace("{amount}", baht(vars.amount)).replace("{bonus}", baht(vars.bonus ?? 0));
+  const fill = (s: string) =>
+    s
+      .replace("{amount}", baht(vars.amount))
+      .replace("{bonus}", baht(vars.bonus ?? 0))
+      .replace("{line}", baht(vars.line ?? 0));
   return { title: fill(w.title), body: fill(vars.bonus && w.bodyBonus ? w.bodyBonus : w.body), url: localized(lang, PAGE[kind]), tag: TAG[kind] };
 }
 

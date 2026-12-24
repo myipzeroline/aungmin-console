@@ -20,7 +20,7 @@ export const ops: typeof th = {
     newer: "ပိုသစ်",
     older: "ပိုဟောင်း",
     page: "စာမျက်နှာ {n}",
-    wallets: { balance: "အဓိက ပိုက်ဆံအိတ်", cashback: "ပြန်အမ်းငွေ", affiliate: "မိတ်ဆက်ခ" },
+    wallets: { balance: "အဓိက ပိုက်ဆံအိတ်", cashback: "ပြန်အမ်းငွေ", affiliate: "မိတ်ဆက်ခ", held: "စောင့်ဆိုင်းနေသော ခရက်ဒစ်" },
   },
   money: {
     perPage: "တစ်မျက်နှာလျှင်",
@@ -68,6 +68,7 @@ export const ops: typeof th = {
         rejected: "ငြင်းပယ်",
         expired: "သက်တမ်းကုန်",
       },
+      held: { waiting: "စောင့်ဆိုင်းနေသော ခရက်ဒစ်", released: "စောင့်ဆိုင်းမှုမှ ဖြည့်ပြီး" },
       noticeStatus: {
         review: "စစ်ရန်",
         ignored: "ပိတ်ပြီး",

@@ -20,7 +20,7 @@ export const ops: typeof th = {
     newer: "ថ្មីជាង",
     older: "ចាស់ជាង",
     page: "ទំព័រ {n}",
-    wallets: { balance: "កាបូបមេ", cashback: "ប្រាក់សងវិញ", affiliate: "ប្រាក់ណែនាំ" },
+    wallets: { balance: "កាបូបមេ", cashback: "ប្រាក់សងវិញ", affiliate: "ប្រាក់ណែនាំ", held: "ក្រេឌីតរង់ចាំបញ្ចូល" },
   },
   money: {
     perPage: "ក្នុងមួយទំព័រ",
@@ -68,6 +68,7 @@ export const ops: typeof th = {
         rejected: "បដិសេធ",
         expired: "ផុតកំណត់",
       },
+      held: { waiting: "ក្រេឌីតរង់ចាំបញ្ចូល", released: "បានបញ្ចូលពីក្រេឌីតរង់ចាំ" },
       noticeStatus: {
         review: "រង់ចាំពិនិត្យ",
         ignored: "បានបិទ",

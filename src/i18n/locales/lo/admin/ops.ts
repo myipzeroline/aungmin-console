@@ -20,7 +20,7 @@ export const ops: typeof th = {
     newer: "ໃໝ່ກວ່າ",
     older: "ເກົ່າກວ່າ",
     page: "ໜ້າ {n}",
-    wallets: { balance: "ກະເປົາຫຼັກ", cashback: "ຍອດເສຍຄືນ", affiliate: "ຄ່າແນະນຳ" },
+    wallets: { balance: "ກະເປົາຫຼັກ", cashback: "ຍອດເສຍຄືນ", affiliate: "ຄ່າແນະນຳ", held: "ເຄຣດິດລໍຖ້າເຕີມ" },
   },
   money: {
     perPage: "ຕໍ່ໜ້າ",
@@ -68,6 +68,7 @@ export const ops: typeof th = {
         rejected: "ປະຕິເສດ",
         expired: "ໝົດເວລາ",
       },
+      held: { waiting: "ເຄຣດິດລໍຖ້າເຕີມ", released: "ເຕີມຈາກລໍຖ້າເຕີມແລ້ວ" },
       noticeStatus: {
         review: "ລໍຖ້າກວດ",
         ignored: "ປິດແລ້ວ",

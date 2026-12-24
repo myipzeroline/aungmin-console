@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { GIVE_UP_AFTER, agentLowText, creditedText, escapeHtml, isBotToken, isChatId, retryDelay, reviewText, staffText, transferStuckText } from "./telegram";
+import { GIVE_UP_AFTER, agentLowText, ambLowText, creditedText, escapeHtml, isBotToken, isChatId, retryDelay, reviewText, staffText, transferStuckText } from "./telegram";
 
 const at = Date.UTC(2026, 11, 1, 6, 42, 31); // 13:42:31 in Bangkok
 
@@ -83,6 +83,14 @@ describe("messages", () => {
     expect(text).toContain("<code>01a2797b-47f7-7638-81ac-1095a01a6d6e</code>");
     expect(text).toContain("ลูกค้าโอนยอดเต็ม");
     expect(staffText({ action: "dismiss", staff: "B", amount: 10_00, deposit: null, reason: "คืนเงินแล้ว" })).toContain("คืนเงินแล้ว");
+  });
+});
+
+describe("the AMB agent's credit", () => {
+  test("running low says how much is left against the line staff set, in baht", () => {
+    const text = ambLowText({ balance: 4_500_00, line: 10_000_00 });
+    expect(text).toContain("<b>เครดิต AMB เหลือน้อย</b>");
+    expect(text).toContain("เหลือ <b>฿4,500.00</b> ต่ำกว่าที่ตั้งไว้ ฿10,000.00");
   });
 });
 

@@ -104,6 +104,15 @@ export function agentLowText(d: { game: string; balance: number; credits: string
   ].join("\n");
 }
 
+/** The AMB agent's credit (baht) below the line staff set: when it runs out, members can't play AMB's games. */
+export function ambLowText(d: { balance: number; line: number }): string {
+  return [
+    "🪫 <b>เครดิต AMB เหลือน้อย</b>",
+    `เหลือ <b>${money(d.balance)}</b> ต่ำกว่าที่ตั้งไว้ ${money(d.line)}`,
+    "เติมเครดิตที่หลังบ้านของ AMB ก่อนหมด เมื่อเครดิตหมด สมาชิกจะเล่นเกมส์ของ AMB ไม่ได้",
+  ].join("\n");
+}
+
 /** A move of money to or from Pussy888 or 918Kiss that the game has not confirmed. */
 export function transferStuckText(d: { game: string; orderId: string; amount: number; phone: string | null; at: number }): string {
   return [

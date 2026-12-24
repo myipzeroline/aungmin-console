@@ -18,12 +18,22 @@ describe("what a member's phone says", () => {
     expect(pushMessage("withdraw_no", { amount: 200000 }, "lo").url).toBe("/lo/wallet");
     expect(pushMessage("deposit_no", { amount: 30000 }, "km").url).toBe("/km/wallet");
     for (const lang of ["th", "en", "km", "lo"] as const)
-      for (const kind of ["deposit_ok", "deposit_no", "withdraw_ok", "withdraw_no"] as const) {
+      for (const kind of ["deposit_ok", "deposit_held", "deposit_no", "withdraw_ok", "withdraw_no"] as const) {
         const m = pushMessage(kind, { amount: 100 }, lang);
         expect(m.title.length, `${kind} ${lang}`).toBeGreaterThan(3);
         expect(m.body.length, `${kind} ${lang}`).toBeGreaterThan(3);
         expect(m.title + m.body).not.toMatch(/[{}]/);
       }
+  });
+
+  test("a deposit held for a member under a condition says so, with the line to fall under, and opens the home page", () => {
+    expect(pushMessage("deposit_held", { amount: 50000, bonus: 0, line: 1000 }, "th")).toEqual({
+      title: "เงินเข้าแล้ว ฿500 (เครดิตรอเติม)",
+      body: "คุณติดเงื่อนไขอยู่ กดเติมได้ที่หน้าแรกเมื่อยอดเงินเหลือน้อยกว่า ฿10",
+      url: "/",
+      tag: "deposit",
+    });
+    expect(pushMessage("deposit_held", { amount: 50000, line: 1050 }, "en").body).toContain("under ฿10.50");
   });
 
   test("a device saved in a language the site doesn't have gets Thai", () => {

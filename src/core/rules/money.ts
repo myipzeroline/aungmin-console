@@ -28,3 +28,11 @@ export function formatCompactBaht(satang: number): string {
   const m = abs / 1_000_000;
   return `${sign}${trim(m, m >= 100 ? 0 : 2)}M`;
 }
+
+/** Baht as staff type it ("1,500", "฿10.50", 10.5): satang, or null for anything but a plain amount of at most 2 decimals. */
+export function satangOfTyped(v: unknown): number | null {
+  const text = (typeof v === "number" ? String(v) : typeof v === "string" ? v : "").replace(/[,\s฿]/g, "");
+  if (!/^\d{1,12}(\.\d{1,2})?$/.test(text)) return null;
+  const [whole, part = ""] = text.split(".");
+  return Number(whole) * 100 + Number(part.padEnd(2, "0"));
+}

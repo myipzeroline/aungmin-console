@@ -7,9 +7,9 @@ import {
   Loaded,
   PageTurn,
   PeriodPicker,
-  presetDays,
+  presetSpan,
   todayKey,
-  type Days,
+  type Span,
   type Load,
   type Preset,
   type PresetId,
@@ -33,7 +33,7 @@ import type { PlayPage, PlayRow } from "@/server/services/game-play";
  * the window holds its own state.
  */
 
-type Ask = { days: Days; product: string; focus: PlayFocus; search: string; page: number };
+type Ask = { span: Span; product: string; focus: PlayFocus; search: string; page: number };
 type Replay = { state: "loading" } | { state: "ready"; url: string };
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -61,7 +61,7 @@ export function GamePlayButton({ userId, username }: { userId: number; username:
   const [open, setOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>("today");
   const [today, setToday] = useState("");
-  const [ask, setAsk] = useState<Ask>({ days: { from: "", to: "" }, product: "", focus: "all", search: "", page: 1 });
+  const [ask, setAsk] = useState<Ask>({ span: { from: "", to: "" }, product: "", focus: "all", search: "", page: 1 });
   const [typed, setTyped] = useState("");
   const [load, setLoad] = useState<Load<PlayPage>>({ state: "loading" });
   // The providers of the latest reading: the list stays while the next one is read.
@@ -80,8 +80,8 @@ export function GamePlayButton({ userId, username }: { userId: number; username:
     setReplayError(null);
     startTransition(async () => {
       const r = await gamePlayAction(userId, {
-        from: next.days.from,
-        to: next.days.to,
+        from: next.span.from,
+        to: next.span.to,
         product: next.product,
         focus: next.focus,
         search: next.search,
@@ -100,17 +100,17 @@ export function GamePlayButton({ userId, username }: { userId: number; username:
     setTyped("");
     setProducts([]);
     setOpen(true);
-    read({ days: presetDays("today", now), product: "", focus: "all", search: "", page: 1 });
+    read({ span: presetSpan("today", now), product: "", focus: "all", search: "", page: 1 });
   };
   const pick = (p: PresetId) => {
     setPreset(p);
-    read({ ...ask, days: presetDays(p, today), page: 1 });
+    read({ ...ask, span: presetSpan(p, today), page: 1 });
   };
-  const custom = (d: Days) => {
+  const custom = (d: Span) => {
     setPreset("custom");
-    // Read once both days make a period the check takes; until then the dates just change.
-    if (checkable(d)) read({ ...ask, days: d, page: 1 });
-    else setAsk({ ...ask, days: d });
+    // Read once both ends make a period the check takes; until then the fields just change.
+    if (checkable(d)) read({ ...ask, span: d, page: 1 });
+    else setAsk({ ...ask, span: d });
   };
   const find = (text: string) => {
     setTyped(text);
@@ -143,7 +143,7 @@ export function GamePlayButton({ userId, username }: { userId: number; username:
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} size="xl" title={tk.title} description={fmt(tk.description, { username })}>
         <div className="flex flex-col gap-4">
-          <PeriodPicker preset={preset} days={ask.days} today={today} labels={tk} onPreset={pick} onDays={custom} />
+          <PeriodPicker preset={preset} span={ask.span} today={today} labels={tk} onPreset={pick} onSpan={custom} />
 
           <PlayFilters ask={ask} products={products} typed={typed} onTyped={setTyped} onAsk={read} onFind={find} />
 

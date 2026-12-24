@@ -62,7 +62,7 @@ export function OverviewView({ d, t, lang }: { d: Overview; t: Dict; lang: Local
     <div className="flex flex-col gap-8">
       <ServerTimeSync serverNow={d.serverNow} />
       <div className="flex flex-col gap-4">
-        <DashboardPeriod basePath="/" range={d.range} lang={lang} t={t} />
+        <DashboardPeriod basePath="/" range={d.range} lang={lang} t={t} note={!d.range.whole && d.game ? t.admin.shell.period.partDayGames : null} />
         {d.stalled && (
           <p role="alert" className="flex items-center gap-3 rounded-card bg-danger-soft px-4 py-3 text-sm text-danger">
             <AlertTriangle className="size-5 shrink-0" aria-hidden="true" />

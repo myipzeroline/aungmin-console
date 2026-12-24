@@ -3,7 +3,7 @@ import { formatBaht } from "@/core/rules/money";
 import { dayKey, dayStartMs } from "@/core/rules/time";
 import { productName } from "@/domain/game-products";
 import { MEMBER_EDIT_ACTIONS, memberEditOf, type EditField } from "@/domain/member-edits";
-import type { DateRange } from "@/domain/periods";
+import { wholeDaysOf, type DateRange } from "@/domain/periods";
 import { deviceOf, maskTyped } from "@/domain/report-text";
 import { isTransferGameId, TRANSFER_GAME_NAME } from "@/domain/transfer-games";
 import type { Locale } from "@/i18n/config";
@@ -551,10 +551,12 @@ export async function points(r: DateRange, viewer: Employee, R: ReportsDict): Pr
 
 /**
  * Play per game provider, counted as the daily report counts it (game-stats.ts): settled bets and rewards by
- * when they settled, tips and transfers into games not at all; Pussy888 and 918Kiss from their daily reports.
+ * when they settled, tips and transfers into games not at all; Pussy888 and 918Kiss from their daily reports,
+ * so over the range's whole days only.
  */
 export async function providers(r: DateRange, R: ReportsDict): Promise<ReportTable> {
   const c = R.providers.cols;
+  const days = wholeDaysOf(r);
   const [amb, transfer] = await Promise.all([
     tolerateMissingTable(
       () =>
@@ -577,18 +579,20 @@ export async function providers(r: DateRange, R: ReportsDict): Promise<ReportTab
         ),
       [],
     ),
-    tolerateMissingTable(
-      () =>
-        q<{ product: string; players: number; bets: number | null; house: number | null }>(
-          `SELECT g.product, COUNT(DISTINCT g.user_id) AS players, SUM(g.bets) AS bets, SUM(g.house_win) AS house
-           FROM transfer_game_days g JOIN users u ON u.id = g.user_id
-           WHERE g.day_key >= ? AND g.day_key <= ? AND g.bets > 0 AND u.is_simulated = 0
-           GROUP BY g.product`,
-          r.from,
-          r.to,
-        ),
-      [],
-    ),
+    days
+      ? tolerateMissingTable(
+          () =>
+            q<{ product: string; players: number; bets: number | null; house: number | null }>(
+              `SELECT g.product, COUNT(DISTINCT g.user_id) AS players, SUM(g.bets) AS bets, SUM(g.house_win) AS house
+               FROM transfer_game_days g JOIN users u ON u.id = g.user_id
+               WHERE g.day_key >= ? AND g.day_key <= ? AND g.bets > 0 AND u.is_simulated = 0
+               GROUP BY g.product`,
+              days.from,
+              days.to,
+            ),
+          [],
+        )
+      : [],
   ]);
   const rows = [
     ...amb.map((x) => {

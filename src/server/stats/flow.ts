@@ -25,10 +25,47 @@ async function statsDays(from: string, to: string, now: number): Promise<Map<num
 }
 
 /**
+ * A range that starts or ends within a day: its own hours (a day or less) or days up to now, counted exactly,
+ * each against the same hour (or the day) over the 7 whole days before its day. An hour or day the range covers
+ * only in part has no fair average (null).
+ */
+async function partFlow(range: DateRange, now: number, dayLabel: (ms: number) => string): Promise<MoneyFlow> {
+  const [exact, history] = await Promise.all([
+    rangeStats(range, now).then((s) => new Map(s.days.map((d) => [d._id, d]))),
+    statsDays(addDays(range.from, -7), addDays(range.to, -1), now),
+  ]);
+  const hourly = range.bucket === "hour";
+  const size = hourly ? HOUR : DAY;
+  const day = (m: Map<number, DayStats>, d: number) => m.get(d) ?? EMPTY_DAY;
+  const mean = (xs: number[]) => xs.reduce((s, v) => s + v, 0) / xs.length;
+  return {
+    kind: hourly ? "hours" : "days",
+    // Hours still to come would only draw a fall to nothing.
+    points: bucketsOf(range, dayLabel).filter((k) => k.startMs <= now).map((k) => {
+      const d = hourly ? Math.floor(k.key / 24) : k.key;
+      const value = (x: DayStats, side: "deposits" | "withdrawals") => (hourly ? (x[side].hours[k.key - d * 24] ?? 0) : x[side].sum);
+      const covered = k.startMs >= range.startMs && k.startMs + size <= range.endMs;
+      const before = Array.from({ length: 7 }, (_, i) => day(history, d - 7 + i));
+      const average = (side: "deposits" | "withdrawals") => (covered ? mean(before.map((x) => value(x, side))) : null);
+      return {
+        label: k.label,
+        startMs: k.startMs,
+        deposits: value(day(exact, d), "deposits"),
+        withdrawals: value(day(exact, d), "withdrawals"),
+        depositsAvg: average("deposits"),
+        withdrawalsAvg: average("withdrawals"),
+      };
+    }),
+  };
+}
+
+/**
  * Today: the last 24 hours (crossing midnight). Another single day: its 24 hours. Longer: day by day.
- * Each point carries the mean of the same hour (or of the days) over the 7 days before it.
+ * Each point carries the mean of the same hour (or of the days) over the 7 days before it. A range that starts
+ * or ends within a day: see partFlow.
  */
 export async function moneyFlow(range: DateRange, now: number, dayLabel: (ms: number) => string): Promise<MoneyFlow> {
+  if (!range.whole) return partFlow(range, now, dayLabel);
   const today = dayKey(now);
   if (range.bucket === "hour") {
     const last = range.from === today ? today : range.from;

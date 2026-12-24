@@ -170,4 +170,14 @@ describe("the period staff check", () => {
     expect(logPeriod("yesterday", "2026-12-23", NOW)).toBeNull();
     expect(logPeriod(undefined, 5, NOW)).toBeNull();
   });
+
+  test("to the minute: the last minute counted in full, ending now at the latest, never starting after now", () => {
+    expect(logPeriod("2026-12-23T08:00", "2026-12-23T12:29", NOW)).toEqual({ from: Date.UTC(2026, 11, 23, 1, 0), to: Date.UTC(2026, 11, 23, 5, 30) });
+    expect(logPeriod("2026-12-23T14:00", "2026-12-23T23:59", NOW)).toEqual({ from: Date.UTC(2026, 11, 23, 7, 0), to: NOW });
+    expect(logPeriod("2026-12-23T15:01", "2026-12-23T23:59", NOW)).toBeNull();
+    expect(logPeriod("2026-12-23T23:59", "2026-12-24T00:00", NOW)).toBeNull();
+    expect(logPeriod("2026-11-22T15:00", "2026-12-23T14:59", NOW)).not.toBeNull();
+    expect(logPeriod("2026-11-22T14:59", "2026-12-23T14:59", NOW)).toBeNull();
+    expect(logPeriod("2026-12-23T12:00", "2026-12-23T11:59", NOW)).toBeNull();
+  });
 });

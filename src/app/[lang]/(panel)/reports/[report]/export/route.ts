@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { serverI18n } from "@/i18n/server";
 import { toCsv } from "@/server/csv";
+import { rangeEnds, rangeFileName } from "@/domain/periods";
 import { isReportId, REPORT_EXTRA } from "@/domain/reports";
 import { getReport } from "@/server/data/reports";
 import { audit } from "@/server/services/audit";
@@ -28,12 +29,12 @@ export async function GET(request: Request, { params }: RouteContext<"/[lang]/re
     to: url.searchParams.get("to") ?? undefined,
   };
   const { range, table } = await getReport(report, input, { forExport: true });
-  await audit(viewer.id, "report.export", report, { from: range.from, to: range.to, rows: table.rows.length });
+  await audit(viewer.id, "report.export", report, { ...rangeEnds(range), rows: table.rows.length });
   const { t } = await serverI18n();
   return new Response(toCsv(table.columns, table.rows, t.admin.reports.bahtUnit), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="report-${report}-${range.from}-${range.to}.csv"`,
+      "Content-Disposition": `attachment; filename="report-${report}-${rangeFileName(range)}.csv"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

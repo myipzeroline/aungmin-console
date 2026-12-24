@@ -495,7 +495,7 @@ export const errors: typeof th = {
     lowCredit: "The alert level must be whole baht, from 0 to ฿{max}",
     noReports: "{game} has no reports through its API, so a member's play and credit moves can't be read",
     logFailed: "Couldn't read from {game}. Please try again.",
-    logPeriod: "Pick the dates in order, at most {n} days and not after today",
+    logPeriod: "Pick the times in order, at most {n} days and not after now",
   },
   tournament: {
     early: "A week can be settled 6 hours after it ends, once its last day's bets have settled",

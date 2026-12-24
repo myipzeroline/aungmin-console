@@ -7,9 +7,9 @@ import {
   Loaded,
   PageTurn,
   PeriodPicker,
-  presetDays,
+  presetSpan,
   todayKey,
-  type Days,
+  type Span,
   type Load,
   type Preset,
   type PresetId,
@@ -43,7 +43,7 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
   const tc = t.admin.content.transferGames.member.check;
   const [open, setOpen] = useState(false);
   const [preset, setPreset] = useState<Preset>("today");
-  const [days, setDays] = useState<Days>({ from: "", to: "" });
+  const [span, setSpan] = useState<Span>({ from: "", to: "" });
   const [today, setToday] = useState("");
   const [tab, setTab] = useState<Tab>("rounds");
   // Each tab's reading of the current period; null until the tab is opened for it.
@@ -54,7 +54,7 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
   const asked = useRef({ rounds: 0, credit: 0 });
   const tabsId = useId();
 
-  const loadRounds = (d: Days, page: number) => {
+  const loadRounds = (d: Span, page: number) => {
     const n = ++asked.current.rounds;
     setRounds({ state: "loading" });
     startTransition(async () => {
@@ -62,7 +62,7 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
       if (n === asked.current.rounds) setRounds(r.ok ? { state: "ready", data: r.data } : { state: "error", error: r.error });
     });
   };
-  const loadCredit = (d: Days) => {
+  const loadCredit = (d: Span) => {
     const n = ++asked.current.credit;
     setCredit({ state: "loading" });
     startTransition(async () => {
@@ -71,10 +71,10 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
     });
   };
   /** A new period: the tab in view reads it, the other one when it is opened. */
-  const period = (d: Days, on: Tab = tab) => {
+  const period = (d: Span, on: Tab = tab) => {
     asked.current.rounds++;
     asked.current.credit++;
-    setDays(d);
+    setSpan(d);
     setRounds(null);
     setCredit(null);
     setTab(on);
@@ -87,24 +87,24 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
     setToday(now);
     setPreset("today");
     setOpen(true);
-    period(presetDays("today", now), "rounds");
+    period(presetSpan("today", now), "rounds");
   };
   const pick = (p: PresetId) => {
     setPreset(p);
-    period(presetDays(p, today));
+    period(presetSpan(p, today));
   };
-  const custom = (d: Days) => {
+  const custom = (d: Span) => {
     setPreset("custom");
-    // Read once both days make a period the check takes; until then the dates just change.
+    // Read once both ends make a period the check takes; until then the fields just change.
     if (checkable(d)) period(d);
-    else setDays(d);
+    else setSpan(d);
   };
   const openTab = (to: Tab) => {
     setTab(to);
     const current = to === "rounds" ? rounds : credit;
     if (current === null || current.state === "error") {
-      if (to === "rounds") loadRounds(days, 1);
-      else loadCredit(days);
+      if (to === "rounds") loadRounds(span, 1);
+      else loadCredit(span);
     }
   };
 
@@ -118,7 +118,7 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} size="xl" title={fmt(tc.title, { game: name })} description={fmt(tc.description, { username })}>
         <div className="flex flex-col gap-4">
-          <PeriodPicker preset={preset} days={days} today={today} labels={tc} onPreset={pick} onDays={custom} />
+          <PeriodPicker preset={preset} span={span} today={today} labels={tc} onPreset={pick} onSpan={custom} />
 
           <div role="tablist" aria-label={fmt(tc.title, { game: name })} className="flex gap-1 border-b border-line">
             {(["rounds", "credit"] as const).map((id) => (
@@ -143,11 +143,11 @@ export function TransferAuditButton({ userId, product, name, username }: { userI
 
           <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} aria-busy={(tab === "rounds" ? rounds : credit)?.state !== "ready"}>
             {tab === "rounds" ? (
-              <Loaded load={rounds ?? { state: "loading" }} retry={() => loadRounds(days, 1)} retryLabel={tc.retry}>
-                {(data) => <Rounds data={data} retry={() => loadRounds(days, data.page)} turn={(p) => loadRounds(days, p)} />}
+              <Loaded load={rounds ?? { state: "loading" }} retry={() => loadRounds(span, 1)} retryLabel={tc.retry}>
+                {(data) => <Rounds data={data} retry={() => loadRounds(span, data.page)} turn={(p) => loadRounds(span, p)} />}
               </Loaded>
             ) : (
-              <Loaded load={credit ?? { state: "loading" }} retry={() => loadCredit(days)} retryLabel={tc.retry}>
+              <Loaded load={credit ?? { state: "loading" }} retry={() => loadCredit(span)} retryLabel={tc.retry}>
                 {(data) => <Credit data={data} />}
               </Loaded>
             )}

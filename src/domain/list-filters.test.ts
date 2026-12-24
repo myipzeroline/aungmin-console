@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { dayStartMs } from "@/core/rules/time";
+import { bkkMs, dayStartMs } from "@/core/rules/time";
 import { ledgerQuery, ledgerWhere, parseLedgerFilter, parseReferralFilter, referralQuery } from "./list-filters";
 
 const today = "2026-11-27";
-const ledger = { from: "2026-11-21", to: today, type: "", wallet: "", search: "", page: 1 } as const;
+const ledger = { from: "2026-11-21T00:00", to: "2026-11-27T23:59", type: "", wallet: "", search: "", page: 1 } as const;
 
 describe("the ledger filter", () => {
   test("starts with the last seven days", () => {
@@ -28,8 +28,24 @@ describe("the ledger filter", () => {
     expect(w.params.slice(2)).toEqual(["game_in", "balance", "%a\\%%", "%a\\%%", "%a\\%%"]);
   });
 
-  test("keeps itself in links", () => {
+  test("keeps itself in links: whole days as days, else to the minute", () => {
     expect(ledgerQuery({ ...ledger, type: "game_out", page: 2 })).toBe("?from=2026-11-21&to=2026-11-27&type=game_out&page=2");
+    expect(ledgerQuery({ ...ledger, from: "2026-11-27T08:00", to: "2026-11-27T19:59" })).toBe("?from=2026-11-27T08%3A00&to=2026-11-27T19%3A59");
+  });
+
+  test("takes a period to the minute, its last minute counted in full", () => {
+    const f = parseLedgerFilter({ from: "2026-11-27T08:00", to: "2026-11-27T19:59" }, today);
+    expect(f).toMatchObject({ from: "2026-11-27T08:00", to: "2026-11-27T19:59" });
+    expect(ledgerWhere(f).params).toEqual([bkkMs(2026, 11, 27, 8), bkkMs(2026, 11, 27, 20)]);
+    // Days alone still read as whole days; a chosen end alone keeps the other end's default.
+    expect(parseLedgerFilter({ from: "2026-11-01", to: "2026-11-02" }, today)).toMatchObject({ from: "2026-11-01T00:00", to: "2026-11-02T23:59" });
+    expect(parseLedgerFilter({ to: "2026-11-10T12:00" }, today)).toMatchObject({ from: "2026-11-04T00:00", to: "2026-11-10T12:00" });
+  });
+
+  test("swaps ends typed the wrong way round, each end's own minute or day still counted", () => {
+    expect(parseLedgerFilter({ from: "2026-11-27T20:00", to: "2026-11-27T07:59" }, today)).toMatchObject({ from: "2026-11-27T07:59", to: "2026-11-27T20:00" });
+    expect(parseLedgerFilter({ from: "2026-11-25", to: "2026-11-20" }, today)).toMatchObject({ from: "2026-11-20T00:00", to: "2026-11-25T23:59" });
+    expect(parseLedgerFilter({ from: "2026-12-01" }, today)).toMatchObject({ from: "2026-11-27T00:00", to: "2026-12-01T23:59" });
   });
 });
 

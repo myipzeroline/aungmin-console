@@ -48,7 +48,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/[lang]/campaig
   return (
     <div className="flex flex-col gap-5">
       <ServerTimeSync serverNow={d.serverNow} />
-      <DashboardPeriod basePath="/campaigns" range={d.range} lang={lang} t={t} />
+      <DashboardPeriod basePath="/campaigns" range={d.range} lang={lang} t={t} note={d.range.whole ? null : t.admin.shell.period.partDayClicks} />
       <KpiStrip
         items={[
           { key: "clicks", label: c.clicks, value: formatNumber(d.totals.clicks), sub: c.clicksHint },

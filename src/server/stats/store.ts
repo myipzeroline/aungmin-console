@@ -4,13 +4,14 @@ import type { DateRange } from "@/domain/periods";
 import { MINUTE } from "@/core/rules/time";
 import { COLL, mongoDb } from "@/server/mongo";
 import { buildSpan } from "./build";
-import { dayOf, daysIn, emptyDay, groupUsers } from "./derive";
+import { dayOf, dayStartOf, daysIn, emptyDay, groupUsers } from "./derive";
 import { loadDays } from "./load";
 import type { BuiltSpan, DayStats, UserDay, UserTotals } from "./types";
 
 /**
  * Summary statistics for a date range: from MongoDB when it is up (missing or stale days are built
- * from MariaDB and saved on the way), otherwise built in memory from MariaDB with the same queries.
+ * from MariaDB and saved on the way), otherwise built in memory from MariaDB with the same queries. A part of
+ * a day is always built from MariaDB, for the part alone.
  */
 
 const BATCH = 1000;
@@ -106,8 +107,44 @@ function mongoRange(db: Db, ids: number[], days: DayStats[]): RangeStats {
   };
 }
 
+/**
+ * Stats made of parts over different days (whole days from the summaries, part-days built exactly), as one:
+ * the days side by side, each member's figures summed over the parts.
+ */
+export function joinRanges(parts: RangeStats[]): RangeStats {
+  if (parts.length === 1) return parts[0];
+  let all: Promise<UserTotals[]> | null = null;
+  const users = () => (all ??= Promise.all(parts.map((p) => p.users())).then((rows) => groupUsers(rows.flat())));
+  return {
+    days: parts.flatMap((p) => p.days).sort((a, b) => a._id - b._id),
+    users: async (query = {}) => shape(await users(), query),
+    players: async () => (await users()).filter((x) => x.bets > 0).length,
+    playersPerDay: async () => new Map((await Promise.all(parts.map((p) => p.playersPerDay()))).flatMap((m) => [...m])),
+  };
+}
+
+/**
+ * Summary statistics for a range. Whole days come from the day summaries; a range that starts or ends within
+ * a day has that part of the day built exactly from MariaDB (AMB's play by its own transactions; Pussy888's and
+ * 918Kiss's, kept per whole day only, left out of a part-day).
+ */
 export async function rangeStats(r: DateRange, now = Date.now()): Promise<RangeStats> {
   const ids = daysIn(r);
+  const cut = (d: number) => r.startMs > dayStartOf(d) || r.endMs < dayStartOf(d + 1);
+  if (!ids.some(cut)) return wholeDays(ids, now);
+  const whole = ids.filter((d) => !cut(d));
+  const parts = await Promise.all([
+    ...(whole.length ? [wholeDays(whole, now)] : []),
+    ...ids.filter(cut).map(async (d) => {
+      const built = await buildSpan(d, d, now, { startMs: Math.max(r.startMs, dayStartOf(d)), endMs: Math.min(r.endMs, dayStartOf(d + 1)) });
+      return memoryRange(built.days, built.users);
+    }),
+  ]);
+  return joinRanges(parts);
+}
+
+/** Whole days (consecutive Bangkok day numbers): from MongoDB when it is up, otherwise built in memory from MariaDB. */
+async function wholeDays(ids: number[], now: number): Promise<RangeStats> {
   const db = await mongoDb();
   if (db) {
     try {

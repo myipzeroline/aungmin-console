@@ -112,11 +112,13 @@ export const shell: typeof th = {
   period: {
     label: "Period",
     presets: { today: "Today", yesterday: "Yesterday", "7d": "7 days", "30d": "30 days", month: "This month", lastmonth: "Last month", year: "This year" },
-    from: "From date",
+    from: "From date and time",
     to: "to",
-    toLabel: "To date",
+    toLabel: "To date and time",
     apply: "Show this range",
     range: "{from} to {to}",
+    partDayGames: "Pussy888 and 918Kiss report play per day, so a day this range covers only in part leaves their play out. AMB games are counted to the minute.",
+    partDayClicks: "Clicks are counted per day, so a day this range covers only in part leaves its clicks out.",
   },
   charts: {
     empty: "No data in this period yet",

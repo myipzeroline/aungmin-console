@@ -1823,7 +1823,7 @@ async function logTarget(g: { viewer: Employee; e: Dict["errors"] }, userId: num
   return { ...target, period, fail };
 }
 
-/** A page of the rounds the member played on the game in the period (Bangkok days "YYYY-MM-DD"). */
+/** A page of the rounds the member played on the game in the period (Bangkok days or minutes, see logPeriod). */
 export async function transferRoundsAction(userId: number, product: string, from: string, to: string, page: number): Promise<ActionResult<RoundsPage>> {
   const g = await gate("members.view");
   if ("refusal" in g) return g.refusal;
@@ -1850,7 +1850,7 @@ export async function transferCreditAction(userId: number, product: string, from
  * gate("members.view") first).
  */
 
-/** A page of the member's AMB game transactions in the period (Bangkok days "YYYY-MM-DD"), with the period's figures. */
+/** A page of the member's AMB game transactions in the period (Bangkok days or minutes, see logPeriod), with the period's figures. */
 export async function gamePlayAction(
   userId: number,
   input: { from: string; to: string; product: string; focus: string; search: string; page: number },

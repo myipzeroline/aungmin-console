@@ -66,6 +66,9 @@ type ReportsDict = Dict["admin"]["reports"] & { lang: Locale; t: Dict };
 
 const MAX_ROWS = 2000;
 
+/** Reports with game figures that hold Pussy888's and 918Kiss's play, which their reports give per whole day only. */
+const PART_DAY_GAMES: readonly ReportId[] = ["daily", "monthly", "players", "providers"];
+
 /* ---------------- builders ---------------- */
 
 async function usersById(ids: number[]) {
@@ -670,12 +673,14 @@ export async function getReport(id: ReportId, input: { period?: string; from?: s
   })();
   const totals: Record<string, number> = {};
   for (const c of table.columns) if (c.total) totals[c.key] = table.rows.reduce((s, r) => s + (Number(r[c.key]) || 0), 0);
+  // Pussy888's and 918Kiss's play is kept per whole day: a range that starts or ends within a day leaves it out there.
+  const note = !range.whole && PART_DAY_GAMES.includes(id) ? [table.note, t.admin.shell.period.partDayGames].filter(Boolean).join(" ") : table.note;
   return {
     meta,
     range,
     /** about now, not a period: the page offers no period to pick */
     now: NOW_REPORTS.includes(id),
-    table,
+    table: { ...table, note },
     totals,
     canExport: can(viewer, "reports.export"),
     viewerId: viewer.id,

@@ -1,7 +1,7 @@
 import "server-only";
 import { io } from "next/cache";
 import { addFunnels, byResult, CHANNELS, EMPTY_FUNNEL, isChannel, type Channel, type Funnel } from "@/domain/campaigns";
-import { resolveRange, type DateRange } from "@/domain/periods";
+import { resolveRange, wholeDaysOf, type DateRange } from "@/domain/periods";
 import { q } from "@/server/db";
 import { memberSiteUrl } from "@/server/member-site";
 import { can } from "@/server/services/employee-auth";
@@ -69,6 +69,7 @@ export async function getCampaignReport(input: { period?: string; from?: string;
   await io();
   const now = Date.now();
   const range = resolveRange(input, now) ?? resolveRange({ period: "30d" }, now)!;
+  const clickDays = wholeDaysOf(range);
   const site = memberSiteUrl();
   const base = { range, serverNow: now, canManage: can(viewer, "promotions.manage"), site };
   try {
@@ -76,7 +77,14 @@ export async function getCampaignReport(input: { period?: string; from?: string;
       q<{ id: number; code: string; name: string; channel: string; note: string | null; created_at: number; archived_at: number | null }>(
         "SELECT id, code, name, channel, note, created_at, archived_at FROM campaigns ORDER BY id DESC",
       ),
-      q<{ campaign_id: number; n: number | string }>("SELECT campaign_id, SUM(clicks) AS n FROM campaign_days WHERE day_key >= ? AND day_key <= ? GROUP BY campaign_id", range.from, range.to),
+      // Clicks are kept per day: a range that starts or ends within a day counts its whole days' clicks only.
+      clickDays
+        ? q<{ campaign_id: number; n: number | string }>(
+            "SELECT campaign_id, SUM(clicks) AS n FROM campaign_days WHERE day_key >= ? AND day_key <= ? GROUP BY campaign_id",
+            clickDays.from,
+            clickDays.to,
+          )
+        : [],
       // Each member who signed up in the period, once, with their credited deposits counted and summed.
       q<Cohort>(
         `SELECT u.campaign_id AS cid,

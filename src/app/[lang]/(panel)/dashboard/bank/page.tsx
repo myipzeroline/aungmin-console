@@ -7,6 +7,7 @@ import { KpiStrip } from "@/components/admin/kpi-strip";
 import { DashboardPeriod } from "@/components/admin/dashboard-period";
 import { FlowGrid } from "@/components/admin/flow-grid";
 import { sharePercents } from "@/domain/flow";
+import { rangeParams } from "@/domain/periods";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { ServerTimeSync } from "@/components/ui/clock";
 import { Card, Money, PageHeader, SectionTitle, Skeleton } from "@/components/ui/primitives";
@@ -57,7 +58,7 @@ async function DashboardBody({ searchParams }: { searchParams: PageProps<"/[lang
   return (
     <div className="flex flex-col gap-5">
       <ServerTimeSync serverNow={d.serverNow} />
-      <DashboardPeriod basePath="/dashboard/bank" range={d.range} lang={lang} t={t} />
+      <DashboardPeriod basePath="/dashboard/bank" range={d.range} lang={lang} t={t} note={!d.range.whole && d.game ? t.admin.shell.period.partDayGames : null} />
 
       <ActionStrip d={d} t={t} />
 
@@ -227,7 +228,7 @@ async function DashboardBody({ searchParams }: { searchParams: PageProps<"/[lang
           <SectionTitle
             action={
               <Link
-                href={`/reports/players?${new URLSearchParams({ from: d.range.from, to: d.range.to })}`}
+                href={`/reports/players?${new URLSearchParams(rangeParams(d.range))}`}
                 className="text-sm font-semibold text-brand hover:underline"
               >
                 {db.fullReport}

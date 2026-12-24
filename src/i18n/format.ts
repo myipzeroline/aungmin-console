@@ -73,6 +73,30 @@ export function formatDateTime(ms: number, lang: Locale): string {
   return `${formatDate(ms, lang)} ${formatClock(ms)}`;
 }
 
+type Span = { startMs: number; endMs: number; whole: boolean };
+
+/**
+ * The dates a range covers, in words: one day "4 พฤศจิกายน 2569", days "1 พ.ย. 69 ถึง 5 พ.ย. 69", or to the
+ * minute when it starts or ends within a day, "4 พ.ย. 69 08:00 ถึง 4 พ.ย. 69 19:59" (its last minute, counted
+ * in full). `template` is admin.shell.period.range.
+ */
+export function formatRange(r: Span, lang: Locale, template: string): string {
+  const last = r.endMs - 60_000;
+  if (!r.whole) {
+    const at = (ms: number) => `${formatDate(ms, lang)} ${formatClock(ms).slice(0, 5)}`;
+    return fmt(template, { from: at(r.startMs), to: at(last) });
+  }
+  const from = formatDate(r.startMs, lang);
+  const to = formatDate(last, lang);
+  return from === to ? formatDate(r.startMs, lang, "long") : fmt(template, { from, to });
+}
+
+/** A range's preset and its dates, "7 วัน · 29 ต.ค. 69 ถึง 4 พ.ย. 69"; a custom range by its dates alone. `labels` is admin.shell.period. */
+export function formatPeriod(r: Span & { period: string }, lang: Locale, labels: { presets: Record<string, string>; range: string }): string {
+  const dates = formatRange(r, lang, labels.range);
+  return r.period === "custom" ? dates : `${labels.presets[r.period] ?? r.period} · ${dates}`;
+}
+
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /**

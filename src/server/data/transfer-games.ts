@@ -14,6 +14,7 @@ import { lastTransferSync, STUCK_AFTER, type ProductSync } from "@/server/servic
 import { requireEmployee } from "@/server/session";
 import { agentCredit, type AgentState } from "@/server/services/transfer-agents";
 import { parseMoneyList } from "@/domain/money-lists";
+import { wholeDaysOf } from "@/domain/periods";
 import {
   bahtPerCredit,
   getUser,
@@ -265,6 +266,7 @@ export async function getTransferGameReport(product: TransferProduct, params: Re
   }
   const take = limit ?? filter.per;
   const skip = limit ? 0 : (filter.page - 1) * filter.per;
+  const playDays = wholeDaysOf(filter.range);
   const [rows, totals, days] = await Promise.all([
     q<MoveJoin>(
       `SELECT m.*, u.name, u.phone, COALESCE(s.username, s.name) AS staff FROM transfer_moves m JOIN users u ON u.id = m.user_id
@@ -278,15 +280,16 @@ export async function getTransferGameReport(product: TransferProduct, params: Re
        FROM transfer_moves m JOIN users u ON u.id = m.user_id WHERE ${sql}`,
       ...where,
     ),
-    // The play per day follows the period only (a view or search is about moves).
-    limit
+    // The play per day follows the period only (a view or search is about moves), over its whole days: the
+    // game reports play per day, so a day the period covers in part has none to show.
+    limit || !playDays
       ? Promise.resolve([])
       : q<{ day_key: string; players: number; bets: number | null; house: number | null }>(
           `SELECT day_key, COUNT(*) AS players, SUM(bets) AS bets, SUM(house_win) AS house FROM transfer_game_days
            WHERE product = ? AND day_key >= ? AND day_key <= ? AND bets > 0 GROUP BY day_key ORDER BY day_key DESC`,
           product,
-          filter.range.from,
-          filter.range.to,
+          playDays.from,
+          playDays.to,
         ),
   ]);
   const into = Number(totals?.into ?? 0);

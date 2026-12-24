@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CopyRef } from "@/components/admin/copy-ref";
 import { NoCell } from "@/components/admin/money-cells";
+import { RangeFields } from "@/components/admin/range-fields";
 import { Pager } from "@/components/admin/pager";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { Money, PageHeader, Skeleton } from "@/components/ui/primitives";
@@ -34,14 +35,7 @@ async function LedgerBody({ searchParams }: Pick<PageProps<"/[lang]/transactions
     <>
       {/* The key resets the fields when a link changes the filter. A new search starts at page 1. */}
       <form key={ledgerQuery(filter)} method="get" className="mb-5 flex flex-wrap items-end gap-3 rounded-card border border-line bg-surface p-4">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-xs text-ink-3">{l.from}</span>
-          <input type="date" name="from" defaultValue={filter.from} className={field} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-xs text-ink-3">{l.to}</span>
-          <input type="date" name="to" defaultValue={filter.to} className={field} />
-        </label>
+        <RangeFields variant="stacked" from={filter.from} to={filter.to} labels={{ from: l.from, toLabel: l.to }} className={`${field} tnum`} />
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-xs text-ink-3">{l.type}</span>
           <select name="type" defaultValue={filter.type} className={`${field} min-w-40`}>

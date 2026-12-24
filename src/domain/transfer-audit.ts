@@ -1,4 +1,5 @@
-import { addDays, dayKey, dayStartMs } from "@/core/rules/time";
+import { addDays, DAY, dayKey, dayStartMs } from "@/core/rules/time";
+import { rangeEdge } from "@/domain/periods";
 
 /**
  * Checking a member on Pussy888 / 918Kiss from the game's own logs (the member page's "check" window):
@@ -139,16 +140,16 @@ export function checkMoves(lines: GameMoveLine[], site: SiteMove[], period: { fr
 /** The longest period checked at once, in days. */
 export const LOG_MAX_DAYS = 31;
 
-const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const realDay = (v: unknown): v is string => typeof v === "string" && DAY_RE.test(v) && addDays(v, 0) === v;
-
 /**
- * The days staff picked ("YYYY-MM-DD", Bangkok) as times: the first day's start to the end of the last,
- * or to now when the last is today. Null unless both are real days, in order, not after today, and at most
+ * The period staff picked, in Bangkok days ("YYYY-MM-DD") or minutes ("YYYY-MM-DDTHH:MM", the last counted in
+ * full; periods.ts rangeEdge), as times: from the first to the end of the last, or to now when that is sooner.
+ * Null unless both are real, in order, starting before now and ending by the end of today, and at most
  * LOG_MAX_DAYS days together.
  */
 export function logPeriod(from: unknown, to: unknown, now: number): { from: number; to: number } | null {
-  if (!realDay(from) || !realDay(to) || from > to || to > dayKey(now)) return null;
-  if (addDays(from, LOG_MAX_DAYS - 1) < to) return null;
-  return { from: dayStartMs(from), to: Math.min(dayStartMs(addDays(to, 1)), now) };
+  const start = typeof from === "string" ? rangeEdge(from, "from") : null;
+  const end = typeof to === "string" ? rangeEdge(to, "to") : null;
+  if (start === null || end === null || start >= end || start >= now || end > dayStartMs(addDays(dayKey(now), 1))) return null;
+  if (end - start > LOG_MAX_DAYS * DAY) return null;
+  return { from: start, to: Math.min(end, now) };
 }

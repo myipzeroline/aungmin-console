@@ -1,10 +1,10 @@
 "use client";
 
-import { CalendarRange, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/primitives";
-import { addDays, dayKey } from "@/core/rules/time";
+import { addDays, DAY, dayKey, MINUTE, minuteKey, parseMinuteKey } from "@/core/rules/time";
 import { LOG_MAX_DAYS, logPeriod } from "@/domain/transfer-audit";
 import { fmt } from "@/i18n/format";
 import { cn } from "@/lib/cn";
@@ -17,39 +17,46 @@ import { cn } from "@/lib/cn";
 export const PRESETS = ["today", "yesterday", "d7", "d30"] as const;
 export type PresetId = (typeof PRESETS)[number];
 export type Preset = PresetId | "custom";
-export type Days = { from: string; to: string };
+/** A period's first and last minute, Bangkok "YYYY-MM-DDTHH:MM" (the last counted in full). */
+export type Span = { from: string; to: string };
 export type Load<T> = { state: "loading" } | { state: "error"; error: string } | { state: "ready"; data: T };
 
-export function presetDays(p: PresetId, today: string): Days {
-  if (p === "yesterday") return { from: addDays(today, -1), to: addDays(today, -1) };
-  if (p === "d7") return { from: addDays(today, -6), to: today };
-  if (p === "d30") return { from: addDays(today, -29), to: today };
-  return { from: today, to: today };
+/** A preset's days, from the first minute of the first to the last minute of the last. */
+export function presetSpan(p: PresetId, today: string): Span {
+  const first = p === "yesterday" ? addDays(today, -1) : p === "d7" ? addDays(today, -6) : p === "d30" ? addDays(today, -29) : today;
+  const last = p === "yesterday" ? addDays(today, -1) : today;
+  return { from: `${first}T00:00`, to: `${last}T23:59` };
 }
 
 /** Today in Bangkok. The clock is read when staff click, never while a window renders. */
 export const todayKey = () => dayKey(Date.now());
-/** The days make a period the check takes (the server holds the same rule). */
-export const checkable = (d: Days) => logPeriod(d.from, d.to, Date.now()) !== null;
+/** The two ends make a period the check takes (the server holds the same rule). */
+export const checkable = (s: Span) => logPeriod(s.from, s.to, Date.now()) !== null;
 
-/** The presets and the two days of a period; the inputs keep it within LOG_MAX_DAYS days and not past today. */
+/** The presets and the two ends of a period, to the minute; the fields keep it in order, within LOG_MAX_DAYS days and not past today. */
 export function PeriodPicker({
   preset,
-  days,
+  span,
   today,
   labels,
   onPreset,
-  onDays,
+  onSpan,
 }: {
   preset: Preset;
-  days: Days;
+  span: Span;
   today: string;
   labels: { presets: Record<PresetId, string>; from: string; to: string };
   onPreset: (p: PresetId) => void;
-  onDays: (d: Days) => void;
+  onSpan: (s: Span) => void;
 }) {
-  const span = LOG_MAX_DAYS - 1;
-  const toMax = days.from && addDays(days.from, span) < today ? addDays(days.from, span) : today;
+  // From the first minute to the last: LOG_MAX_DAYS days less the last minute, which counts in full.
+  const longest = LOG_MAX_DAYS * DAY - MINUTE;
+  const lastToday = `${today}T23:59`;
+  const start = parseMinuteKey(span.from);
+  const end = parseMinuteKey(span.to);
+  const fromMin = minuteKey((end ?? parseMinuteKey(lastToday)!) - longest);
+  const fromMax = span.to && span.to < lastToday ? span.to : lastToday;
+  const toMax = start !== null && minuteKey(start + longest) < lastToday ? minuteKey(start + longest) : lastToday;
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="no-scrollbar -mx-1 flex max-w-full gap-1 overflow-x-auto px-1">
@@ -69,27 +76,27 @@ export function PeriodPicker({
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <CalendarRange className="size-4 text-ink-3" aria-hidden="true" />
+        <CalendarClock className="size-4 text-ink-3" aria-hidden="true" />
         <input
-          type="date"
+          type="datetime-local"
           aria-label={labels.from}
-          value={days.from}
-          min={addDays(days.to || today, -span)}
-          max={days.to || today}
-          onChange={(e) => onDays({ from: e.target.value, to: days.to })}
-          className="h-9 rounded-control border border-line-strong bg-surface px-2 text-sm"
+          value={span.from}
+          min={fromMin}
+          max={fromMax}
+          onChange={(e) => onSpan({ from: e.target.value, to: span.to })}
+          className="tnum h-9 rounded-control border border-line-strong bg-surface px-2 text-sm"
         />
         <span className="text-sm text-ink-3" aria-hidden="true">
           –
         </span>
         <input
-          type="date"
+          type="datetime-local"
           aria-label={labels.to}
-          value={days.to}
-          min={days.from}
+          value={span.to}
+          min={span.from || undefined}
           max={toMax}
-          onChange={(e) => onDays({ from: days.from, to: e.target.value })}
-          className="h-9 rounded-control border border-line-strong bg-surface px-2 text-sm"
+          onChange={(e) => onSpan({ from: span.from, to: e.target.value })}
+          className="tnum h-9 rounded-control border border-line-strong bg-surface px-2 text-sm"
         />
       </div>
     </div>

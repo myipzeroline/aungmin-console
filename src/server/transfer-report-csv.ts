@@ -6,6 +6,7 @@ import { getTransferGameReport } from "@/server/data/transfer-games";
 import type { ReportColumn } from "@/server/data/reports";
 import { audit } from "@/server/services/audit";
 import { employeeFor, getEmployee } from "@/server/session";
+import { rangeEnds, rangeFileName } from "@/domain/periods";
 import { TRANSFER_REPORT_SLUG } from "@/domain/transfer-games";
 import type { TransferProduct } from "@/server/transfer-api";
 
@@ -51,11 +52,11 @@ export async function transferReportCsv(product: TransferProduct, request: Reque
   }));
   const f = d.filter;
   const slug = TRANSFER_REPORT_SLUG[product];
-  await audit(viewer.id, "report.export", slug, { from: f.range.from, to: f.range.to, view: f.view, q: f.search || undefined, rows: rows.length });
+  await audit(viewer.id, "report.export", slug, { ...rangeEnds(f.range), view: f.view, q: f.search || undefined, rows: rows.length });
   return new Response(toCsv(columns, rows, t.admin.reports.bahtUnit), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${slug}-${f.view}-${f.range.from}-${f.range.to}.csv"`,
+      "Content-Disposition": `attachment; filename="${slug}-${f.view}-${rangeFileName(f.range)}.csv"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

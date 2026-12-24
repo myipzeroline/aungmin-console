@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { moveLabel } from "@/components/admin/moves-table";
+import { rangeEnds, rangeFileName } from "@/domain/periods";
 import { serverI18n } from "@/i18n/server";
 import { toCsv } from "@/server/csv";
 import { getAllMoves } from "@/server/data/money";
@@ -57,11 +58,11 @@ export async function GET(request: Request) {
     };
   });
   const f = d.filter;
-  await audit(viewer.id, "report.export", "all", { from: f.range.from, to: f.range.to, kind: f.view, q: f.search || undefined, rows: rows.length });
+  await audit(viewer.id, "report.export", "all", { ...rangeEnds(f.range), kind: f.view, q: f.search || undefined, rows: rows.length });
   return new Response(toCsv(columns, rows, t.admin.reports.bahtUnit), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="transactions-${f.view}-${f.range.from}-${f.range.to}.csv"`,
+      "Content-Disposition": `attachment; filename="transactions-${f.view}-${rangeFileName(f.range)}.csv"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

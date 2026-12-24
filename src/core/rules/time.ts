@@ -46,6 +46,20 @@ export function dayStartMs(key: string): number {
   return bkkMs(y, m, d);
 }
 
+/** "YYYY-MM-DDTHH:MM" of the Bangkok minute containing ms: the value of an `<input type="datetime-local">`. */
+export function minuteKey(ms: number): string {
+  const p = bkkParts(ms);
+  return `${p.y}-${pad(p.m)}-${pad(p.d)}T${pad(p.hh)}:${pad(p.mm)}`;
+}
+
+/** The start of a Bangkok minute "YYYY-MM-DDTHH:MM" as epoch ms; null unless it is a real minute (it reads back as itself). */
+export function parseMinuteKey(value: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return null;
+  const ms = bkkMs(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
+  return minuteKey(ms) === value ? ms : null;
+}
+
 /** "15:30:07", Bangkok time: staff read every time to the second. */
 export function formatClock(ms: number): string {
   const p = bkkParts(ms);

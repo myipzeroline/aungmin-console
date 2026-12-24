@@ -1,12 +1,13 @@
 import "server-only";
 import { addDays, BKK_OFFSET_MS, DAY, HOUR } from "@/core/rules/time";
-import { q, q1 } from "@/server/db";
+import { q, q1, tolerateMissingTable } from "@/server/db";
 import { dayOf, dayStartOf, emptyDay } from "./derive";
 import type { BuiltSpan, DayStats, UserDay } from "./types";
 
 /**
  * Builds summary documents from MariaDB, grouped by Bangkok day (or hour) so a finished day can be
- * stored and summed later. Game figures are per day only (they are summed per day, not per hour).
+ * stored and summed later. Game figures are per day only (they are summed per day, not per hour). A part of
+ * a day (a range that starts or ends within it) is built for the part alone, never stored.
  */
 
 const DK = (col: string) => `((${col} + ${BKK_OFFSET_MS}) DIV ${DAY})`;
@@ -18,15 +19,45 @@ export const keyOfDay = (d: number) => addDays("1970-01-01", d);
 /** Bangkok day number of "YYYY-MM-DD". */
 export const dayOfKey = (key: string) => dayOf(Date.parse(`${key}T12:00:00+07:00`));
 
-/** Days `from`..`to` (inclusive, Bangkok day numbers) with every member's day. */
-export async function buildSpan(from: number, to: number, now = Date.now()): Promise<BuiltSpan> {
-  const span = [dayStartOf(from), dayStartOf(to + 1)];
-  const keys = [keyOfDay(from), keyOfDay(to)];
+type GameRow = { d: number; user_id: number; bets: number | string | null; house_win: number | string | null };
+
+/** The days' play as game_daily_stats keeps it: AMB's and Pussy888's and 918Kiss's, per Bangkok day. */
+async function playByDay(from: number, to: number): Promise<GameRow[]> {
+  const rows = await q<{ day_key: string; user_id: number; bets: number | null; house_win: number | null }>(
+    "SELECT day_key, user_id, bets, house_win FROM game_daily_stats WHERE day_key >= ? AND day_key <= ?",
+    keyOfDay(from),
+    keyOfDay(to),
+  );
+  return rows.map((r) => ({ ...r, d: dayOfKey(r.day_key) }));
+}
+
+/**
+ * The play in part of a day, summed from AMB's game transactions as game_daily_stats sums a day
+ * (services/game-stats.ts): a bet counts when it settled, a reward as paid then, tips and transfers not at all.
+ * Pussy888 and 918Kiss report play per whole day only, so a part of a day has none of theirs.
+ */
+async function playBetween(startMs: number, endMs: number): Promise<GameRow[]> {
+  return tolerateMissingTable(
+    () =>
+      q<GameRow>(
+        `SELECT ${DK("updated_at")} AS d, user_id, SUM(CASE WHEN kind = 'bet' THEN debited ELSE 0 END) AS bets, SUM(debited) - SUM(credited) AS house_win
+         FROM game_txns WHERE updated_at >= ? AND updated_at < ? AND status = 'SETTLED' AND kind IN ('bet', 'reward')
+         GROUP BY d, user_id`,
+        startMs,
+        endMs,
+      ),
+    [],
+  );
+}
+
+/**
+ * Days `from`..`to` (inclusive, Bangkok day numbers) with every member's day. `part`: only this window of them
+ * (a range that starts or ends within a day), counted to the millisecond: such a summary is never stored.
+ */
+export async function buildSpan(from: number, to: number, now = Date.now(), part?: { startMs: number; endMs: number }): Promise<BuiltSpan> {
+  const span = part ? [part.startMs, part.endMs] : [dayStartOf(from), dayStartOf(to + 1)];
   const [games, tx, affEarn, deposits, withdrawals, members, referred, ftd] = await Promise.all([
-    q<{ day_key: string; user_id: number; bets: number | null; house_win: number | null }>(
-      "SELECT day_key, user_id, bets, house_win FROM game_daily_stats WHERE day_key >= ? AND day_key <= ?",
-      ...keys,
-    ),
+    part ? playBetween(part.startMs, part.endMs) : playByDay(from, to),
     q<{ dk: number; wallet: string; type: string; s: number | null }>(
       `SELECT ${DK("created_at")} AS dk, wallet, type, SUM(amount) AS s
        FROM transactions WHERE created_at >= ? AND created_at < ? GROUP BY dk, wallet, type`,
@@ -84,7 +115,7 @@ export async function buildSpan(from: number, to: number, now = Date.now()): Pro
   };
 
   for (const r of games) {
-    const d = dayOfKey(r.day_key);
+    const d = num(r.d);
     const x = day(d);
     if (!x) continue;
     const bets = num(r.bets);

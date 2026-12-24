@@ -87,6 +87,7 @@ export async function TransferGameReport({ d }: { d: TransferGameReportData }) {
         ) : (
           <>
             <p className="mb-3 text-sm text-ink-2">{r.playHint}</p>
+            {!f.range.whole && <p className="-mt-1 mb-3 text-sm text-ink-3">{fmt(r.playPartDays, { game: d.name })}</p>}
             {d.play.days.length === 0 ? (
               <Card className="px-4 py-6 text-center text-sm text-ink-3">{r.noPlay}</Card>
             ) : (

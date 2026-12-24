@@ -1,5 +1,6 @@
 /** Filters of the back office's list pages: read from the address, turned into SQL, written back into links. */
-import { addDays, DAY, dayKey, dayStartMs } from "@/core/rules/time";
+import { addDays, dayKey, MINUTE, minuteKey } from "@/core/rules/time";
+import { rangeEdge } from "@/domain/periods";
 
 export const LIST_PAGE = 50;
 
@@ -10,8 +11,6 @@ const reader = (params: Params) => (key: string) => {
   return typeof v === "string" ? v.trim() : "";
 };
 const pageOf = (v: string) => (/^[1-9]\d{0,8}$/.test(v) ? Number(v) : 1);
-/** A date that does not read back as itself does not exist. */
-const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && dayKey(dayStartMs(v)) === v;
 /** `%` and `_` typed by staff are themselves. */
 const likeText = (v: string) => `%${v.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 const query = (entries: [string, string][]) => {
@@ -29,6 +28,7 @@ export const TX_TYPES = [
 export const WALLETS = ["balance", "cashback", "affiliate"] as const;
 
 export interface LedgerFilter {
+  /** the first and the last minute shown, Bangkok "YYYY-MM-DDTHH:MM" (the last counted in full) */
   from: string;
   to: string;
   type: (typeof TX_TYPES)[number] | "";
@@ -37,14 +37,20 @@ export interface LedgerFilter {
   page: number;
 }
 
+/**
+ * The ledger's filter in the address. The period's ends are days or minutes (periods.ts rangeEdge): to the end
+ * of today and from 6 days before its end unless chosen; ends typed the wrong way round are swapped.
+ */
 export function parseLedgerFilter(params: Params, today: string): LedgerFilter {
   const text = reader(params);
-  const to = isDay(text("to")) ? text("to") : today;
-  const from = isDay(text("from")) ? text("from") : addDays(to, -6);
+  const to = rangeEdge(text("to"), "to") !== null ? text("to") : today;
+  const from = rangeEdge(text("from"), "from") !== null ? text("from") : addDays(dayKey(rangeEdge(to, "to")! - 1), -6);
+  const ordered = rangeEdge(from, "from")! < rangeEdge(to, "to")!;
+  const start = ordered ? rangeEdge(from, "from")! : rangeEdge(to, "from")!;
+  const end = ordered ? rangeEdge(to, "to")! : rangeEdge(from, "to")!;
   return {
-    // "YYYY-MM-DD" compares as text.
-    from: from <= to ? from : to,
-    to: from <= to ? to : from,
+    from: minuteKey(start),
+    to: minuteKey(end - MINUTE),
     type: TX_TYPES.find((t) => t === text("type")) ?? "",
     wallet: WALLETS.find((w) => w === text("wallet")) ?? "",
     search: text("q").slice(0, 40),
@@ -55,7 +61,7 @@ export function parseLedgerFilter(params: Params, today: string): LedgerFilter {
 /** The WHERE clause over transactions `t` and users `u`. */
 export function ledgerWhere(f: LedgerFilter): { sql: string; params: (string | number)[] } {
   const parts = ["u.is_simulated = 0", "t.created_at >= ? AND t.created_at < ?"];
-  const params: (string | number)[] = [dayStartMs(f.from), dayStartMs(f.to) + DAY];
+  const params: (string | number)[] = [rangeEdge(f.from, "from") ?? 0, rangeEdge(f.to, "to") ?? 0];
   if (f.type) {
     parts.push("t.type = ?");
     params.push(f.type);
@@ -72,7 +78,14 @@ export function ledgerWhere(f: LedgerFilter): { sql: string; params: (string | n
   return { sql: parts.join(" AND "), params };
 }
 
-export const ledgerQuery = (f: LedgerFilter) => query([["from", f.from], ["to", f.to], ["type", f.type], ["wallet", f.wallet], ["q", f.search], pageEntry(f.page)]);
+/** The period's ends in links: days when it is whole days, else minutes. */
+const ledgerEnds = (f: LedgerFilter): [string, string] =>
+  f.from.endsWith("T00:00") && f.to.endsWith("T23:59") ? [f.from.slice(0, 10), f.to.slice(0, 10)] : [f.from, f.to];
+
+export const ledgerQuery = (f: LedgerFilter) => {
+  const [from, to] = ledgerEnds(f);
+  return query([["from", from], ["to", to], ["type", f.type], ["wallet", f.wallet], ["q", f.search], pageEntry(f.page)]);
+};
 
 /* ---------- referrals ---------- */
 

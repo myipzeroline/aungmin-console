@@ -591,6 +591,7 @@ export const content: typeof th = {
       movesTitle: "Money moves",
       playTitle: "Play per day",
       playHint: "From the game's reports, updated every 5 minutes. House win is what players lost.",
+      playPartDays: "{game} reports play per day, so only the days this range covers in full are shown.",
       noPlay: "No play in this period yet",
       playNone: "{game} has no reports through its API, so there is no play per day",
       cols: { day: "Date", players: "Players", bets: "Bets", houseWin: "House win" },

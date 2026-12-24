@@ -6,9 +6,9 @@ import { PeriodFilter } from "@/components/admin/period-filter";
 import { Table, Td, Th } from "@/components/admin/ui";
 import { PageHeader, Skeleton } from "@/components/ui/primitives";
 import { formatBaht } from "@/core/rules/money";
-import { rangeLabel } from "@/domain/periods";
+import { rangeParams } from "@/domain/periods";
 import type { Locale } from "@/i18n/config";
-import { fmt, formatDate, formatNumber, formatStamp } from "@/i18n/format";
+import { fmt, formatDate, formatNumber, formatPeriod, formatStamp } from "@/i18n/format";
 import { getI18n } from "@/i18n/rsc";
 import { cn } from "@/lib/cn";
 import { isReportId } from "@/domain/reports";
@@ -56,7 +56,7 @@ async function ReportBody({ params, searchParams }: { params: PageProps<"/[lang]
   const [{ meta, range, now, table, totals, canExport }, { lang, t }] = await Promise.all([getReport(report, input), getI18n()]);
   const rp = t.admin.reports;
   const per = t.admin.shell.period;
-  const query = new URLSearchParams(range.period === "custom" ? { from: range.from, to: range.to } : { period: range.period });
+  const query = new URLSearchParams(rangeParams(range));
   return (
     <>
       <PageHeader
@@ -78,9 +78,7 @@ async function ReportBody({ params, searchParams }: { params: PageProps<"/[lang]
       {/* A report about now (the turnover still owed) has no period to pick. */}
       {!now && <PeriodFilter basePath={`/reports/${report}`} range={range} />}
       <p className={cn("mb-4 text-sm text-ink-2", !now && "-mt-4")}>
-        {now
-          ? rp.turnover.now
-          : `${rangeLabel(range, per)} · ${range.from === range.to ? formatDate(range.startMs, lang, "long") : fmt(per.range, { from: formatDate(range.startMs, lang), to: formatDate(range.endMs - 1, lang) })}`}{" "}
+        {now ? rp.turnover.now : formatPeriod(range, lang, per)}{" "}
         · {fmt(rp.rows, { n: formatNumber(table.rows.length) })}
         {table.truncated && rp.truncated}
       </p>

@@ -2,7 +2,7 @@
  * The deposits and withdrawals lists and the all-transactions report: what to show (a view, a period, a
  * search, a page size, a page) read from the address, turned into SQL, and written back into links.
  */
-import { resolveRange, type DateRange } from "@/domain/periods";
+import { rangeParams, resolveRange, type DateRange } from "@/domain/periods";
 import { uuidForms } from "@/domain/uuid";
 
 type Params = Record<string, string | string[] | undefined>;
@@ -57,10 +57,7 @@ export function parseMoneyList<V extends string>(params: Params, views: readonly
 export function listQuery<V extends string>(f: MoneyList<V>, change: Partial<Pick<MoneyList<V>, "view" | "search" | "per" | "page">>): string {
   const p = new URLSearchParams();
   p.set("view", change.view ?? f.view);
-  if (f.range.period === "custom") {
-    p.set("from", f.range.from);
-    p.set("to", f.range.to);
-  } else p.set("period", f.range.period);
+  for (const [k, v] of Object.entries(rangeParams(f.range))) p.set(k, v);
   const search = change.search ?? f.search;
   if (search) p.set("q", search);
   const per = change.per ?? f.per;
@@ -76,7 +73,7 @@ export function keepParams<V extends string>(f: MoneyList<V>, without: "period" 
     view: f.view,
     q: without === "search" ? undefined : f.search || undefined,
     per: f.per !== DEFAULT_PER ? String(f.per) : undefined,
-    ...(without === "period" ? {} : f.range.period === "custom" ? { from: f.range.from, to: f.range.to } : { period: f.range.period }),
+    ...(without === "period" ? {} : rangeParams(f.range)),
   };
 }
 

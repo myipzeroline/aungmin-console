@@ -40,6 +40,7 @@ const period = {
   days: 23,
   bucket: "day" as const,
   period: "custom" as const,
+  whole: true,
 };
 const at = Date.UTC(2026, 11, 22, 5, 0);
 

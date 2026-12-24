@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import type { Locale } from "./config";
-import { formatDate, formatDateTime, formatDayMonth, formatMonth, formatStamp } from "./format";
+import { formatDate, formatDateTime, formatDayMonth, formatMonth, formatPeriod, formatRange, formatStamp } from "./format";
 
 /**
  * Browsers ship partial locale data: desktop Chrome formats Lao, Burmese, and Khmer dates in
@@ -50,4 +50,15 @@ test("a money record's moment: the date as a payment gateway writes it, to the s
   expect(formatStamp(Date.UTC(2026, 11, 15, 12, 20, 39, 999))).toBe("2026-12-15 19:20:39");
   // the Christian year in every language, and a new day at midnight in Bangkok, not UTC
   expect(formatStamp(Date.UTC(2026, 11, 31, 17, 0, 5))).toBe("2027-01-01 00:00:05");
+});
+
+test("a range in words: one day, days, or to the minute when it starts or ends within a day", () => {
+  const per = { presets: { today: "วันนี้", "7d": "7 วัน" }, range: "{from} ถึง {to}" };
+  const day = Date.UTC(2026, 10, 15, 17, 0); // 16 November, 00:00 in Bangkok
+  const H = 3_600_000;
+  expect(formatPeriod({ startMs: day, endMs: day + 24 * H, whole: true, period: "today" }, "th", per)).toBe("วันนี้ · 16 พฤศจิกายน 2569");
+  expect(formatPeriod({ startMs: day - 6 * 24 * H, endMs: day + 24 * H, whole: true, period: "7d" }, "th", per)).toBe("7 วัน · 10 พ.ย. 69 ถึง 16 พ.ย. 69");
+  // The last minute shown is the one the range counts in full: up to 20:00 reads "19:59".
+  expect(formatPeriod({ startMs: day + 8 * H, endMs: day + 20 * H, whole: false, period: "custom" }, "th", per)).toBe("16 พ.ย. 69 08:00 ถึง 16 พ.ย. 69 19:59");
+  expect(formatRange({ startMs: day - 4 * H, endMs: day + 8 * H, whole: false }, "en", "{from} to {to}")).toBe("15 Nov 26 20:00 to 16 Nov 26 07:59");
 });

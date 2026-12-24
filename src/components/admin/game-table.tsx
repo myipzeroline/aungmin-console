@@ -13,7 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { filterProducts, NO_FILTER, STATUS_FILTERS, type AdminProduct, type ProductFilter, type StatusFilter } from "@/domain/game-admin";
 import { CATEGORIES, type Category } from "@/domain/game-products";
 import { useI18n } from "@/i18n/client";
-import { fmt } from "@/i18n/format";
+import { fmt, formatDateTime } from "@/i18n/format";
 import { setGameProductsAction } from "@/server/actions/admin";
 
 /** Names listed in the confirmation before the rest is only counted. */
@@ -23,7 +23,7 @@ const CHECK = "size-5 accent-[var(--color-brand)] disabled:opacity-40";
 
 /** Every provider in one list: filter it, tick some, and switch them together. */
 export function GameTable({ products }: { products: AdminProduct[] }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const ga = t.admin.content.games;
   const ask = useConfirm();
   const toast = useToast();
@@ -48,10 +48,12 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
     });
 
   const switchChosen = async (enabled: boolean) => {
-    const changing = chosen.filter((p) => p.enabled !== enabled);
+    // One the sync switched off changes when staff switch it off too: it stays off from then on.
+    const changing = chosen.filter((p) => p.enabled !== enabled || p.autoOffAt !== null);
     if (changing.length === 0) return toast.success(ga.nothingToChange);
     const names = changing.slice(0, NAMED).map((p) => p.name).join(", ");
     const rest = changing.length - NAMED;
+    const kept = enabled ? 0 : changing.filter((p) => p.autoOffAt !== null).length;
     const answer = await ask({
       title: fmt(enabled ? ga.confirmOnMany : ga.confirmOffMany, { n: changing.length }),
       tone: enabled ? "default" : "danger",
@@ -59,7 +61,7 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
         [ga.countCol, changing.length],
         [ga.productCol, rest > 0 ? `${names} ${fmt(ga.andMore, { n: rest })}` : names],
       ],
-      note: enabled ? undefined : ga.offNote,
+      note: enabled ? undefined : kept > 0 ? `${ga.offNote} ${fmt(ga.keepOffNote, { n: kept })}` : ga.offNote,
       confirmLabel: enabled ? ga.turnOn : ga.turnOff,
     });
     if (!answer.ok) return;
@@ -77,6 +79,7 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
   const statusName: Record<StatusFilter, string> = {
     on: ga.on,
     off: ga.off,
+    autoOff: ga.statusAutoOff,
     nologo: ga.statusNoLogo,
     noicon: ga.statusNoIcon,
     limited: ga.statusLimited,
@@ -201,7 +204,21 @@ export function GameTable({ products }: { products: AdminProduct[] }) {
                   p.games.toLocaleString("en-US")
                 )}
               </Td>
-              <Td>{p.available ? <GameSwitch product={p} /> : <Badge tone="outline">{ga.notOffered}</Badge>}</Td>
+              <Td>
+                {!p.available ? (
+                  <Badge tone="outline">{ga.notOffered}</Badge>
+                ) : p.autoOffAt === null ? (
+                  <GameSwitch product={p} />
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <GameSwitch product={p} />
+                    <div className="flex max-w-44 flex-col items-start gap-0.5">
+                      <Badge tone="warning">{ga.autoOff}</Badge>
+                      <span className="text-xs text-ink-3">{fmt(ga.autoOffSince, { time: formatDateTime(p.autoOffAt, lang) })}</span>
+                    </div>
+                  </div>
+                )}
+              </Td>
             </tr>
           ))}
         </tbody>

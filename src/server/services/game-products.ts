@@ -14,9 +14,9 @@ import type { AdminProduct } from "@/domain/game-admin";
 import { q, q1, run, tolerateMissingColumn, tolerateMissingTable, tx } from "@/server/db";
 
 /**
- * Game providers as the back office manages them: the catalog sync (game-sync.ts) fills the rows; staff
- * switch providers on and off, choose their lobby tab, set their logo and icon, and the bet limit their
- * games open with.
+ * Game providers as the back office manages them: the catalog sync (game-sync.ts) fills the rows, and
+ * switches off a provider whose games it cannot fetch; staff switch providers on and off, choose their
+ * lobby tab, set their logo and icon, and the bet limit their games open with.
  */
 
 export interface GameProductRow {
@@ -33,18 +33,19 @@ export interface GameProductRow {
   icon: string | null;
   bet_limit: number | null;
   bet_limit_custom: string | null;
+  auto_off_at: number | null;
 }
 
 export type GamePicture = "logo" | "icon";
 
-/** Every provider in the order members see them; null before the game tables exist (migrations 28 and 29). */
+/** Every provider in the order members see them; null before the game tables are up to date (migrations 28, 30, 37). */
 export function listGameProducts(): Promise<GameProductRow[] | null> {
   return tolerateMissingTable(
     () =>
       tolerateMissingColumn(
         () =>
           q<GameProductRow>(
-            `SELECT product_id, name, grp, category, sort, enabled, available, games, synced_at, logo, icon, bet_limit, bet_limit_custom
+            `SELECT product_id, name, grp, category, sort, enabled, available, games, synced_at, logo, icon, bet_limit, bet_limit_custom, auto_off_at
              FROM game_products ORDER BY sort, name`,
           ),
         null,
@@ -64,6 +65,7 @@ export function adminProduct(r: GameProductRow): AdminProduct {
     byDefault: isCategory(r.grp) ? r.grp : defaultCategory(r.product_id),
     enabled: Number(r.enabled) === 1,
     available: Number(r.available) === 1,
+    autoOffAt: Number(r.enabled) !== 1 && r.auto_off_at !== null ? Number(r.auto_off_at) : null,
     games: Number(r.games),
     logo: r.logo,
     icon: r.icon,
@@ -120,18 +122,23 @@ export async function writeGamePicture(productId: string, picture: GamePicture, 
   await run(`UPDATE game_products SET ${picture === "icon" ? "icon" : "logo"} = ? WHERE product_id = ?`, file, productId);
 }
 
-/** Switch many providers at once. Only offered ones that are not already so; returns their ids. */
+/**
+ * Switch many providers at once: offered ones that are not already so, and those the sync switched off
+ * (switched off by staff, they stay off when their games come back). Returns their ids.
+ */
 export function setProductsEnabled(ids: string[], enabled: boolean): Promise<string[]> {
   const to = enabled ? 1 : 0;
   const marks = (n: number) => Array(n).fill("?").join(", ");
   return tx(async () => {
     const rows = await q<{ product_id: string }>(
-      `SELECT product_id FROM game_products WHERE available = 1 AND enabled <> ? AND product_id IN (${marks(ids.length)}) FOR UPDATE`,
+      `SELECT product_id FROM game_products
+       WHERE available = 1 AND (enabled <> ? OR auto_off_at IS NOT NULL) AND product_id IN (${marks(ids.length)}) FOR UPDATE`,
       to,
       ...ids,
     );
     const changed = rows.map((r) => r.product_id);
-    if (changed.length) await run(`UPDATE game_products SET enabled = ? WHERE product_id IN (${marks(changed.length)})`, to, ...changed);
+    // The switch is staff's from now on: the sync's mark goes.
+    if (changed.length) await run(`UPDATE game_products SET enabled = ?, auto_off_at = NULL WHERE product_id IN (${marks(changed.length)})`, to, ...changed);
     return changed;
   });
 }

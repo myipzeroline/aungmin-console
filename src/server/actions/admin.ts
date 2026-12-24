@@ -1151,12 +1151,15 @@ export async function moveBannerAction(id: number, dir: -1 | 1): Promise<ActionR
 
 /* ---------- game providers (AMB SuperAPI): switches, tabs, logos, catalog sync ---------- */
 
-/** Offer a provider to members, or take it off the lobby (games in progress still settle). */
+/**
+ * Offer a provider to members, or take it off the lobby (games in progress still settle). The switch is then
+ * staff's: the catalog sync no longer switches it back on by itself.
+ */
 export async function setGameProductAction(productId: string, enabled: boolean): Promise<ActionResult> {
   const g = await gate("games.manage");
   if ("refusal" in g) return g.refusal;
   if (!isProductId(productId) || typeof enabled !== "boolean") return { ok: false, error: g.e.games.notFound };
-  const changed = (await run("UPDATE game_products SET enabled = ? WHERE product_id = ?", enabled ? 1 : 0, productId)).changes;
+  const changed = (await run("UPDATE game_products SET enabled = ?, auto_off_at = NULL WHERE product_id = ?", enabled ? 1 : 0, productId)).changes;
   if (!changed) return { ok: false, error: g.e.games.notFound };
   invalidate("games:");
   await audit(g.viewer.id, "games.product", `product:${productId}`, { enabled }, Date.now(), g.ip);
@@ -1298,14 +1301,30 @@ export async function syncGamesAction(): Promise<ActionResult> {
   try {
     const r = await runSync();
     if (!r.ran) return { ok: false, error: g.e.games.syncBusy };
-    const { products, games, failed, refusedIp } = r.value;
-    await audit(g.viewer.id, "games.sync", "games", { products, games, failed: failed.length, ids: failed.slice(0, SYNC_NAMED) }, Date.now(), g.ip);
-    if (failed.length === 0) return done(fmt(g.e.games.synced, { products, games }));
+    const { products, games, failed, refusedIp, closed, reopened, held } = r.value;
+    await audit(
+      g.viewer.id,
+      "games.sync",
+      "games",
+      { products, games, failed: failed.length, ids: failed.slice(0, SYNC_NAMED), closed: closed.length, reopened: reopened.length, held },
+      Date.now(),
+      g.ip,
+    );
+    const named = (ids: string[]) => {
+      const rest = ids.length - SYNC_NAMED;
+      return ids.slice(0, SYNC_NAMED).join(", ") + (rest > 0 ? ` ${fmt(g.e.games.syncMore, { n: rest })}` : "");
+    };
+    // What the sync switched by itself, after what it fetched.
+    const switched = [
+      closed.length > 0 && fmt(g.e.games.syncClosed, { n: closed.length }),
+      held && g.e.games.syncHeld,
+      reopened.length > 0 && fmt(g.e.games.syncReopened, { n: reopened.length, names: named(reopened) }),
+    ].filter((x): x is string => !!x);
+    const say = (fetched: string) => done([fetched, ...switched].join(" · "));
+    if (failed.length === 0) return say(fmt(g.e.games.synced, { products, games }));
     // AMB answers only from the addresses on the agent's list: say which one to add.
     if (refusedIp) return { ok: false, error: fmt(g.e.games.ipRefused, { ip: refusedIp, products, games }) };
-    const rest = failed.length - SYNC_NAMED;
-    const names = failed.slice(0, SYNC_NAMED).join(", ") + (rest > 0 ? ` ${fmt(g.e.games.syncMore, { n: rest })}` : "");
-    return done(fmt(g.e.games.syncedSome, { products, games, failed: names }));
+    return say(fmt(g.e.games.syncedSome, { products, games, failed: named(failed) }));
   } catch (error) {
     console.error("[games] manual sync failed:", error instanceof Error ? error.message : error);
     return { ok: false, error: g.e.games.syncFailed };

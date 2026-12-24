@@ -18,7 +18,14 @@ const row = (over: Partial<GameProductRow>): GameProductRow => ({
   icon: null,
   bet_limit: null,
   bet_limit_custom: null,
+  auto_off_at: null,
   ...over,
+});
+
+test("a provider reads as switched off by the sync only while it is off with the sync's mark", () => {
+  expect(adminProduct(row({ enabled: 0, auto_off_at: 5_000 })).autoOffAt).toBe(5_000);
+  expect(adminProduct(row({ enabled: 0 })).autoOffAt).toBeNull();
+  expect(adminProduct(row({ enabled: 1, auto_off_at: 5_000 })).autoOffAt).toBeNull();
 });
 
 test("a provider's bet-limit kind follows its own tab, not the one staff moved it to", () => {

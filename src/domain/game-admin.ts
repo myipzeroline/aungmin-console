@@ -15,6 +15,8 @@ export interface AdminProduct {
   byDefault: Category;
   enabled: boolean;
   available: boolean;
+  /** when the catalog sync switched it off, its games out of reach; null while it is on or staff switched it */
+  autoOffAt: number | null;
   games: number;
   logo: string | null;
   icon: string | null;
@@ -27,7 +29,7 @@ export const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 export const MAX_BULK_FILES = 150;
 export const MAX_BULK_PRODUCTS = 500;
 
-export const STATUS_FILTERS = ["on", "off", "nologo", "noicon", "limited", "unavailable"] as const;
+export const STATUS_FILTERS = ["on", "off", "autoOff", "nologo", "noicon", "limited", "unavailable"] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 export interface ProductFilter {
   query: string;
@@ -39,6 +41,7 @@ export const NO_FILTER: ProductFilter = { query: "", category: "", status: "" };
 const HAS_STATUS: Record<StatusFilter, (p: AdminProduct) => boolean> = {
   on: (p) => p.available && p.enabled,
   off: (p) => p.available && !p.enabled,
+  autoOff: (p) => p.available && p.autoOffAt !== null,
   nologo: (p) => !p.logo,
   noicon: (p) => !p.icon,
   limited: (p) => hasBetLimit(p.betLimit),

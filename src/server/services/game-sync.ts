@@ -2,12 +2,15 @@ import "server-only";
 import { defaultCategory, defaultSort, productName, searchKey } from "@/domain/game-products";
 import { AmbError, ambGames, ambProducts, ambReady, type AmbGame } from "@/server/amb";
 import { invalidate } from "@/server/cache";
-import { insertMany, json, q1, run, tolerateMissingTable, tx, withLock } from "@/server/db";
+import { insertMany, json, q, q1, run, tolerateMissingColumn, tolerateMissingTable, tx, withLock } from "@/server/db";
+import { audit } from "./audit";
 
 /**
  * The game catalog, pulled from the aggregator (AMB SuperAPI) into game_products and game_catalog, which
- * the member site's lobby reads. Staff's columns (enabled, category, sort, logo, icon) are never touched
- * here; a product the aggregator stops offering is marked unavailable, not deleted.
+ * the member site's lobby reads. Staff's columns (category, sort, logo, icon) are never touched here; a
+ * product the aggregator stops offering is marked unavailable, not deleted. The on/off switch is staff's
+ * too, but for one rule: a provider whose games cannot be fetched is switched off, and the sync that gets
+ * them switches it back on, unless staff have switched it since (auto_off_at, followResults).
  */
 
 const nameOf = (g: AmbGame) => (g.name || g.locale?.en || g.locale?.EN || g.locale?.th || g.locale?.TH || g.code).slice(0, 160);
@@ -54,9 +57,61 @@ export interface SyncResult {
   failed: string[];
   /** this server's address, when AMB refused it for every product that failed */
   refusedIp: string | null;
+  /** providers switched off now, as their games could not be fetched */
+  closed: string[];
+  /** providers an earlier sync switched off, back on now that their games arrived */
+  reopened: string[];
+  /** so many products failed that it looked like an outage: none was switched off */
+  held: boolean;
 }
 
-/** Pull the products and games this agent may offer. Products staff switched off stay off. */
+/** More than half the products failing points at the connection or the aggregator, not at each provider. */
+export const looksLikeOutage = (failed: number, products: number) => failed * 2 > products;
+
+export interface SwitchState {
+  product_id: string;
+  enabled: number;
+  auto_off_at: number | null;
+}
+
+/**
+ * What the sync switches by itself: off, the providers still on whose games could not be fetched; back on,
+ * those it switched off (auto_off_at) whose games arrived. One staff switched off carries no auto_off_at,
+ * so it is never switched on here.
+ */
+export function switchesAfterSync(rows: readonly SwitchState[], failed: readonly string[], arrived: readonly string[]) {
+  const off = new Set(failed);
+  const on = new Set(arrived);
+  return {
+    closed: rows.filter((r) => off.has(r.product_id) && Number(r.enabled) === 1).map((r) => r.product_id),
+    reopened: rows.filter((r) => on.has(r.product_id) && Number(r.enabled) !== 1 && r.auto_off_at !== null).map((r) => r.product_id),
+  };
+}
+
+const marks = (n: number) => Array(n).fill("?").join(", ");
+
+/** Make the switches switchesAfterSync names, each in the audit log by the system. */
+async function followResults(failed: string[], arrived: string[], now: number): Promise<{ closed: string[]; reopened: string[] }> {
+  const ids = [...failed, ...arrived];
+  if (ids.length === 0) return { closed: [], reopened: [] };
+  return tx(async () => {
+    const rows = await q<SwitchState>(
+      `SELECT product_id, enabled, auto_off_at FROM game_products WHERE product_id IN (${marks(ids.length)}) FOR UPDATE`,
+      ...ids,
+    );
+    const { closed, reopened } = switchesAfterSync(rows, failed, arrived);
+    if (closed.length) await run(`UPDATE game_products SET enabled = 0, auto_off_at = ? WHERE product_id IN (${marks(closed.length)})`, now, ...closed);
+    if (reopened.length) await run(`UPDATE game_products SET enabled = 1, auto_off_at = NULL WHERE product_id IN (${marks(reopened.length)})`, ...reopened);
+    for (const id of closed) await audit(null, "games.product", `product:${id}`, { enabled: false, auto: "syncFailed" }, now);
+    for (const id of reopened) await audit(null, "games.product", `product:${id}`, { enabled: true, auto: "synced" }, now);
+    return { closed, reopened };
+  });
+}
+
+/**
+ * Pull the products and games this agent may offer. Products staff switched off stay off; those whose games
+ * cannot be fetched are switched off until a sync gets them (followResults).
+ */
 export async function syncCatalog(now = Date.now()): Promise<SyncResult> {
   // Written before calling out, so a sync that fails is also remembered (and by every instance).
   await run(
@@ -79,6 +134,10 @@ export async function syncCatalog(now = Date.now()): Promise<SyncResult> {
   }
   await run(`UPDATE game_products SET available = 0 WHERE product_id NOT IN (${ids.map(() => "?").join(", ")})`, ...ids);
   const failed: string[] = [];
+  /** failed on the aggregator's side: not this server's address refused, nor this database */
+  const closable: string[] = [];
+  /** came with games */
+  const arrived: string[] = [];
   const refused = new Set<string | null>();
   let games = 0;
   for (let i = 0; i < ids.length; i += 4) {
@@ -88,17 +147,26 @@ export async function syncCatalog(now = Date.now()): Promise<SyncResult> {
           const list = await ambGames(id);
           await storeGames(id, list, now);
           games += list.length;
+          if (list.length > 0) arrived.push(id);
         } catch (error) {
           failed.push(id);
           refused.add(error instanceof AmbError ? error.refusedIp : null);
+          if (error instanceof AmbError && !error.refusedIp) closable.push(id);
           console.error("[games] catalog sync failed for", id, error instanceof Error ? error.message : error);
         }
       }),
     );
   }
-  invalidate("games:");
-  const only = refused.size === 1 ? [...refused][0] : null;
-  return { products: ids.length, games, failed, refusedIp: only ?? null };
+  const held = looksLikeOutage(failed.length, ids.length);
+  if (held) console.warn(`[games] ${failed.length} of ${ids.length} products failed, which looks like an outage: none switched off`);
+  try {
+    // Before migration 37 there is nowhere to mark what the sync switched off: it switches nothing.
+    const { closed, reopened } = await tolerateMissingColumn(() => followResults(held ? [] : closable, arrived, now), { closed: [], reopened: [] });
+    const only = refused.size === 1 ? [...refused][0] : null;
+    return { products: ids.length, games, failed, refusedIp: only ?? null, closed, reopened, held };
+  } finally {
+    invalidate("games:");
+  }
 }
 
 /** One sync at a time across every instance. */

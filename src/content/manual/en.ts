@@ -261,6 +261,7 @@ export const manual: Manual = {
           careful: [
             "Copy the callback URL into the game system's back office (the agent in use). If it is wrong, members can open games but can't bet.",
             "A provider turned off disappears for members, but rounds already in play still settle as usual.",
+            "A provider whose games a sync cannot fetch is turned off by the system, marked “Off automatically”, and turned back on by the sync that gets them. A provider staff turned off is never turned on. When more than half fail at once, the system takes it for a connection problem and turns none off.",
             "A bet limit applies the next time a member opens a game; a game already open keeps its limit. An amount outside what the provider accepts stops members opening that provider's games, so open one of its games after every change.",
           ],
         },

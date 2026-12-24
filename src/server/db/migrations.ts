@@ -982,6 +982,14 @@ export const MIGRATIONS: Migration[] = [
     name: "game transactions by member and time",
     statements: ["ALTER TABLE game_txns ADD KEY IF NOT EXISTS game_txn_user_time (user_id, created_at)"],
   },
+  {
+    // The catalog sync switches off a provider whose games it could not fetch, and back on once they arrive
+    // (services/game-sync.ts). auto_off_at: when the sync switched it off; NULL when the switch is staff's,
+    // so the sync never switches on a provider staff switched off. The member site reads only `enabled`.
+    version: 37,
+    name: "providers the catalog sync switched off",
+    statements: ["ALTER TABLE game_products ADD COLUMN IF NOT EXISTS auto_off_at BIGINT NULL"],
+  },
 ];
 
 /** Every table this app creates, children first (tests truncate and drop in this order). */

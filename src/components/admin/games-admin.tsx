@@ -25,12 +25,12 @@ function useSave() {
   return { pending, save };
 }
 
-/** Offer a provider in the members' lobby, or take it off (games in progress still settle). */
+/** Offer a provider in the members' lobby, or take it off (games in progress still settle). Either way the switch is staff's from then on. */
 export function GameSwitch({ product }: { product: AdminProduct }) {
   const ga = useI18n().t.admin.content.games;
   const ask = useConfirm();
   const { pending, save } = useSave();
-  const { id, name, enabled } = product;
+  const { id, name, enabled, autoOffAt } = product;
   return (
     <button
       type="button"
@@ -43,7 +43,7 @@ export function GameSwitch({ product }: { product: AdminProduct }) {
         const answer = await ask(
           enabled
             ? { title: ga.confirmOff, tone: "danger", details: [[ga.productCol, name]], note: ga.offNote, confirmLabel: ga.turnOff }
-            : { title: ga.confirmOn, details: [[ga.productCol, name]], confirmLabel: ga.turnOn },
+            : { title: ga.confirmOn, details: [[ga.productCol, name]], note: autoOffAt !== null ? ga.autoOnNote : undefined, confirmLabel: ga.turnOn },
         );
         if (answer.ok) save(() => setGameProductAction(id, !enabled), ga.sync);
       }}

@@ -19,7 +19,7 @@ import { q, tolerateMissingTable } from "@/server/db";
 import { activeGateways } from "@/server/payments/gateways";
 import { blockedAmong } from "@/server/services/blocklist";
 import { payoutAccounts } from "@/server/services/banks";
-import { depositsWaiting, withdrawalsWaiting } from "@/server/services/finance";
+import { depositsAwaiting, depositsToCheck, withdrawalsWaiting } from "@/server/services/finance";
 import { can } from "@/server/services/employee-auth";
 import { payoutGateways } from "@/server/services/payouts";
 import { requireEmployee } from "@/server/session";
@@ -111,9 +111,9 @@ export async function getDepositsPage(params: Params) {
   const viewer = await requireEmployee("finance.view");
   await io();
   const now = Date.now();
-  // What waits, counted as the menu counts it.
-  const toCheck = await depositsWaiting();
-  const filter = parseMoneyList(params, DEPOSIT_VIEWS, toCheck > 0 ? "review" : "all", now);
+  // What waits, as the menu counts it (the two together): it opens on what is to check, else on what is not paid yet.
+  const [toCheck, awaiting] = await Promise.all([depositsToCheck(), depositsAwaiting()]);
+  const filter = parseMoneyList(params, DEPOSIT_VIEWS, toCheck > 0 ? "review" : awaiting > 0 ? "awaiting" : "all", now);
   const w = depositWhere(filter);
   const keys = await pageOf(
     [
@@ -275,6 +275,7 @@ export async function getDepositsPage(params: Params) {
     serverNow: now,
     filter,
     toCheck,
+    awaiting,
     older: keys.length > filter.per,
     rows,
     can: { deposit: can(viewer, "finance.deposit"), members: can(viewer, "members.view") },

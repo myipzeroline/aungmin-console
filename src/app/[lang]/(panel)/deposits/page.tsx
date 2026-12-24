@@ -32,10 +32,10 @@ async function Body({ searchParams }: Pick<PageProps<"/[lang]/deposits">, "searc
       <MoneyToolbar
         basePath="/deposits"
         filter={f}
-        views={DEPOSIT_VIEWS.map((id) => ({ id, label: dp.views[id], count: id === "review" ? d.toCheck : undefined }))}
+        views={DEPOSIT_VIEWS.map((id) => ({ id, label: dp.views[id], count: id === "review" ? d.toCheck : id === "awaiting" ? d.awaiting : undefined }))}
         search={dp.search}
         words={{ search: m.search, clear: m.clear, perPage: m.perPage, views: dp.title }}
-        note={f.view === "review" ? dp.reviewHint : null}
+        note={f.view === "review" ? dp.reviewHint : f.view === "awaiting" ? dp.awaitingHint : null}
       />
       {d.rows.length === 0 ? <Card className="px-4 py-10 text-center text-sm text-ink-3">{dp.empty[f.view]}</Card> : <DepositsTable d={d} t={t} />}
       <Pager page={f.page} older={d.older} href={(page) => `/deposits${listQuery(f, { page })}`} words={t.admin.ops.ledger} />

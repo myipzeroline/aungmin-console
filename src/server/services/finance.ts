@@ -364,12 +364,11 @@ export async function rejectWithdrawal(id: number, actorId: number, note: string
 }
 
 /**
- * Deposits not finished, as the menu counts them and the deposits list shows them: deposits waiting to be
- * checked, and money in from LINE that no deposit took yet (to match or to close). Credited, refused and
- * expired ones are finished; a QR deposit the member has not paid yet (awaiting) gives staff nothing to do.
- * Simulated members are left out, as the lists leave them out.
+ * Deposits to check, as the deposits list's "to check" tab shows them: deposits waiting to be checked, and
+ * money in from LINE that no deposit took yet (to match or to close). Simulated members are left out, as
+ * the lists leave them out.
  */
-export async function depositsWaiting(): Promise<number> {
+export async function depositsToCheck(): Promise<number> {
   const [d, n] = await Promise.all([
     q1<{ n: number }>("SELECT COUNT(*) AS n FROM deposits d JOIN users u ON u.id = d.user_id WHERE d.status = 'pending' AND u.is_simulated = 0"),
     // (none before the table of money in from LINE exists)
@@ -382,6 +381,15 @@ export async function depositsWaiting(): Promise<number> {
 }
 
 /**
+ * Deposits the member has not paid yet (a QR or a bank transfer still to come), as the deposits list's
+ * "awaiting" tab shows them. They close by themselves when paid or expired. Simulated members left out.
+ */
+export async function depositsAwaiting(): Promise<number> {
+  const r = await q1<{ n: number }>("SELECT COUNT(*) AS n FROM deposits d JOIN users u ON u.id = d.user_id WHERE d.status = 'awaiting' AND u.is_simulated = 0");
+  return Number(r?.n ?? 0);
+}
+
+/**
  * Withdrawals not paid: all that are pending, one out at a payment gateway included (it is approved only
  * once the gateway paid it, and goes back to pending when the payout fails). Simulated members left out.
  */
@@ -390,10 +398,14 @@ export async function withdrawalsWaiting(): Promise<number> {
   return Number(r?.n ?? 0);
 }
 
-/** What waits for finance staff: the menu's counts, the 15-second check's, the lists' tabs'. */
+/**
+ * Deposits and withdrawals not finished, for the menu and the 15-second check: deposits to check and those
+ * the member has not paid yet (the deposits list's "to check" and "awaiting" tabs together), and withdrawals
+ * to pay (its "to pay" tab). Credited, paid, refused and expired ones never count.
+ */
 export async function pendingCounts(): Promise<{ deposits: number; withdrawals: number }> {
-  const [deposits, withdrawals] = await Promise.all([depositsWaiting(), withdrawalsWaiting()]);
-  return { deposits, withdrawals };
+  const [toCheck, awaiting, withdrawals] = await Promise.all([depositsToCheck(), depositsAwaiting(), withdrawalsWaiting()]);
+  return { deposits: toCheck + awaiting, withdrawals };
 }
 
 export async function depositsForUser(userId: number, limit = 20) {

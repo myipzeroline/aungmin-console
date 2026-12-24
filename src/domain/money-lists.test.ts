@@ -64,6 +64,13 @@ describe("the deposits list as SQL: deposits, and money in from LINE not tied to
     expect(w.notices?.sql).not.toContain("n.received_at");
   });
 
+  test("not paid yet: every deposit awaiting, whenever it came (the menu counts them), and no money in", () => {
+    const w = depositWhere(list({ view: "awaiting", period: "today" }));
+    expect(w.deposits?.sql).toContain("d.status = 'awaiting'");
+    expect(w.deposits?.sql).not.toContain("d.created_at");
+    expect(w.notices).toBeNull();
+  });
+
   test("each other view keeps to the period; only money in has no deposit of its own", () => {
     const credited = depositWhere(list({ view: "credited" }));
     expect(credited.deposits?.sql).toContain("d.status = 'approved'");

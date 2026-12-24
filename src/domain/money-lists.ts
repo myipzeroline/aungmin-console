@@ -173,12 +173,13 @@ const exactly = (s: MoneySearch | null) => s !== null && s.text === "" && (s.id 
 /**
  * The deposits list's two parts: deposits `d` (with members `u` and the money in matched to each, `n`), and
  * money in from LINE `n` that no deposit took. null: that part has nothing for this view or search. The
- * waiting views ignore the period (nothing waiting may hide), and so does a deposit's number.
+ * waiting views (to check, not paid yet: what the menu counts) ignore the period, so nothing counted
+ * hides, and so does a deposit's number.
  */
 export function depositWhere(f: MoneyList<DepositView>): { deposits: Where | null; notices: Where | null } {
   const s = parseMoneySearch(f.search, "DP");
   const exact = exactly(s);
-  const period = f.view !== "review" && !exact;
+  const period = f.view !== "review" && f.view !== "awaiting" && !exact;
   const dStatus = DEPOSIT_STATUS[f.view];
   const nStatus = NOTICE_STATUS[f.view];
   const dSearch =

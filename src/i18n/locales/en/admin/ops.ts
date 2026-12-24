@@ -43,6 +43,7 @@ export const ops: typeof th = {
         "Members' deposits on every channel, with the money that really came in from QR payments and LINE notices, and money in not yet tied to a deposit. Check, credit, refuse and match money in from here.",
       search: "Search a deposit number, member name or phone, payer name or amount",
       reviewHint: "Every deposit waiting to be checked, whatever the period",
+      awaitingHint: "Every deposit not paid yet, whatever the period",
       views: {
         review: "To check",
         all: "All",

@@ -24,8 +24,8 @@ import { syncTransferStats, transferAlerts, TRANSFER_SYNC_EVERY } from "./transf
  * LINE notifications (and tell the staff's Telegram), copy AMB SuperAPI's game catalog (daily), settle
  * Pussy888 and 918Kiss credit moves and read their reports, sum the games' transactions into daily figures, pay referral commission and weekly cashback, seal the audit log, and clean
  * up old rows. Every app instance runs the timer, but MariaDB named locks let only one of them do each kind of
- * work at a time. The lock names are server-wide (not per database): they start with genz-console so a site
- * sharing the MariaDB server never waits on these.
+ * work at a time. The lock names are server-wide (not per database): they start with aungmin-console so a site
+ * sharing the MariaDB server (genz's mixx_app is on the same one) never waits on these.
  */
 type State = {
   timer?: ReturnType<typeof setInterval>;
@@ -45,20 +45,20 @@ type State = {
   pushing?: boolean;
   transferring?: boolean;
 };
-const state = ((globalThis as unknown as { __genzScheduler?: State }).__genzScheduler ??= {
+const state = ((globalThis as unknown as { __aungminScheduler?: State }).__aungminScheduler ??= {
   lastTick: 0,
   lastPrune: 0,
   ticking: false,
   gaming: false,
 });
 
-export const LOCK_NAME = "genz-console:scheduler";
-const GAME_LOCK = "genz-console:game";
-const PAY_LOCK = "genz-console:payments";
-const BANK_LOCK = "genz-console:bank-notices";
-const TELEGRAM_LOCK = "genz-console:telegram";
-const PUSH_LOCK = "genz-console:push";
-const TRANSFER_LOCK = "genz-console:transfer-games";
+export const LOCK_NAME = "aungmin-console:scheduler";
+const GAME_LOCK = "aungmin-console:game";
+const PAY_LOCK = "aungmin-console:payments";
+const BANK_LOCK = "aungmin-console:bank-notices";
+const TELEGRAM_LOCK = "aungmin-console:telegram";
+const PUSH_LOCK = "aungmin-console:push";
+const TRANSFER_LOCK = "aungmin-console:transfer-games";
 /** How often the AMB agent's credit is checked against the line staff set (games page). */
 const AMB_CREDIT_EVERY = 10 * 60_000;
 /** Set SCHEDULER=off to run this instance without background work. */

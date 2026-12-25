@@ -36,7 +36,7 @@ const NEWS_MS = 8_000;
 /* ---------- what staff chose: sound, the computer's notifications (this browser) ---------- */
 
 type Prefs = { sound: boolean; desktop: boolean };
-const PREFS_KEY = "genz-console.alerts";
+const PREFS_KEY = "aungmin-console.alerts";
 const prefsListeners = new Set<() => void>();
 const readPrefs = (raw: string): Prefs => {
   try {
@@ -65,7 +65,7 @@ const prefsStore = {
 const usePrefs = () => readPrefs(useSyncExternalStore(prefsStore.subscribe, prefsStore.snapshot, prefsStore.server));
 
 /** The items this tab has seen, so a reload raises nothing old (sessionStorage: this tab only). */
-const SEEN_KEY = "genz-console.alerts.seen";
+const SEEN_KEY = "aungmin-console.alerts.seen";
 const readSeen = (): string[] | null => {
   try {
     const v = window.sessionStorage.getItem(SEEN_KEY);

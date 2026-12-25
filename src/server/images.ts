@@ -15,7 +15,8 @@ interface Profile {
 export const IMAGE_PROFILES = {
   banner: { box: [1600, 1600], format: "webp", quality: 82 },
   slip: { box: [1600, 1600], format: "webp", quality: 85 },
-  logo: { box: [640, 128], format: "webp", quality: 90, min: [1, 64] },
+  // Up to 240 high: the member site shows the logo 96 high in its menu sheet, sharp on a 2.5x phone.
+  logo: { box: [1200, 240], format: "webp", quality: 90, min: [1, 64] },
   icon: { box: [512, 512], format: "webp", quality: 90, min: [512, 512], square: true },
   // PNG: some chat apps show no preview for a WebP share image.
   share: { box: [1200, 630], format: "png", quality: 90, min: [600, 315] },

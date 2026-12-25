@@ -164,7 +164,7 @@ describe("client", () => {
       redirect_url: "https://ps.example.com/th/wallet#deposit",
     });
     expect(headers.get("X-API-Key")).toBe(creds.apiKey);
-    expect(headers.get("User-Agent")).toBe("genz/1.0");
+    expect(headers.get("User-Agent")).toBe("aungmin/1.0");
     expect(headers.get("X-Signature")).toBe(zgpSign(creds.secret, "POST", "/v3/payins", headers.get("X-Timestamp")!, sent));
   });
 

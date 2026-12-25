@@ -30,9 +30,9 @@ describe("compressImage", () => {
     expect([r.width, r.height]).toEqual([200, 400]);
   });
 
-  test("fits a logo in 640×128 and keeps transparency", async () => {
-    const r = await ok(await blank(1280, 256), "logo");
-    expect([r.width, r.height, r.meta.hasAlpha]).toEqual([640, 128, true]);
+  test("fits a logo in 1200×240 and keeps transparency", async () => {
+    const r = await ok(await blank(2400, 480), "logo");
+    expect([r.width, r.height, r.meta.hasAlpha]).toEqual([1200, 240, true]);
   });
 
   test("fits a lobby game cover in 600×800 as WebP", async () => {

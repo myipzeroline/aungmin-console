@@ -24,7 +24,7 @@ describe("AMB client", () => {
   });
 
   test("is ready only with URL, agent and key, and reports no secrets", () => {
-    expect(ambStatus()).toEqual({ ready: true, host: "amb.test", prefix: "gz", currency: "THB", signed: false });
+    expect(ambStatus()).toEqual({ ready: true, host: "amb.test", prefix: "am", currency: "THB", signed: false });
     vi.stubEnv("AMB_API_KEY", "");
     expect(ambReady()).toBe(false);
   });

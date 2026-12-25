@@ -9,7 +9,7 @@ import builtInLogo from "@/assets/brand/default-logo.webp";
  */
 export async function BrandMark({ className = "h-11" }: { className?: string }) {
   const { adminLogo, logo } = await getBranding();
-  const src = imageSrc(adminLogo ?? logo, 320) ?? builtInLogo.src;
+  const src = imageSrc(adminLogo ?? logo, 480) ?? builtInLogo.src;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" className={`w-auto max-w-40 shrink-0 object-contain ${className}`} />;
 }

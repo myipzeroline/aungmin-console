@@ -164,7 +164,8 @@ export const shell: typeof th = {
     "audit.view": "View the activity log",
   },
   themes: {
-    galaxy: { name: "Galaxy", description: "Night violet, violet cards, gold buttons, cyan for what is chosen: the site's own look", effect: "Twinkling stars, a shooting star now and then" },
+    tiger: { name: "Royal tiger", description: "The AungMin logo's night with a magenta glow, hot-pink neon for what is chosen, gold buttons: the site's own look", effect: "A hot-pink neon haze drifting, gold sparkles flaring" },
+    galaxy: { name: "Galaxy", description: "Night violet, violet cards, gold buttons, cyan for what is chosen", effect: "Twinkling stars, a shooting star now and then" },
     aurora: { name: "Aurora", description: "A polar night in deep teal, emerald for what is chosen, gold buttons", effect: "Curtains of northern light waving across the sky" },
     space: { name: "Deep space", description: "Ink black with a hint of blue, azure for what is chosen, gold buttons", effect: "Starlight streaking past, as at warp speed" },
     twilight: { name: "Twilight", description: "Dusk purple with sunset amber for what is chosen, gold buttons", effect: "Clouds drifting by, the sun glowing on the horizon" },

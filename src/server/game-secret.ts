@@ -6,9 +6,10 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, ra
  * keys in payments/secret.ts, the Telegram token in telegram-secret.ts, the revalidation token below, each
  * with its own HKDF label), and the passwords of members' Pussy888 and 918Kiss accounts (sealPassword).
  * The same value in the back office and the member site. Never change it once secrets are saved: they
- * could no longer be opened (genz kept vittc's value when its database was copied, for that reason).
+ * could no longer be opened (genz kept vittc's value when its database was copied, and aungmin genz's, for that
+ * reason; the labels below are aungmin's own, set before any member had a Pussy888 or 918Kiss account).
  *
- * Shared verbatim with the member site (../genz-app/src/server/game-secret.ts).
+ * Shared verbatim with the member site (../aungmin-app/src/server/game-secret.ts).
  */
 
 /** The 32-byte key behind GAME_SECRET_KEY, or null when it is unset or too short. */
@@ -29,7 +30,7 @@ export const gameSecretReady = () => masterKey() !== null;
  */
 export function revalidateToken(): string | null {
   const master = masterKey();
-  return master ? Buffer.from(hkdfSync("sha256", master, Buffer.alloc(0), "genz/revalidate/v1", 32)).toString("hex") : null;
+  return master ? Buffer.from(hkdfSync("sha256", master, Buffer.alloc(0), "aungmin/revalidate/v1", 32)).toString("hex") : null;
 }
 
 /* ---------- Pussy888 and 918Kiss passwords ---------- */
@@ -39,7 +40,7 @@ const TAG = 16;
 /** The password's key, apart from the master key's other uses. */
 const passwordKey = () => {
   const master = masterKey();
-  return master ? Buffer.from(hkdfSync("sha256", master, Buffer.alloc(0), "genz/transfer-password/v1", 32)) : null;
+  return master ? Buffer.from(hkdfSync("sha256", master, Buffer.alloc(0), "aungmin/transfer-password/v1", 32)) : null;
 };
 
 /**

@@ -4,7 +4,7 @@
  * games are found by, and members' game usernames. The aggregator decides which products an agent may
  * use; this list only names and files them. Pure.
  *
- * A copy of the member site's src/lib/game-products.ts (../genz-app): change both together.
+ * A copy of the member site's src/lib/game-products.ts (../aungmin-app): change both together.
  */
 
 /** The tabs, in the order members see them: สล็อต คาสิโน กีฬา หวย การ์ด โป๊กเกอร์ ยิงปลา. */
@@ -202,7 +202,7 @@ export const searchKey = (text: string) => text.toLowerCase().replace(/[^\p{L}\p
 /** Members play under "<prefix><6-digit id>": stable, carries no personal data, and maps back. */
 export const ambUsername = (prefix: string, userId: number) => `${prefix}${String(userId).padStart(6, "0")}`;
 
-/** The member a game username belongs to; only the exact form ambUsername makes counts ("gz0000001" is nobody). */
+/** The member a game username belongs to; only the exact form ambUsername makes counts ("am0000001" is nobody). */
 export function userIdOf(prefix: string, username: unknown): number | null {
   if (typeof username !== "string" || username.length > 40) return null;
   const lower = username.toLowerCase();

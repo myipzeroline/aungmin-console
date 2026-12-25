@@ -5,7 +5,7 @@
  * on, still has room today for the amount. An account with nothing set is for everyone, all day, with no
  * cap: what every account did before these rules. Pure: callers read the rows and today's totals.
  *
- * The member site keeps a copy of this file (genz-app src/server/rules/deposit-accounts.ts) to choose the
+ * The member site keeps a copy of this file (aungmin-app src/server/rules/deposit-accounts.ts) to choose the
  * account; the back office shows staff with it who is given which account. Change both together.
  */
 

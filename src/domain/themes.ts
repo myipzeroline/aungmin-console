@@ -26,7 +26,7 @@ const YELLOW_CTA: Cta = {
   ink: "oklch(0.25 0.05 70)",
 };
 
-/** Galaxy's main button: the logo's gold with dark violet lettering. */
+/** Galaxy's main button: the logo's gold with dark violet lettering (the royal tiger's letters it in dark magenta). */
 const LOGO_GOLD_CTA: Cta = {
   top: "oklch(0.92 0.1 95)",
   mid: "oklch(0.84 0.15 86)",
@@ -102,7 +102,9 @@ const NEON_CTA: Cta = {
 export type ThemeGroup = (typeof THEME_GROUPS)[number];
 
 export const THEMES = [
-  /** Galaxy (ม่วงกาแล็กซี), Genz789's house look from its logo: night violet, cyan for what is chosen, gold main buttons; stars */
+  /** Royal tiger (ราชาเสือ), AungMin's house look from its logo: a night with a magenta glow, hot-pink neon chosen, gold main buttons; neon haze and gold sparkles */
+  { id: "tiger", group: "house", velvet: { h: 338, c: 1.3, l: 0 }, accent: { h: 350, c: 1.12 }, gold: { l: 0, c: 1.15, h: 0 }, mist: 338, cta: logoGold("oklch(0.2 0.07 340)") },
+  /** Galaxy (ม่วงกาแล็กซี), the look of Genz789 (the site this one was copied from) from its logo: night violet, cyan for what is chosen, gold main buttons; stars */
   { id: "galaxy", group: "house", velvet: { h: 292, c: 1.55, l: 0.025 }, accent: { h: 212, c: 0.5 }, gold: { l: 0, c: 1.08, h: 0 }, mist: 292, cta: LOGO_GOLD_CTA },
   /** Aurora (ออโรร่า): a polar night in deep teal, emerald for what is chosen, gold main buttons; aurora curtains */
   { id: "aurora", group: "house", velvet: { h: 198, c: 1.1, l: 0 }, accent: { h: 158, c: 0.6 }, gold: HOUSE_GOLD, mist: 195, cta: logoGold("oklch(0.2 0.05 200)") },
@@ -145,7 +147,7 @@ export const THEMES = [
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
-export const DEFAULT_THEME: ThemeId = "galaxy";
+export const DEFAULT_THEME: ThemeId = "tiger";
 export const isThemeId = (v: unknown): v is ThemeId => THEMES.some((t) => t.id === v);
 
 /** The themes staff choose as the site's own; the holidays' looks show by date instead. */
@@ -189,6 +191,7 @@ const n = (v: number) => String(Math.round(v * 10_000) / 10_000);
 export const ART_FAMILIES = ["violet", "red", "pink", "green", "blue", "black"] as const;
 export type ArtFamily = (typeof ART_FAMILIES)[number];
 export const THEME_ART: Record<ThemeId, ArtFamily> = {
+  tiger: "pink",
   galaxy: "violet",
   cyber: "violet",
   ruby: "red",

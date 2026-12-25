@@ -170,7 +170,7 @@ export async function syncCatalog(now = Date.now()): Promise<SyncResult> {
 }
 
 /** One sync at a time across every instance. */
-export const runSync = (now = Date.now()) => withLock("genz-console:games-sync", () => syncCatalog(now));
+export const runSync = (now = Date.now()) => withLock("aungmin-console:games-sync", () => syncCatalog(now));
 
 const EVERY = 24 * 60 * 60_000;
 /** While no sync succeeds, the scheduler leaves this long between attempts (the button is not held back). */
@@ -179,7 +179,7 @@ const CHECK_EVERY = 10 * 60_000;
 export const syncDue = (last: number | null, now: number, tried: number | null = null) =>
   (last === null || now - last >= EVERY) && (tried === null || now - tried >= RETRY_EVERY);
 
-const state = ((globalThis as unknown as { __genzGameSync?: { checked: number } }).__genzGameSync ??= { checked: 0 });
+const state = ((globalThis as unknown as { __aungminGameSync?: { checked: number } }).__aungminGameSync ??= { checked: 0 });
 
 /** The scheduler's daily refresh (and the first copy on a new install). Never throws. */
 export async function syncIfDue(now = Date.now()) {

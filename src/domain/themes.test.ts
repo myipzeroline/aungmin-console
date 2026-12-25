@@ -3,18 +3,18 @@ import { SEASON_THEMES } from "./seasons";
 import { adminThemeVars, DEFAULT_THEME, isMainThemeId, isThemeId, mainThemeOf, RETIRED_THEMES, THEME_ART, THEME_GROUPS, THEMES, themeColors } from "./themes";
 
 describe("the member site's colour themes", () => {
-  test("sixteen main themes that look clearly apart, the house look first, then each holiday's two looks", () => {
+  test("seventeen main themes that look clearly apart, the house look first, then each holiday's two looks", () => {
     expect(THEMES.map((t) => t.id)).toEqual([
-      ...["galaxy", "aurora", "space", "twilight", "ruby", "vegas", "yellow", "classic", "arena", "ocean", "cyber", "temple", "modern", "pink", "platinum", "rosegold"],
+      ...["tiger", "galaxy", "aurora", "space", "twilight", "ruby", "vegas", "yellow", "classic", "arena", "ocean", "cyber", "temple", "modern", "pink", "platinum", "rosegold"],
       ...["christmas", "frost", "newyear", "gala"],
     ]);
-    expect(DEFAULT_THEME).toBe("galaxy");
+    expect(DEFAULT_THEME).toBe("tiger");
   });
 
   test("the picker shows the house look, casino, sport sea slots and Thai, style, then the holidays", () => {
     expect(THEME_GROUPS).toEqual(["house", "casino", "games", "style", "festive"]);
     const of = (g: string) => THEMES.filter((t) => t.group === g).map((t) => t.id);
-    expect(of("house")).toEqual(["galaxy", "aurora", "space", "twilight"]);
+    expect(of("house")).toEqual(["tiger", "galaxy", "aurora", "space", "twilight"]);
     expect(of("casino")).toEqual(["ruby", "vegas", "yellow", "classic"]);
     expect(of("games")).toEqual(["arena", "ocean", "cyber", "temple"]);
     expect(of("style")).toEqual(["modern", "pink", "platinum", "rosegold"]);
@@ -40,9 +40,9 @@ describe("the member site's colour themes", () => {
     expect(mainThemeOf("royalgold")).toBe("classic");
     expect(mainThemeOf("gray")).toBe("modern");
     for (const kept of Object.values(RETIRED_THEMES)) expect(isMainThemeId(kept), kept).toBe(true);
-    expect(mainThemeOf("christmas")).toBe("galaxy");
-    expect(mainThemeOf("gala")).toBe("galaxy");
-    expect(mainThemeOf(undefined)).toBe("galaxy");
+    expect(mainThemeOf("christmas")).toBe("tiger");
+    expect(mainThemeOf("gala")).toBe("tiger");
+    expect(mainThemeOf(undefined)).toBe("tiger");
   });
 
   test("each theme has a family of painted art; the holidays' looks each their own", () => {
@@ -52,8 +52,22 @@ describe("the member site's colour themes", () => {
     expect(THEME_ART.newyear).toBe("black");
     expect(THEME_ART.gala).toBe("red");
     expect(THEME_ART.vegas).toBe("pink");
+    expect(THEME_ART.tiger).toBe("pink");
     expect(THEME_ART.aurora).toBe("green");
     expect(THEME_ART.platinum).toBe("black");
+  });
+
+  test("the royal tiger previews with the AungMin logo's night, hot-pink selection and its gold main button lettered in dark magenta", () => {
+    const c = themeColors("tiger");
+    expect(c.velvet950).toBe("oklch(0.145 0.0364 338)");
+    expect(c.ruby500).toBe("oklch(0.57 0.224 353)");
+    expect(c.gold400).toBe("oklch(0.84 0.1553 86)");
+    expect(c.ctaMid).toBe("oklch(0.84 0.15 86)");
+    expect(c.ctaInk).toBe("oklch(0.2 0.07 340)");
+    // and the back office takes the logo's magenta for its buttons and side menu
+    const admin = adminThemeVars("tiger");
+    expect(admin["--color-brand"]).toBe("oklch(0.46 0.19 338)");
+    expect(admin["--color-side"]).toBe("oklch(0.23 0.078 338)");
   });
 
   test("galaxy previews with the logo's night violet, cyan selection and a gold main button with dark violet lettering", () => {

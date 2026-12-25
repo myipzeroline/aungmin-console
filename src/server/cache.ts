@@ -9,7 +9,7 @@ import { refreshMemberSite, type MemberTag } from "@/server/member-site";
  * at once (member-site.ts), so what staff change shows there on its next page.
  */
 type Entry = { value?: unknown; at: number; gen: number; inflight?: Promise<unknown> };
-const entries = ((globalThis as unknown as { __genzCache?: Map<string, Entry> }).__genzCache ??= new Map());
+const entries = ((globalThis as unknown as { __aungminCache?: Map<string, Entry> }).__aungminCache ??= new Map());
 
 let disabled = false;
 /** Tests turn caching off so every read sees the latest write. */

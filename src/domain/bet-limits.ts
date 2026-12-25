@@ -4,7 +4,7 @@
  * /seamless/betLimitsV2); the sports products AMB names take a custom bet-limit row (`betLimit`) whose
  * fields depend on the product. Nothing set: the provider's own defaults (`betLimit: []`, no `limit`). Pure.
  *
- * The member site keeps a copy of this file (genz-app src/lib/bet-limits.ts) to build the login request;
+ * The member site keeps a copy of this file (aungmin-app src/lib/bet-limits.ts) to build the login request;
  * change both together.
  */
 import { defaultCategory, isCategory } from "./game-products";

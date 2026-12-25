@@ -12,7 +12,7 @@ import { getConnection, heartbeat, sessionClear, updateConnection } from "./stor
 
 const PURGE_EVERY_MS = 3_600_000;
 
-const globals = globalThis as unknown as { __genzLine?: boolean };
+const globals = globalThis as unknown as { __aungminLine?: boolean };
 
 const pause = (ms: number) =>
   new Promise<void>((resolve) => {
@@ -21,16 +21,16 @@ const pause = (ms: number) =>
 
 /** Once per process. Without LINE_SESSION_KEY the feature is off. */
 export function startLine() {
-  if (globals.__genzLine || !process.env.LINE_SESSION_KEY) return;
+  if (globals.__aungminLine || !process.env.LINE_SESSION_KEY) return;
   const key = sessionKey(process.env.LINE_SESSION_KEY);
   if (!key) return console.error("[line] off: LINE_SESSION_KEY must be 64 hex characters (openssl rand -hex 32)");
   const device = (process.env.LINE_DEVICE || "ANDROIDSECONDARY") as LineDevice;
   if (device !== "ANDROIDSECONDARY" && device !== "IOSIPAD") return console.error("[line] off: LINE_DEVICE must be ANDROIDSECONDARY or IOSIPAD");
-  globals.__genzLine = true;
+  globals.__aungminLine = true;
 
   void outsideTx(() =>
     serveLine({
-      withLock: async (fn) => void (await withLock("genz-console:line", fn)),
+      withLock: async (fn) => void (await withLock("aungmin-console:line", fn)),
       session() {
         const driver = createDriver(key, device);
         const runner = createRunner({

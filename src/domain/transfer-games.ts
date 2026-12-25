@@ -3,7 +3,7 @@
  * (settings key `transferGames`), and the amounts that may move. Pure, for screens and servers alike;
  * the API and the moves themselves are in server/transfer-api.ts and transfer-games.ts.
  *
- * The member site keeps a copy (genz-app src/lib/transfer-games.ts). Change both together.
+ * The member site keeps a copy (aungmin-app src/lib/transfer-games.ts). Change both together.
  */
 
 /** The same products, in the same order, as server/transfer-api.ts. */

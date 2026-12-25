@@ -1310,7 +1310,7 @@ export const content: typeof th = {
     images: "Images",
     slots: { logo: "Site logo", adminLogo: "Back office logo (optional)", icon: "Site / app icon", share: "Link share image" },
     hints: {
-      logo: "Best 640×128 px on a transparent background (square works too), at least 64 px tall",
+      logo: "Best 1200×240 px on a transparent background (square works too), at least 64 px tall",
       adminLogo: "Same size as the site logo, shown on the dark menu. Empty uses the site logo.",
       icon: "Square, 512×512 px or larger",
       share: "Best 1200×630 px, at least 600×315 px",

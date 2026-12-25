@@ -8,7 +8,7 @@ import "server-only";
  *   AMB_AGENT          agent username
  *   AMB_API_KEY        API key from the AMB agent profile
  *   AMB_SIGNATURE_KEY  signatureKey from the AMB back office: every callback is checked with it (member site)
- *   AMB_USER_PREFIX    prefix of members' game usernames (default "gz"); the same in both apps, never
+ *   AMB_USER_PREFIX    prefix of members' game usernames (default "am"); the same in both apps, never
  *                      changed once members have played
  *   AMB_CURRENCY       default THB, the same in both apps
  *   AMB_CALLBACK_IPS   optional comma list: only these addresses may call the callbacks
@@ -16,7 +16,7 @@ import "server-only";
  * Nothing here is ever logged with the key: an AMB 401 echoes it back.
  *
  * Self-contained (no app imports) so the member site and the back office share it verbatim:
- * a copy of the member site's src/server/amb.ts (../genz-app). Change both together.
+ * a copy of the member site's src/server/amb.ts (../aungmin-app). Change both together.
  */
 
 const env = () => ({
@@ -24,7 +24,7 @@ const env = () => ({
   agent: (process.env.AMB_AGENT ?? "").trim(),
   key: (process.env.AMB_API_KEY ?? "").trim(),
   signatureKey: (process.env.AMB_SIGNATURE_KEY ?? "").trim(),
-  prefix: ((process.env.AMB_USER_PREFIX || "gz").toLowerCase().replace(/[^a-z0-9]/g, "") || "gz").slice(0, 8),
+  prefix: ((process.env.AMB_USER_PREFIX || "am").toLowerCase().replace(/[^a-z0-9]/g, "") || "am").slice(0, 8),
   currency: (process.env.AMB_CURRENCY || "THB").trim().toUpperCase(),
   callbackIps: (process.env.AMB_CALLBACK_IPS ?? "")
     .split(",")

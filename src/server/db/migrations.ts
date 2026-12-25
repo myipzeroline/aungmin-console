@@ -5,7 +5,7 @@
  * historical `actor_id` / `created_by` columns hold.
  *
  * The member tables (users, deposits, …) came with the database this site was copied from
- * (scripts/copy-db.mjs). The member site (../genz-app) has no migrator of its own: the tables it needs
+ * (scripts/copy-db.mjs). The member site (../aungmin-app) has no migrator of its own: the tables it needs
  * beyond those are created here (game_*, member_checkins, member_redemptions).
  */
 import { LOBBY_SEED } from "./lobby-seed";
@@ -720,7 +720,7 @@ export const MIGRATIONS: Migration[] = [
     ],
   },
   {
-    // genz plays through AMB SuperAPI's seamless wallet instead of Kickoff: games take and pay the member's
+    // The site plays through AMB SuperAPI's seamless wallet instead of Kickoff: games take and pay the member's
     // main balance through callbacks to the member site, so there are no game accounts, no credit transfers
     // and no copied Kickoff catalog any more. The member site writes game_txns and game_moves (it has no
     // migrator of its own); this app syncs game_products and game_catalog and shows them all.
